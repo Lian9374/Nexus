@@ -1,0 +1,13 @@
+{"type":"system","subtype":"init","model":"deepseek-v4-flash","is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"system","subtype":"api_retry","model":null,"is_error":null,"synthetic_match":false}
+{"type":"assistant","subtype":null,"model":null,"is_error":null,"synthetic_match":false}
+{"type":"result","subtype":"success","model":null,"is_error":true,"synthetic_match":false}

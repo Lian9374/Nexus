@@ -1,0 +1,12 @@
+# ADR 索引
+所有正式选型均 PROVISIONAL。
+- [ADR-001 Agent Harness](ADR-001.md)
+- [ADR-002 事务执行引擎](ADR-002.md)
+- [ADR-003 语言与运行时](ADR-003.md)
+- [ADR-004 数据库持久化](ADR-004.md)
+- [ADR-005 任务调度与消息队列](ADR-005.md)
+- [ADR-006 模型通信](ADR-006.md)
+- [ADR-007 Policy/RAG](ADR-007.md)
+- [ADR-008 可观测性](ADR-008.md)
+- [ADR-009 部署](ADR-009.md)
+- [ADR-010 安全与权限](ADR-010.md)

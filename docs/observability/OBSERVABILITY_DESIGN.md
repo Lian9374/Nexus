@@ -1,0 +1,4 @@
+# 观测与审计
+采用 OTel traces/metrics/logs。case.run(tenant,case,run,session,agent) → model.call(model,provider,revision,input/output/cached tokens,error class) → tool.call(tool,tool_call_id,schema revision,result code) → policy.check(policy version,decision,reason) → ledger.prepare(intent,effect,version) → external.call(provider,contract class,result class) → reconcile(authoritative result,age) → commit(status,external transaction id)。审批、不同 worker 和异步流程使用 span links；trace_id 与 span_id 由框架产生。
+资金和安全审计为结构化追加事件，包含 UTC、主体角色/匿名 ID、审批引用、金额分和币种、意图与效果 ID、外部交易 ID、状态变化、授权与政策版本。与本地事务写入持久化审计或 outbox，核对其可查询性和丢失告警。控制访问、独立保留策略与客户删除要求审查。普通 trace 采样不影响审计。
+运行日志仅结构化错误，模型日志记 usage 与终止原因，工具日志记参数 schema 及脱敏摘要，业务审计记资金事实，安全审计记拒绝及权限变更，评测日志记 case、seed、版本和耗时。禁止 API key、支付凭证、个人信息原文及隐藏推理。业务 ID 不进入 Prometheus labels。Grafana 分业务闭环、支付、恢复和成本视图；显示重复或越权 >0、UNKNOWN 年龄超过合同 SLA、审计写入异常、P95 延迟和队列上升。阈值与租户历史基线校准。
