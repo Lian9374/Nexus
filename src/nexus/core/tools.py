@@ -83,6 +83,8 @@ class ToolResult(Versioned):
     evidence_ref: Identifier | None = None
     intent_ref: Identifier | None = None
     external_transaction_id: Identifier | None = None
+    tool_name: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
+    tool_version: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def effect_state(self) -> Self:

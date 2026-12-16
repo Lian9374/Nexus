@@ -64,3 +64,17 @@ P1.2 支持 Anthropic Messages 和 OpenAI-compatible Chat Completions。先按 P
 ```
 
 [网关设计](docs/architecture/MODEL_GATEWAY_ARCHITECTURE.md) · [配置与兼容边界](docs/architecture/PROVIDER_ADAPTER_DESIGN.md) · [P1.2 阶段报告](docs/phase-reports/P1_2_FINAL_REPORT.md)
+
+## P1.3 工具执行
+
+安装 `.[dev]` 后，在 Nexus 根目录执行。故障输出目录必须是新的，防止覆盖 SQLite oracle。
+真实联调对同一已配置模型最多发送四次合成请求，工具均为对本地 fixture 的只读操作。
+
+```powershell
+.venv-foundation/Scripts/python.exe -m nexus.tools.runner --output .venv-foundation/p13-fake
+.venv-foundation/Scripts/python.exe -m nexus.tools.runner --live --provider anthropic --output .venv-foundation/p13-live
+.venv-foundation/Scripts/python.exe -m nexus.tools.experiments faults --output .venv-foundation/p13-faults
+.venv-foundation/Scripts/python.exe -m nexus.tools.experiments benchmark --output .venv-foundation/p13-benchmark
+```
+
+[工具执行架构](docs/architecture/TOOL_EXECUTION_ARCHITECTURE.md) · [P1.3 阶段报告](docs/phase-reports/P1_3_FINAL_REPORT.md)

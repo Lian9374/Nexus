@@ -16,6 +16,19 @@ class EventType(StrEnum):
     RUN_CANCELLED = "run_cancelled"
     RUN_COMPLETED = "run_completed"
     RUN_FAILED = "run_failed"
+    TOOL_RECEIVED = "tool_received"
+    TOOL_VALIDATED = "tool_validated"
+    TOOL_VALIDATION_FAILED = "tool_validation_failed"
+    TOOL_APPROVAL_REQUIRED = "tool_approval_required"
+    TOOL_AUTHORIZED = "tool_authorized"
+    TOOL_QUEUED = "tool_queued"
+    TOOL_STARTED = "tool_started"
+    TOOL_COMPLETED = "tool_completed"
+    TOOL_FAILED = "tool_failed"
+    TOOL_DENIED = "tool_denied"
+    TOOL_CANCELLED = "tool_cancelled"
+    TOOL_TIMED_OUT = "tool_timed_out"
+    TOOL_OUTCOME_UNKNOWN = "tool_outcome_unknown"
 
 
 class Event(Versioned):

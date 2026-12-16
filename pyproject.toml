@@ -7,10 +7,10 @@ name = "nexus-harness"
 version = "0.1.0"
 description = "Nexus Harness Foundation"
 requires-python = ">=3.12"
-dependencies = ["pydantic==2.14.4", "httpx==0.29.0"]
+dependencies = ["pydantic==2.14.4", "httpx==0.29.0", "jsonschema==4.26.0"]
 
 [project.optional-dependencies]
-dev = ["pytest==8.4.2", "pytest-cov==7.0.0", "coverage==7.11.0", "mypy==1.18.2", "ruff==0.14.0"]
+dev = ["pytest==8.4.2", "pytest-cov==7.0.0", "coverage==7.11.0", "mypy==1.18.2", "ruff==0.14.0", "types-jsonschema==4.26.0.20260518"]
 
 [project.scripts]
 nexus-foundation-smoke = "nexus.bootstrap.smoke:main"

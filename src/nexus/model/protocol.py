@@ -80,7 +80,16 @@ def finish(raw: JsonValue, dialect: Dialect) -> FinishReason:
 
 def result_text(result: ToolResult) -> str:
     data = result.model_dump(mode="json")
-    return json.dumps({"status": data["status"], "content": data["content"]}, ensure_ascii=False)
+    return json.dumps(
+        {
+            "status": data["status"],
+            "content": data["content"],
+            "certainty": data["certainty"],
+            "error_code": result.error.code if result.error else None,
+            "retry_hint": data["retry"],
+        },
+        ensure_ascii=False,
+    )
 
 
 def _anthropic_message(message: Message) -> Object:

@@ -1,0 +1,38 @@
+{
+  "git_base": "bb3723736d73728bf3e24a2622106e70b7915e4b",
+  "python": "3.12.10",
+  "os": "Windows-11-10.0.26300-SP0",
+  "logical_cpu": 32,
+  "dependencies": {
+    "httpx": "0.29.0",
+    "pydantic": "2.14.4",
+    "jsonschema": "4.26.0"
+  },
+  "source_sha256": {
+    "__init__.py": "4a3e4ed1c4e77ef2ff39e778f8c7ff0c05e7bce532c20d46349dd8f24765e561",
+    "adapters.py": "5e486af430499def96e2987abdedd8269874815095ce9a97d4a3008b3ba7f9a8",
+    "batch.py": "37bdbc8263bda68f1f596dccedb2b66e74f73532de9bfee6342d9ef6ae5d7e2b",
+    "builtins.py": "7ebb0e6b31e2611368935f2c62ee62fa7c480ff88fe3ec58b632142a08b7bd41",
+    "dispatcher.py": "f818ed8b0b0ddcd08c8428eba6f9072cb1efa86d56b21234444b5e6c548bf83c",
+    "experiments.py": "06cccb1bfdf5530e86b9db4a757b16cb1c9606ab3db0ac51c1eaac21afc0795d",
+    "fixtures.py": "c0369a21e5e43c5086bc1547a8a81ed68a5f9b6350be88dd35728c62f7fd1b37",
+    "journal.py": "51b4e75b6267c02186d8374befb13c8c8c3260f5acdfc4fc4c4411bbf9cea281",
+    "middleware.py": "9e79237581f3b8031fcd6a987072ef0c9d8c6ac561401d577f42b2730e38ade3",
+    "permissions.py": "9392baa70977828d62567e73184aad9fe8290b0db4839690bcaab71ce2379c88",
+    "registry.py": "16308b7ce8be18083ccef563e8c0a88d02fc1bfc4a323fd8b56c70d75ffc87e1",
+    "results.py": "b2f3043513fab7a7ade691d6c8a36c8e8f6040eca83f4cde4c2373a549e3e7fc",
+    "runner.py": "e77c70f857b253871ceafb8b79b63e32f51bb67727dc24c4f2c26e0cec366851",
+    "scheduler.py": "01396581540bc52621580db3535d099dd5c5ee00e1ccbcfa90df19c6efe3e302",
+    "schema.py": "db73f6c2735faea65d6c05eff46e3b29c15a0c20f0b62497478a4afcf13e89db",
+    "telemetry.py": "e8b2875be92af328d7765af932c4f5da7a35e433819beb0fc551ebb788b09edb",
+    "types.py": "22135d3dbf6ad3347701fce823144e425515c84247a1bdb987cdd99b69fb148c"
+  },
+  "data": "synthetic",
+  "repetitions": 12,
+  "seed": null,
+  "warmup_per_batch_config": 1,
+  "tool_delay_seconds": 0.025,
+  "rows": 240,
+  "cpu_model": "AMD Ryzen 9 8945HX with Radeon Graphics",
+  "physical_ram_bytes": 33605316608
+}

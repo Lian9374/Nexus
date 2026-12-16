@@ -1,0 +1,48 @@
+P1.3 verification, Windows, Python 3.12.10. Pre-change bb37237: 154 passed in 2.31s.
+
+pytest and line/branch coverage
+........................................................................ [ 32%]
+........................................................................ [ 64%]
+........................................................................ [ 96%]
+........                                                                 [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                             Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------
+src\nexus\tools\__init__.py          0      0      0      0   100%
+src\nexus\tools\adapters.py         91      7     24      4    90%   52-53, 121, 123, 143, 150, 157
+src\nexus\tools\batch.py            40      5     16      3    86%   34, 48-49, 53, 60
+src\nexus\tools\builtins.py        111     12     42      8    87%   32, 35->37, 60, 84->83, 87, 94, 100, 104, 108, 127-128, 132-133, 139
+src\nexus\tools\dispatcher.py      327     22     88     11    92%   67, 116, 143, 197, 208, 235-246, 275, 281, 310-311, 362->364, 413, 416, 450-451, 502, 527-528, 545->549, 648-649
+src\nexus\tools\experiments.py     218     86     66      3    57%   64, 86-87, 93-94, 103, 276-284, 288-423, 429-436, 440
+src\nexus\tools\fixtures.py         65      0     14      0   100%
+src\nexus\tools\journal.py          59      1      8      1    97%   66
+src\nexus\tools\middleware.py       48      0      6      0   100%
+src\nexus\tools\permissions.py      29      0      4      0   100%
+src\nexus\tools\registry.py         87      2     18      2    96%   113, 121
+src\nexus\tools\results.py          54      0     14      0   100%
+src\nexus\tools\runner.py          107     28     10      2    73%   140->212, 154-156, 235-269, 273-278, 282
+src\nexus\tools\scheduler.py        57      0     14      0   100%
+src\nexus\tools\schema.py           71      5     28      3    92%   42, 62, 97-98, 100
+src\nexus\tools\telemetry.py        10      0      0      0   100%
+src\nexus\tools\types.py            40      1      0      0    98%   49
+----------------------------------------------------------------------------
+TOTAL                             1414    169    352     37    86%
+Coverage JSON written to file evidence/p1-3/P1_3_COVERAGE.json
+224 passed in 23.79s
+
+mypy strict
+Success: no issues found in 47 source files
+
+ruff check
+All checks passed!
+
+ruff format check
+60 files already formatted
+
+pip check
+No broken requirements found.
+
+compileall
+All verification commands exited 0.
