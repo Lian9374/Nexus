@@ -26,3 +26,7 @@
 ## P1.4 Agent Runtime
 
 - [ADR-014 Agent Runtime 的所有权、预算与写入保护](ADR-014.md)
+
+## P1.5 本地持久化
+
+- [ADR-015 本地 SQLite 会话与检查点](ADR-015.md)

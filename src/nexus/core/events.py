@@ -23,6 +23,7 @@ class EventType(StrEnum):
     RUNTIME_COMPLETION_EVALUATED = "runtime_completion_evaluated"
     RUNTIME_RELIABILITY_BLOCKED = "runtime_reliability_blocked"
     RUNTIME_PAUSED = "runtime_paused"
+    CHECKPOINT_CREATED = "checkpoint_created"
     TOOL_RECEIVED = "tool_received"
     TOOL_VALIDATED = "tool_validated"
     TOOL_VALIDATION_FAILED = "tool_validation_failed"

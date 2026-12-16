@@ -11,6 +11,8 @@ core 定义共享协议，bootstrap 提供诊断和 smoke，model 归一化供�
 - [模型网关与流式适配](model/README.md)
 - [工具执行](tools/README.md)
 - [Agent Runtime 与运行控制](runtime/README.md)
+- [SQLite 持久化](persistence/README.md)
+- [交互式 CLI](cli/README.md)
 
 ## 文件索引
 

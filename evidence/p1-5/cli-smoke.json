@@ -1,0 +1,15 @@
+{
+  "entry_point": "installed nexus.exe",
+  "mode": "offline fixtures",
+  "independent_cli_processes": 5,
+  "first_model_calls": 3,
+  "first_tool_calls": 4,
+  "second_model_calls": 1,
+  "second_tool_calls": 0,
+  "run_count": 2,
+  "stored_messages": 8,
+  "checkpoint_state": "completed",
+  "completed_call_refs": 4,
+  "event_count": 80,
+  "checkpoint_events": 24
+}

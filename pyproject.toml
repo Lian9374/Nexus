@@ -13,6 +13,7 @@ dependencies = ["pydantic==2.14.4", "httpx==0.29.0", "jsonschema==4.26.0"]
 dev = ["pytest==8.4.2", "pytest-cov==7.0.0", "coverage==7.11.0", "mypy==1.18.2", "ruff==0.14.0", "types-jsonschema==4.26.0.20260518"]
 
 [project.scripts]
+nexus = "nexus.cli.main:main"
 nexus-foundation-smoke = "nexus.bootstrap.smoke:main"
 
 [tool.setuptools.packages.find]

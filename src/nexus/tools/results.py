@@ -1,6 +1,7 @@
 """Normalize untrusted outputs and keep large result data tenant-scoped."""
 
 from dataclasses import dataclass
+from typing import Protocol
 from uuid import uuid4
 
 from nexus.core.wire import JsonValue
@@ -37,6 +38,10 @@ class ArtifactStore:
         return item.data
 
 
+class ArtifactWriter(Protocol):
+    def put(self, tenant: str, session: str, actor: str, data: bytes) -> str | None: ...
+
+
 @dataclass(frozen=True, slots=True)
 class Normalized:
     content: dict[str, JsonValue]
@@ -46,7 +51,7 @@ class Normalized:
 
 
 class ResultNormalizer:
-    def __init__(self, inline: int = 4096, *, artifacts: ArtifactStore | None = None) -> None:
+    def __init__(self, inline: int = 4096, *, artifacts: ArtifactWriter | None = None) -> None:
         if inline < 512:
             raise ValueError("Inline result size must allow the result envelope")
         self.inline = inline

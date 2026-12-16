@@ -356,6 +356,7 @@ class AgentRuntime:
                 EventType.RUNTIME_CONTEXT_BUILT,
                 {
                     "request_id": req.request_id,
+                    "model_ref": config.model_id,
                     "context_version": "1",
                     "prompt": config.prompt_version,
                     "domain_prompt": config.domain_prompt,
@@ -391,7 +392,13 @@ class AgentRuntime:
             )
             if reply.finish_reason not in {FinishReason.STOP, FinishReason.TOOL_CALLS}:
                 raise RuntimeStop(Reason.MODEL_FAILURE, reply.finish_reason.value)
-            message = reply.message
+            message = reply.message.evolve(
+                metadata={
+                    **reply.message.metadata,
+                    "model_ref": config.model_id,
+                    "model_request_id": req.request_id,
+                }
+            )
             # Validate against full durable history, including calls outside the selected context.
             validate_transcript((*session.messages, message))
             if message.tool_calls:

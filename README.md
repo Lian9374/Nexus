@@ -13,7 +13,7 @@ Nexus 是用于研究和验证 Agent 运行时的 Python 工程。当前实现�
 | [evidence](evidence/README.md) | 回归、联调、性能与故障实验原始记录 |
 | [research-lab](research-lab/README.md) | P0 本地研究实验与证据复核脚本 |
 
-当前实现覆盖 P1.4，自研 Agent Runtime 将模型网关、工具执行、完成验证和运行控制连成自主多轮闭环。 [P1.4 阶段报告](docs/phase-reports/P1_4_FINAL_REPORT.md) · [Runtime 架构](docs/architecture/AGENT_RUNTIME_ARCHITECTURE.md) · [P1.5 交接](docs/phase-reports/P1_5_HANDOFF.md)
+当前实现覆盖 P1.5。Nexus CLI 可持续保存会话、重新加载历史、实时显示工具执行并检查运行状态。 [P1.5 阶段报告](docs/phase-reports/P1_5_FINAL_REPORT.md) · [CLI 指南](src/nexus/cli/README.md)
 
 ## P0 研究与实验
 
@@ -108,3 +108,13 @@ P1.2 支持 Anthropic Messages 和 OpenAI-compatible Chat Completions。先按 P
 ```
 
 使用已配置且获授权的真实模型时，将演示参数 `commerce` 换为 `live`。该演示只调查合成订单。需要嵌入 Runtime 的调用方可使用 `run`、`stream`、`cancel` 和 `get_status`。 [Runtime 源码目录](src/nexus/runtime/README.md) · [原始证据](evidence/p1-4/README.md)
+
+## P1.5 持久化 CLI
+
+```powershell
+.venv-foundation/Scripts/python.exe -m nexus.cli --db .venv-foundation/nexus-local.sqlite3 run "查询 ORD-1024" --json
+.venv-foundation/Scripts/python.exe -m nexus.cli --db .venv-foundation/nexus-local.sqlite3 sessions
+.venv-foundation/Scripts/python.exe -m nexus.cli --db .venv-foundation/nexus-local.sqlite3 chat --session SESSION_ID
+```
+
+将 `SESSION_ID` 换成会话列表中的 ID。默认使用离线模型，SQLite 文件在多个进程之间保存已完成会话。每条新输入都会创建新 Run。使用 `runs`、`status` 和 `export` 检查历史运行。 [持久化架构](docs/architecture/SESSION_PERSISTENCE_ARCHITECTURE.md)
