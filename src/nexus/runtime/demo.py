@@ -136,17 +136,21 @@ def feedback(request: ModelRequest) -> tuple[ToolResult, ...]:
 def commerce_plan(request: ModelRequest) -> Script:
     results = feedback(request)
     args: JsonObject = {"order_id": "ORD-1024"}
-    if not results:
-        return calls_reply(
-            ("order", "query_order", args),
-            ("policy", "get_return_policy", args),
-            ("receipt", "query_warehouse_receipt", args),
-        )
     if any(result.status is not ToolStatus.SUCCESS for result in results):
         return text_reply("未取得所需证据。")
-    if len(results) == 3:
+    proofs = {result.tool_name: result for result in results}
+    query_tools = COMMERCE - {"calculate_refund"}
+    missing = query_tools - proofs.keys()
+    if missing:
+        visible = tuple(
+            (tool.name, tool.name, args) for tool in request.tools if tool.name in missing
+        )
+        return calls_reply(*visible) if visible else text_reply("缺少授权的查询工具。")
+    if "calculate_refund" not in proofs:
+        if not any(tool.name == "calculate_refund" for tool in request.tools):
+            return text_reply("缺少授权的退款计算工具。")
         return calls_reply(("refund", "calculate_refund", {**args, "sku": "headphones"}))
-    minor = int(str(results[-1].content["eligible_refund_minor"]))
+    minor = int(str(proofs["calculate_refund"].content["eligible_refund_minor"]))
     return text_reply(
         f"ORD-1024 耳机已验收，适用 synthetic-v1，建议退款 CNY {minor / 100:.2f}。仅完成核查。"
     )

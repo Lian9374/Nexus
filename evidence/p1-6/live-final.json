@@ -1,0 +1,102 @@
+{
+  "provider": "anthropic",
+  "model": "deepseek-v4-flash",
+  "reason": "model_final_response",
+  "model_calls": 3,
+  "tool_calls": 5,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 713,
+      "output_tokens": 188,
+      "cached_input_tokens": 512,
+      "total_tokens": 901,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 1144,
+      "output_tokens": 292,
+      "cached_input_tokens": 896,
+      "total_tokens": 1436,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 1567,
+      "output_tokens": 7,
+      "cached_input_tokens": 1408,
+      "total_tokens": 1574,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "final": "CNY 299.00",
+  "error_code": null,
+  "estimated_cost_microusd": null,
+  "max_output_tokens": 640,
+  "request_cap": 4,
+  "tools": [
+    {
+      "tool": "query_order",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "currency": "CNY",
+        "order_total_minor": 69900,
+        "items": [
+          {
+            "sku": "headphones",
+            "price_minor": 29900,
+            "quantity": 1
+          },
+          {
+            "sku": "other",
+            "price_minor": 40000,
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_return_policy",
+      "status": "success",
+      "content": {
+        "revision": "synthetic-v1",
+        "condition": "warehouse_receipt_accepted"
+      }
+    },
+    {
+      "tool": "query_warehouse_receipt",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "status": "ACCEPTED"
+      }
+    },
+    {
+      "tool": "calculate_refund",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "currency": "CNY",
+        "eligible_refund_minor": 29900,
+        "executed_refund": false
+      }
+    },
+    {
+      "tool": "calculator",
+      "status": "success",
+      "content": {
+        "value": "299"
+      }
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "general": {
+    "provider": "anthropic",
+    "model": "deepseek-v4-flash",
+    "reason": "model_final_response",
+    "error_code": null,
+    "model_calls": 1,
+    "tool_calls": 0,
+    "usage": [
+      {
+        "schema_version": 1,
+        "availability": "known",
+        "input_tokens": 686,
+        "output_tokens": 12,
+        "cached_input_tokens": 128,
+        "total_tokens": 698,
+        "cost_microusd": null,
+        "rate_version": null
+      }
+    ],
+    "final": "7",
+    "estimated_cost_microusd": null,
+    "tools": [],
+    "request_cap": 1,
+    "requested_configured_output_limit": 640,
+    "effective_output_limit": 192
+  },
+  "calculator": {
+    "provider": "anthropic",
+    "model": "deepseek-v4-flash",
+    "reason": "model_final_response",
+    "error_code": null,
+    "model_calls": 2,
+    "tool_calls": 1,
+    "usage": [
+      {
+        "schema_version": 1,
+        "availability": "known",
+        "input_tokens": 687,
+        "output_tokens": 64,
+        "cached_input_tokens": 512,
+        "total_tokens": 751,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "known",
+        "input_tokens": 800,
+        "output_tokens": 2,
+        "cached_input_tokens": 640,
+        "total_tokens": 802,
+        "cost_microusd": null,
+        "rate_version": null
+      }
+    ],
+    "final": "150",
+    "estimated_cost_microusd": null,
+    "tools": [
+      {
+        "tool": "calculator",
+        "status": "success",
+        "content": {
+          "value": "150"
+        }
+      }
+    ],
+    "request_cap": 2,
+    "requested_configured_output_limit": 640,
+    "effective_output_limit": 192
+  },
+  "commerce": {
+    "provider": "anthropic",
+    "model": "deepseek-v4-flash",
+    "reason": "model_failure",
+    "error_code": "output_limit",
+    "model_calls": 1,
+    "tool_calls": 0,
+    "usage": [
+      {
+        "schema_version": 1,
+        "availability": "known",
+        "input_tokens": 708,
+        "output_tokens": 192,
+        "cached_input_tokens": 512,
+        "total_tokens": 900,
+        "cost_microusd": null,
+        "rate_version": null
+      }
+    ],
+    "final": null,
+    "estimated_cost_microusd": null,
+    "tools": [],
+    "request_cap": 4,
+    "requested_configured_output_limit": 640,
+    "effective_output_limit": 192
+  }
+}

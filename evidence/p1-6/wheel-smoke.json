@@ -1,0 +1,20 @@
+{
+  "wheel": "nexus_harness-0.1.0-py3-none-any.whl",
+  "sha256": "ac8b38d6f1bc2f60a52e598438c07664ac2fd2475fa1045b8f1828f021f08b9b",
+  "installed_from_wheel_without_editable_checkout": true,
+  "outside_source_with_no_model_credentials": true,
+  "question_calls": 1,
+  "calculator_result": "150",
+  "calculator_calls": 1,
+  "commerce_model_turns": 3,
+  "commerce_tool_calls": 4,
+  "commerce_final": "ORD-1024 耳机已验收，适用 synthetic-v1，建议退款 CNY 299.00。仅完成核查。",
+  "resumed_session_runs": 2,
+  "resumed_tool_calls": 0,
+  "replay": {
+    "events": 80,
+    "run_id": "run-0328b4be367f42d696f3fc4f112434f6",
+    "last_event": "checkpoint_created"
+  },
+  "replay_created_database": false
+}

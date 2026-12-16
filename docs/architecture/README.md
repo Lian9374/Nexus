@@ -45,3 +45,8 @@ P1.1 定义基础协议，P1.2 定义网关与 SSE，P1.3 定义工具系统。�
 ## P1.5 本地持久化
 
 - [会话持久化、检查点与 CLI](SESSION_PERSISTENCE_ARCHITECTURE.md)
+
+## P1.6 Harness 集成
+
+- [v0.1 总体架构](NEXUS_HARNESS_V0_1_ARCHITECTURE.md)
+- [公共扩展契约](../contracts/HARNESS_EXTENSION_CONTRACT.md)

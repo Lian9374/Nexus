@@ -13,7 +13,23 @@ Nexus 是用于研究和验证 Agent 运行时的 Python 工程。当前实现�
 | [evidence](evidence/README.md) | 回归、联调、性能与故障实验原始记录 |
 | [research-lab](research-lab/README.md) | P0 本地研究实验与证据复核脚本 |
 
-当前实现覆盖 P1.5。Nexus CLI 可持续保存会话、重新加载历史、实时显示工具执行并检查运行状态。 [P1.5 阶段报告](docs/phase-reports/P1_5_FINAL_REPORT.md) · [CLI 指南](src/nexus/cli/README.md)
+当前版本为 **Nexus Harness v0.1.0**。Nexus CLI 可保存并继续会话、显示工具执行、检查运行状态与离线重放诊断轨迹。 [总体架构](docs/architecture/NEXUS_HARNESS_V0_1_ARCHITECTURE.md) · [发布验收](docs/phase-reports/P1_6_FINAL_REPORT.md) · [变更记录](CHANGELOG.md)
+
+## v0.1 快速开始
+
+获取源代码后，在仓库根目录用 Python 3.12 执行：
+
+```powershell
+python -m venv .venv-foundation
+.venv-foundation/Scripts/python.exe -m pip install -e ".[dev]"
+.venv-foundation/Scripts/nexus.exe --config nexus.example.toml run "调查 ORD-1024" --json
+.venv-foundation/Scripts/nexus.exe --config nexus.example.toml chat
+.venv-foundation/Scripts/python.exe -m pytest
+```
+
+SQLite 在首次运行时初始化。默认使用离线演示模型且不需要密钥。使用真实模型时，将 [.env.example](.env.example) 中的必要变量设置到当前进程，再通过 `--provider anthropic` 或 `--provider chat` 显式选择。CLI 会报告实际 Provider 和 Model。
+
+使用 `runs SESSION_ID` 查找运行，`status RUN_ID` 查看检查点，`export RUN_ID trace.jsonl` 导出轨迹，`replay trace.jsonl` 离线校验。配置优先级、价格预留和工件导出见 [CLI 指南](src/nexus/cli/README.md)。
 
 ## P0 研究与实验
 

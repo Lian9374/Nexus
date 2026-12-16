@@ -247,6 +247,11 @@ class SQLiteStore:
                 raise ValueError("Session is archived, unavailable or configured for another agent")
             if any(r["state"] in _ACTIVE for r in self.runs(session_id)):
                 raise ValueError("Session has an active or interrupted run; inspect its checkpoint")
+            for prior in self.runs(session_id):
+                if self._unresolved(prior["id"]):
+                    raise ValueError(
+                        "Session has an unresolved external operation; inspect the run"
+                    )
             self.db.execute(
                 "INSERT INTO runs VALUES (?,?,?,?,?,NULL)",
                 (run_id, self.tenant, session_id, "reserved", agent),
@@ -430,28 +435,37 @@ class SQLiteStore:
             )
         )
 
-    def inspect(self, run_id: str) -> dict[str, object]:
-        run = self._run(run_id)
+    def _latest_checkpoint(self, run_id: str) -> dict[str, Any] | None:
         row = self.db.execute(
             "SELECT body FROM checkpoints WHERE run=? ORDER BY sequence DESC LIMIT 1", (run_id,)
         ).fetchone()
+        return cast(dict[str, Any], json.loads(row["body"])) if row else None
+
+    def _unresolved(self, run_id: str) -> list[str]:
+        checkpoint = self._latest_checkpoint(run_id)
         history = self.journal(run_id)
         last = {entry["execution_id"]: entry for entry in history}
-        unsettled = sorted(
+        unsettled = {
             entry["execution_id"]
             for entry in last.values()
             if (
                 entry["certainty"] == EffectCertainty.UNKNOWN
                 or (entry["state"] == "starting" and entry["effect"] != EffectClass.READ_ONLY)
             )
-        )
+        }
+        if checkpoint:
+            unsettled.update(checkpoint["unresolved_effect_refs"])
+        return sorted(unsettled)
+
+    def inspect(self, run_id: str) -> dict[str, object]:
+        run = self._run(run_id)
         return {
             "run_id": run_id,
             "state": run["state"],
             "session_id": run["session"],
-            "checkpoint": json.loads(row["body"]) if row else None,
+            "checkpoint": self._latest_checkpoint(run_id),
             "possibly_interrupted": run["state"] in _ACTIVE,
-            "unresolved_execution_ids": unsettled,
+            "unresolved_execution_ids": self._unresolved(run_id),
             "summary": json.loads(run["summary"]) if run["summary"] else None,
         }
 

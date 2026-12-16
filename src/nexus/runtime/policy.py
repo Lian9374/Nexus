@@ -136,6 +136,7 @@ class AgentConfig:
     repeated_calls: int = 3
     cost_limit_microusd: int | None = None
     runtime_timeout: float | None = None
+    request_timeout: float | None = None
 
     def __post_init__(self) -> None:
         from math import isfinite
@@ -158,6 +159,10 @@ class AgentConfig:
             not isfinite(self.runtime_timeout) or self.runtime_timeout <= 0
         ):
             raise ValueError("Runtime timeout must be finite and positive")
+        if self.request_timeout is not None and (
+            not isfinite(self.request_timeout) or self.request_timeout <= 0
+        ):
+            raise ValueError("Request timeout must be finite and positive")
 
 
 @dataclass(frozen=True, slots=True)

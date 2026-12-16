@@ -1,0 +1,29 @@
+# Defaults for the local CLI; use --config nexus.example.toml.
+# Credentials are read only from the process environment.
+model_provider = "scripted"
+session_database = ".venv-foundation/nexus-local.sqlite3"
+model_timeout_seconds = 30
+max_output_tokens = 192
+log_level = "INFO"
+tool_concurrency = 4
+# model_id = "your-configured-model"
+# model_base_url = "https://your-configured-endpoint.example/v1"
+# trace_export = "run-trace.jsonl"
+# artifact_directory = ".venv-foundation/nexus-artifacts"
+# cost_limit_microusd = 1000
+
+[budget]
+model_rounds = 6
+tool_calls = 16
+token_warning = 30000
+token_limit = 60000
+automatic_seconds = 45
+no_progress_rounds = 3
+
+# Only supply real, versioned prices if independently known.
+# [rates]
+# version = "provider-price-list-revision"
+# input = "0.0"
+# output = "0.0"
+# cache_read = "0.0"
+# cache_write = "0.0"

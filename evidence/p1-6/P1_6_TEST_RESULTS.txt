@@ -1,0 +1,16 @@
+Pre-change baseline: 259 passed in 35.70s.
+python -m pytest -q
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 82%]
+...............................................                          [100%]
+263 passed in 35.17s
+python -m mypy
+Success: no issues found in 64 source files
+python -m ruff check src tests
+All checks passed!
+python -m ruff format --check src tests
+82 files already formatted
+python -m pip check
+No broken requirements found.
+python -m compileall -q src

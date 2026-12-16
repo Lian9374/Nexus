@@ -12,6 +12,7 @@
 - [P1.3 工具执行验收](p1-3/README.md)
 - [P1.4 Agent Runtime 证据](p1-4/README.md)
 - [P1.5 CLI 与持久化验证](p1-5/README.md)
+- [P1.6 v0.1 发布验证](p1-6/README.md)
 
 ## 文件索引
 

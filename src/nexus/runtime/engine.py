@@ -287,7 +287,14 @@ class AgentRuntime:
             completion = _stop(exc.reason)
         except NexusError as exc:
             error = exc.info.code
-            deadline = isinstance(exc, GatewayError) and exc.stage == "deadline"
+            deadline = (
+                isinstance(exc, GatewayError)
+                and exc.stage == "deadline"
+                and (
+                    active.config.request_timeout is None
+                    or active.config.request_timeout >= active.budget.limit.automatic_seconds
+                )
+            )
             reason = (
                 Reason.TIME_BUDGET_EXCEEDED
                 if active.budget.remaining <= 0 or deadline
@@ -346,7 +353,7 @@ class AgentRuntime:
                 tools=tools,
                 tool_choice=ToolChoice.AUTO if tools else ToolChoice.NONE,
                 max_output_tokens=data.output_tokens,
-                timeout_seconds=budget.remaining,
+                timeout_seconds=min(budget.remaining, config.request_timeout or budget.remaining),
                 context=active.run.context,
                 request_id="request-" + uuid4().hex,
             )

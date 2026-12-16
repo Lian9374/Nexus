@@ -13,6 +13,7 @@ from .protocol import Dialect
 from .providers import HTTPProvider, HTTPProviderOptions
 from .telemetry import Observer
 from .transport import HttpTransport
+from .usage import Rates
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,11 +98,12 @@ def compose_gateway(
     *,
     observer: Observer | None = None,
     retry: RetryPolicy | None = None,
+    rates: Mapping[str, Rates] | None = None,
 ) -> ModelGateway:
     registry = ProviderRegistry()
     registry.register(
         settings.options.provider_id,
-        HTTPProvider(settings.options, transport),
+        HTTPProvider(settings.options, transport, rates=rates),
         {
             settings.alias: settings.capabilities,
         },

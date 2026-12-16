@@ -6,6 +6,8 @@
 
 ## 子目录
 
+- [Harness 扩展契约](contracts/README.md)
+
 - [架构决策记录](adr/README.md)
 - [架构与接口契约](architecture/README.md)
 - [评估与实验报告](evaluation/README.md)

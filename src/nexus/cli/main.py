@@ -3,103 +3,39 @@
 import argparse
 import asyncio
 import getpass
-import os
+import re
 import signal
 import sqlite3
 import sys
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import Iterator
 from uuid import uuid4
 
-from nexus.core.budget import BudgetLimit
-from nexus.core.messages import TextBlock
-from nexus.core.model import ModelRequest
-from nexus.core.wire import RunContext
-from nexus.model.config import compose_gateway, load_provider
-from nexus.model.errors import GatewayError
-from nexus.model.gateway import ModelGateway, RetryPolicy
-from nexus.model.protocol import Dialect
-from nexus.model.transport import HttpTransport
-from nexus.persistence.sqlite import SQLiteStore
-from nexus.runtime.context import ContextBuilder, PromptRegistry
-from nexus.runtime.demo import (
-    COMMERCE,
-    FixtureModel,
-    Script,
-    commerce_plan,
-    gateway_for,
-    summary,
-    text_reply,
+from nexus.bootstrap.local import (
+    AGENT,
+    TOOLS,
+    Launch,
+    compose,
+    configured_gateway,
+    load_launch,
+    provider_config,
 )
-from nexus.runtime.engine import AgentRuntime, RuntimeDependencies
+from nexus.core.events import Event
+from nexus.core.wire import RunContext
+from nexus.model.errors import GatewayError
+from nexus.persistence.sqlite import SQLiteStore
+from nexus.runtime.demo import summary
+from nexus.runtime.engine import AgentRuntime
 from nexus.runtime.metrics import metrics
-from nexus.runtime.policy import AgentConfig, Outcome, RunRequest, RunResult, TrustedActor
-from nexus.tools.builtins import install_builtins
-from nexus.tools.dispatcher import ToolDispatcher
-from nexus.tools.permissions import PermissionEngine
-from nexus.tools.registry import ToolRegistry
-from nexus.tools.results import ResultNormalizer
-from nexus.tools.scheduler import ToolScheduler
+from nexus.runtime.policy import Outcome, RunRequest, RunResult, TrustedActor
 
 from .render import Renderer, encode, safe
 
-AGENT = "nexus-local"
-TOOLS = COMMERCE | {"calculator", "get_current_time"}
 HELP = (
     "/new · /sessions · /resume ID · /runs · /rename TITLE · /archive · /status RUN · /help · /exit"
 )
-
-
-def offline() -> ModelGateway:
-    def plan(request: ModelRequest) -> Script:
-        if any(
-            "ORD-1024" in block.text
-            for message in request.messages
-            if message.run_id == request.context.run_id
-            for block in message.blocks
-            if isinstance(block, TextBlock)
-        ):
-            return commerce_plan(request)
-        return text_reply("Nexus 离线演示已接收输入。输入 ORD-1024 可运行合成订单调查。")
-
-    return gateway_for(FixtureModel(plan))
-
-
-@asynccontextmanager
-async def configured_gateway(provider: Dialect | None) -> AsyncIterator[ModelGateway]:
-    if provider is None:
-        yield offline()
-        return
-    async with HttpTransport() as transport:
-        yield compose_gateway(load_provider(provider), transport, retry=RetryPolicy(attempts=1))
-
-
-def compose(store: SQLiteStore, gateway: ModelGateway, *, live: bool) -> AgentRuntime:
-    registry = ToolRegistry()
-    install_builtins(registry)
-    dispatcher = ToolDispatcher(
-        registry,
-        PermissionEngine(),
-        ToolScheduler(),
-        store,
-        events=store,
-        normalizer=ResultNormalizer(artifacts=store),
-    )
-    config = AgentConfig(
-        AGENT,
-        "live-model" if live else "fixture",
-        frozenset(TOOLS),
-        budget=BudgetLimit(model_rounds=6, tool_calls=16, automatic_seconds=45),
-        model_attempts=6,
-        output_tokens=192,
-    )
-    return AgentRuntime(
-        RuntimeDependencies(gateway, dispatcher, store, store, ContextBuilder(PromptRegistry())),
-        (config,),
-    )
 
 
 @contextmanager
@@ -129,6 +65,9 @@ async def turn(
     text: str,
     *,
     as_json: bool,
+    provider: str = "scripted",
+    model: str = "fixture",
+    log_level: str = "INFO",
 ) -> RunResult:
     if not text.strip():
         raise ValueError("Input cannot be empty")
@@ -144,7 +83,7 @@ async def turn(
         ),
     )
     store.reserve(run_id, session_id, AGENT)
-    renderer = Renderer(as_json)
+    renderer = Renderer(as_json, provider=provider, model=model, log_level=log_level)
     result = None
     with interrupt(runtime, request):
         async for item in runtime.stream(request):
@@ -158,7 +97,9 @@ async def turn(
     report.pop("final", None)
     report.pop("unresolved", None)
     observations = metrics((result,), store.for_run(run_id))
-    store.save_result(run_id, {**report, "metrics": observations})
+    store.save_result(
+        run_id, {**report, "metrics": observations, "provider": provider, "model": model}
+    )
     renderer.result(result, observations)
     return result
 
@@ -180,7 +121,15 @@ def list_sessions(store: SQLiteStore, *, as_json: bool) -> None:
             )
 
 
-async def repl(store: SQLiteStore, runtime: AgentRuntime, session_id: str | None) -> int:
+async def repl(
+    store: SQLiteStore,
+    runtime: AgentRuntime,
+    session_id: str | None,
+    *,
+    provider: str,
+    model: str,
+    log_level: str,
+) -> int:
     current = session_id
     if current and store.get(store.tenant, current) is None:
         raise KeyError("Session unavailable")
@@ -217,16 +166,47 @@ async def repl(store: SQLiteStore, runtime: AgentRuntime, session_id: str | None
             elif command == "/archive" and current:
                 store.update_session(current, archive=True)
                 current = None
-            elif line.startswith("/"):
+            elif line.startswith("/") and command != "/calc":
                 print(HELP)
             else:
                 current = current or create(store)
-                await turn(store, runtime, current, line, as_json=False)
+                await turn(
+                    store,
+                    runtime,
+                    current,
+                    line,
+                    as_json=False,
+                    provider=provider,
+                    model=model,
+                    log_level=log_level,
+                )
         except (KeyError, ValueError, RuntimeError) as error:
             print(safe(str(error)), file=sys.stderr)
 
 
-async def execute(store: SQLiteStore, args: argparse.Namespace) -> int:
+def replay(path: Path) -> dict[str, object]:
+    previous: Event | None = None
+    count = 0
+    with path.open(encoding="utf8") as stream:
+        for line in stream:
+            event = Event.model_validate_json(line)
+            if event.sequence != count or (
+                previous is not None
+                and (
+                    previous.run_id != event.run_id
+                    or previous.session_id != event.session_id
+                    or previous.timestamp > event.timestamp
+                )
+            ):
+                raise ValueError("Invalid run trace sequence or scope")
+            previous = event
+            count += 1
+    if previous is None:
+        raise ValueError("Run trace is empty")
+    return {"events": count, "run_id": previous.run_id, "last_event": previous.type.value}
+
+
+async def execute(store: SQLiteStore, args: argparse.Namespace, launch: Launch) -> int:
     if args.command == "sessions":
         list_sessions(store, as_json=args.json)
         return 0
@@ -252,16 +232,49 @@ async def execute(store: SQLiteStore, args: argparse.Namespace) -> int:
         return 0
     if args.command == "export":
         events = store.for_run(args.run_id)
-        with args.path.open("x", encoding="utf8", newline="\n") as stream:
+        path = args.path or launch.settings.trace_export
+        if path is None:
+            raise ValueError("Provide an export destination or configure trace_export")
+        with Path(path).open("x", encoding="utf8", newline="\n") as stream:
             for event in events:
                 stream.write(event.model_dump_json() + "\n")
         return 0
-    async with configured_gateway(args.provider) as gateway:
-        runtime = compose(store, gateway, live=args.provider is not None)
+    if args.command == "artifact":
+        directory = launch.settings.artifact_directory
+        if not directory or not re.fullmatch(r"artifact-[0-9a-f]{32}", args.ref):
+            raise ValueError("Configure artifact_directory and supply a valid artifact reference")
+        data = store.read(args.ref, tenant=store.tenant, session=args.session, actor=store.actor)
+        if data is None:
+            raise KeyError("Artifact unavailable")
+        target = Path(directory) / (args.ref + ".json")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(data)
+        print(safe(str(target)))
+        return 0
+    provider = provider_config(launch)
+    name = launch.settings.model_provider
+    model = provider.options.models[provider.alias] if provider else "fixture"
+    level = launch.settings.log_level
+    if args.command == "chat" or (args.command == "run" and not args.json):
+        print(safe(f"Provider: {name}, model: {model}"), file=sys.stderr)
+    async with configured_gateway(launch, provider) as gateway:
+        runtime = compose(store, gateway, live=provider is not None, launch=launch)
         if args.command == "chat":
-            return await repl(store, runtime, args.session)
+            return await repl(
+                store, runtime, args.session, provider=name, model=model, log_level=level
+            )
         session = args.session or create(store)
-        result = await turn(store, runtime, session, args.text, as_json=args.json)
+        result = await turn(
+            store,
+            runtime,
+            session,
+            args.text,
+            as_json=args.json,
+            provider=name,
+            model=model,
+            log_level=level,
+        )
         if result.outcome is Outcome.CANCELLED:
             return 130
         return int(result.outcome in {Outcome.FAILED, Outcome.EXTERNAL_OUTCOME_UNKNOWN})
@@ -269,14 +282,10 @@ async def execute(store: SQLiteStore, args: argparse.Namespace) -> int:
 
 def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(prog="nexus", description=__doc__)
-    cli.add_argument(
-        "--db",
-        type=Path,
-        default=Path(os.environ.get("NEXUS_DB", Path.home() / ".nexus" / "sessions.sqlite3")),
-    )
-    cli.add_argument(
-        "--provider", choices=("anthropic", "chat"), help="opt in to a configured real model"
-    )
+    cli.add_argument("--config", type=Path, help="validated TOML configuration")
+    cli.add_argument("--db", type=Path)
+    cli.add_argument("--model")
+    cli.add_argument("--provider", choices=("scripted", "anthropic", "chat"))
     commands = cli.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run")
     run.add_argument("text")
@@ -295,15 +304,33 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("runs").add_argument("session")
     export = commands.add_parser("export")
     export.add_argument("run_id")
-    export.add_argument("path", type=Path)
+    export.add_argument("path", type=Path, nargs="?")
+    artifact = commands.add_parser("artifact")
+    artifact.add_argument("session")
+    artifact.add_argument("ref")
+    commands.add_parser("replay").add_argument("path", type=Path)
     return cli
 
 
 def main() -> None:
     args = parser().parse_args()
     try:
-        with SQLiteStore(args.db, "local", getpass.getuser()) as store:
-            code = asyncio.run(execute(store, args))
+        if args.command == "replay":
+            print(encode(replay(args.path)))
+            code = 0
+        else:
+            explicit = {
+                key: value
+                for key, value in {
+                    "session_database": str(args.db) if args.db else None,
+                    "model_provider": args.provider,
+                    "model_id": args.model,
+                }.items()
+                if value is not None
+            }
+            launch = load_launch(args.config, explicit=explicit)
+            with SQLiteStore(launch.database, "local", getpass.getuser()) as store:
+                code = asyncio.run(execute(store, args, launch))
     except GatewayError as error:
         print(safe(error.info.code), file=sys.stderr)
         code = 2

@@ -19,8 +19,18 @@ def encode(data: object) -> str:
 
 
 class Renderer:
-    def __init__(self, json_output: bool) -> None:
+    def __init__(
+        self,
+        json_output: bool,
+        *,
+        provider: str = "scripted",
+        model: str = "fixture",
+        log_level: str = "INFO",
+    ) -> None:
         self.json_output = json_output
+        self.provider = provider
+        self.model = model
+        self.log_level = log_level
         self._streamed = False
 
     def event(self, event: Event) -> None:
@@ -31,7 +41,7 @@ class Renderer:
             if isinstance(text, str):
                 print(safe(text), end="", flush=True)
                 self._streamed = True
-        elif event.type in {
+        elif self.log_level in {"DEBUG", "INFO"} and event.type in {
             EventType.TOOL_STARTED,
             EventType.TOOL_COMPLETED,
             EventType.TOOL_FAILED,
@@ -44,7 +54,16 @@ class Renderer:
     def result(self, result: RunResult, observations: Mapping[str, object]) -> None:
         data = summary(result)
         if self.json_output:
-            print(encode({**data, "metrics": observations}))
+            print(
+                encode(
+                    {
+                        **data,
+                        "metrics": observations,
+                        "provider": self.provider,
+                        "model": self.model,
+                    }
+                )
+            )
             return
         final = data.get("final")
         if final and not self._streamed:
