@@ -17,3 +17,6 @@ evidence/experiments/*/
 dist/
 build/
 .venv-foundation/
+
+# Only the provider config template is tracked.
+!/.env.example

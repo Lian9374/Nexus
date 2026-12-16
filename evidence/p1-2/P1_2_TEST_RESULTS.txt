@@ -1,0 +1,43 @@
+P1.2 final verification, Python 3.12.10, Windows
+
+pytest (all P1.1 and P1.2 tests, branch coverage)
+........................................................................ [ 46%]
+........................................................................ [ 93%]
+..........                                                               [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                             Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------
+src\nexus\model\__init__.py          0      0      0      0   100%
+src\nexus\model\benchmark.py       125    125     20      0     0%   3-292
+src\nexus\model\config.py           46     11      8      3    70%   36-46, 56, 59, 63-64
+src\nexus\model\errors.py           15      1      2      1    88%   29
+src\nexus\model\gateway.py         361     29     96     20    89%   77, 167->exit, 231, 279, 300-301, 318, 323, 325, 340->395, 353, 362-364, 368, 391-393, 406, 425->538, 444, 446, 451, 455, 474, 485, 524, 565, 592, 594, 596, 614
+src\nexus\model\normalizers.py     207     17    110     15    89%   53, 58, 73, 86-87, 113, 134, 136->138, 142, 146, 181, 194, 201, 206, 256, 263-265
+src\nexus\model\protocol.py        131     19     56     10    82%   30, 36, 42, 48, 55-56, 160, 192, 197-207, 211, 213->215, 267->266
+src\nexus\model\providers.py       180     11     50     11    90%   59, 67, 94->exit, 103->exit, 127->138, 155-156, 166, 181, 185, 234, 249, 251, 269
+src\nexus\model\smoke.py           143     91     30      2    32%   137, 145, 161-226, 232-333, 345-367, 371-381, 385
+src\nexus\model\sse.py              78      3     24      1    96%   23, 59-60
+src\nexus\model\telemetry.py       105      7     22      5    91%   66-68, 143, 161, 171->173, 174-176
+src\nexus\model\transport.py       121      9     26      3    92%   71, 80-85, 173, 214
+src\nexus\model\usage.py            58      5     22      5    88%   27, 37, 45, 74, 76
+----------------------------------------------------------------------------
+TOTAL                             1570    328    466     76    78%
+Coverage JSON written to file evidence/p1-2/P1_2_COVERAGE.json
+154 passed in 4.75s
+
+mypy strict
+Success: no issues found in 30 source files
+
+ruff check
+All checks passed!
+
+ruff format check
+40 files already formatted
+
+pip check
+No broken requirements found.
+
+compileall
+All verification commands exited 0.

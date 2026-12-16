@@ -1,0 +1,33 @@
+{
+  "git_base": "4c5b793b2fe18ade82d6a2db04f791f0a7ce0d21",
+  "working_tree_benchmark": true,
+  "source_sha256": {
+    "__init__.py": "4eebb650e583a25f2d69c159ca91fcb495eabfb53b02fc46bc2dacf5e181b7d3",
+    "benchmark.py": "1a387fdcaa5ebffb657797849c12b1c776d48f81373d93cbe1f0ee11b0f0cddb",
+    "config.py": "ca8f42ebd373a0b6a0de479a2676b66d3c97764983f46e7ffa8108d985303af1",
+    "errors.py": "512d285273f205b3d82d4d6ffd54af7e57a6ce36bf5572d5e2556f37703c9370",
+    "gateway.py": "d15745edbb5655cbd9fe603f5cfcfc63b386a7a8e9ccc905057929bcc9c1fdf5",
+    "normalizers.py": "f8ac20aad34dfa0a807748053a061a608d3501caf7347bfb2e4ab26169d1e829",
+    "protocol.py": "dffc87f9c53344ff7bc2468d092a1b764c16ab0fb8506506cf8e237acd904c42",
+    "providers.py": "584ea5c54dc7b3e5d62fb7e9de43ac906d7d88c46c09e5899796983b55eb7f8e",
+    "smoke.py": "9c5f75397ba671117f8e458b5b81ac45b4f10be6407b39fe9457abff805d82c0",
+    "sse.py": "4be66d93b6e5396ff95ae3c62611d51270b331b7f3194d16e6327bf393282a35",
+    "telemetry.py": "8c1e9e9e9fa4b1f6f5e84afec10d7b91a9d2cf0c6e25c6b7cd83c71e242c063b",
+    "transport.py": "9d2bfa608f8d970de8017599ad93bef79c44147841f4d1505e04a0f1e31296e0",
+    "usage.py": "e6ad224c51815d5a6b4ea1d4630ce63f6273a8f9c40cddca1d9254f9375af0b8"
+  },
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD Ryzen 9 8945HX with Radeon Graphics",
+  "logical_cpu": 32,
+  "dependencies": {
+    "httpx": "0.29.0",
+    "httpcore": "1.0.9",
+    "pydantic": "2.14.4"
+  },
+  "repetitions": 15,
+  "seed": null,
+  "fixture": "P1.2 SSE v1; deterministic",
+  "transport": "HTTPX MockTransport, no provider or network latency",
+  "physical_memory_bytes": 33605316608
+}

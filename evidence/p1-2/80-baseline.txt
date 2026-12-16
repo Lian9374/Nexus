@@ -1,0 +1,6 @@
+Source baseline before P1.2 edits
+Commit: 4c5b793
+Command: .venv-foundation/Scripts/python.exe -m pytest -q
+........................................................................ [ 90%]
+........                                                                 [100%]
+80 passed in 0.92s

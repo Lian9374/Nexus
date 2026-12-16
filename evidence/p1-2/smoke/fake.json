@@ -1,0 +1,19 @@
+[
+  {
+    "case": "fake",
+    "status": "stop",
+    "model_alias": "fixture",
+    "seconds": 0.015000000000327418,
+    "usage": {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": []
+  }
+]

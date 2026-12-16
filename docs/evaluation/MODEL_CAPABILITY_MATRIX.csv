@@ -1,0 +1,5 @@
+"profile","protocol","streaming","tool_calls","parallel_tools","structured_output","cache","usage","live"
+"Anthropic fixture","Messages v2023-06-01","tested","tested","tested","UNKNOWN","cache_control and usage tested","tested","fixture only"
+"Configured relay deepseek-v4-flash","Anthropic-compatible Messages","live","live","follow-up evidence","UNKNOWN","UNKNOWN","live","evidence/p1-2/live-authorized and live-followup"
+"OpenAI-compatible fixture","Chat Completions single choice","tested","tested","tested","UNKNOWN","usage fields tested","tested","NOT_RUN; no configured Chat credential in this run"
+"ScriptedModel","normalized v1 events","tested","fixture","fixture","UNKNOWN","fixture","fixture","offline"

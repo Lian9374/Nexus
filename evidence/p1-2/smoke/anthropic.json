@@ -1,0 +1,26 @@
+[
+  {
+    "case": "anthropic",
+    "status": "tool_calls",
+    "model_alias": "fixture",
+    "seconds": 0.0,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 13,
+      "output_tokens": 7,
+      "cached_input_tokens": 2,
+      "total_tokens": 20,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": [
+      {
+        "name": "query_order",
+        "argument_keys": [
+          "order_id"
+        ]
+      }
+    ]
+  }
+]

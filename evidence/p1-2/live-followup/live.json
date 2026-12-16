@@ -1,0 +1,55 @@
+[
+  {
+    "provider": "anthropic",
+    "model": "deepseek-v4-flash",
+    "pricing": "unknown",
+    "attempt_cap": 2
+  },
+  {
+    "case": "multiple_tools",
+    "status": "tool_calls",
+    "model_alias": "live-model",
+    "seconds": 0.5309999999999491,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 376,
+      "output_tokens": 97,
+      "cached_input_tokens": 128,
+      "total_tokens": 473,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": [
+      {
+        "name": "query_order",
+        "argument_keys": [
+          "order_id"
+        ]
+      },
+      {
+        "name": "get_return_policy",
+        "argument_keys": [
+          "order_id"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "history",
+    "status": "stop",
+    "model_alias": "live-model",
+    "seconds": 0.4849999999996726,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 535,
+      "output_tokens": 76,
+      "cached_input_tokens": 384,
+      "total_tokens": 611,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": []
+  }
+]

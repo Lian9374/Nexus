@@ -39,3 +39,28 @@ python -m venv .venv-foundation
 
 Smoke 使用脚本构造的模型消息和工具结果，输出可由后续 Adapter 测试重放的 JSON 与 JSONL 样本。
 [阶段报告](docs/phase-reports/P1_1_FINAL_REPORT.md) · [基础架构](docs/architecture/P1_1_FOUNDATION_ARCHITECTURE.md) · [Smoke 轨迹](evidence/p1-1/P1_1_SMOKE_TRACE.jsonl)
+
+## P1.2 Model Gateway
+
+P1.2 支持 Anthropic Messages 和 OpenAI-compatible Chat Completions。先按 P1.1
+步骤安装 `.[dev]`，依赖升级后重新执行安装。可从 Nexus 目录重放以下独立场景。
+
+```powershell
+.venv-foundation/Scripts/python.exe -m nexus.model.smoke fake --output .venv-foundation/smoke-p1-2
+.venv-foundation/Scripts/python.exe -m nexus.model.smoke anthropic --output .venv-foundation/smoke-p1-2
+.venv-foundation/Scripts/python.exe -m nexus.model.smoke chat --output .venv-foundation/smoke-p1-2
+.venv-foundation/Scripts/python.exe -m nexus.model.smoke interrupt --output .venv-foundation/smoke-p1-2
+.venv-foundation/Scripts/python.exe -m nexus.model.smoke cancel --output .venv-foundation/smoke-p1-2
+.venv-foundation/Scripts/python.exe -m nexus.model.benchmark --output .venv-foundation/bench-p1-2 --repetitions 15
+```
+
+需要真实联调时，从进程环境提供 .env.example 中描述的变量。Anthropic 与 Chat
+按各自明确的配置优先级读取，不从文件加载秘密。基线 smoke 最多六次，每次输出上限
+80 token、超时 15 秒、无自动重试。可选 followup 只重查多工具与结果回传，最多两次，
+每次 192 token。直接使用已配置的模型，不替换供应商。工具声明和结果均为合成数据。
+
+```powershell
+.venv-foundation/Scripts/python.exe -m nexus.model.smoke live --provider anthropic --output .venv-foundation/live-p1-2
+```
+
+[网关设计](docs/architecture/MODEL_GATEWAY_ARCHITECTURE.md) · [配置与兼容边界](docs/architecture/PROVIDER_ADAPTER_DESIGN.md) · [P1.2 阶段报告](docs/phase-reports/P1_2_FINAL_REPORT.md)
