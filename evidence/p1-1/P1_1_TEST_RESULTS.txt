@@ -24,7 +24,7 @@ src\nexus\core\wire.py          81      1     20      1    98%   49
 ------------------------------------------------------------------------
 TOTAL                          663      2    160      2    99%
 Coverage JSON written to file .venv-foundation/coverage-report.json
-80 passed in 1.89s
+80 passed in 2.03s
 Core line coverage: 661/663
 Core branch coverage: 158/160
 

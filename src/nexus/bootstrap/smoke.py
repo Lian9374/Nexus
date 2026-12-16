@@ -203,10 +203,12 @@ def run_smoke(output: Path) -> Run:
     (output / "P1_1_SMOKE_TRACE.jsonl").write_text(
         "".join(event.model_dump_json() + "\n" for event in deps.events.for_run(context.run_id)),
         encoding="utf-8",
+        newline="\n",
     )
     (output / "P1_1_STREAM_FIXTURE.jsonl").write_text(
         "".join(event.model_dump_json() + "\n" for event in events),
         encoding="utf-8",
+        newline="\n",
     )
     (output / "P1_1_MESSAGES.json").write_text(
         json.dumps(
@@ -221,6 +223,7 @@ def run_smoke(output: Path) -> Run:
         )
         + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     return run
 
