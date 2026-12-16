@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+evidence/experiments/*/
+!evidence/experiments/*.zip
+!evidence/experiments/*.sha256
+
+# Harness build and quality-check artifacts
+.coverage
+.coverage.*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.venv-foundation/
+
+# Only the provider config template is tracked.
+!/.env.example

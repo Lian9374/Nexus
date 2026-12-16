@@ -1,0 +1,221 @@
+{
+  "request": {
+    "schema_version": 1,
+    "model_id": "foundation-fixture",
+    "messages": [
+      {
+        "schema_version": 1,
+        "role": "user",
+        "message_id": "message-0",
+        "sequence": 0,
+        "session_id": "session-fixture",
+        "run_id": "run-fixture",
+        "created_at": "2026-12-16T00:00:00Z",
+        "source": "fixture",
+        "blocks": [
+          {
+            "type": "text",
+            "text": "Check a synthetic record."
+          }
+        ],
+        "finish_reason": null,
+        "metadata": {}
+      }
+    ],
+    "tools": [
+      {
+        "schema_version": 1,
+        "name": "lookup",
+        "description": "Read a synthetic record",
+        "input_schema": {
+          "type": "object"
+        },
+        "output_schema": null,
+        "tool_version": "1",
+        "effect": "read_only",
+        "permission_ref": "fixture-read",
+        "timeout_seconds": 5.0,
+        "capabilities": {}
+      }
+    ],
+    "tool_choice": "auto",
+    "temperature": null,
+    "max_output_tokens": 4096,
+    "timeout_seconds": 30.0,
+    "context": {
+      "session_id": "session-fixture",
+      "run_id": "run-fixture",
+      "trace": {
+        "trace_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "span_id": "bbbbbbbbbbbbbbbb"
+      }
+    },
+    "request_id": "request-fixture"
+  },
+  "response": {
+    "schema_version": 1,
+    "message": {
+      "schema_version": 1,
+      "role": "assistant",
+      "message_id": "message-1",
+      "sequence": 1,
+      "session_id": "session-fixture",
+      "run_id": "run-fixture",
+      "created_at": "2026-12-16T00:00:00Z",
+      "source": "fixture",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Checking."
+        },
+        {
+          "type": "tool_use",
+          "call": {
+            "schema_version": 1,
+            "call_id": "call-1",
+            "name": "lookup",
+            "arguments": {
+              "record": "synthetic"
+            },
+            "message_id": "message-1",
+            "run_id": "run-fixture",
+            "complete": true,
+            "intent_ref": null
+          }
+        }
+      ],
+      "finish_reason": "tool_calls",
+      "metadata": {}
+    },
+    "finish_reason": "tool_calls",
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 11,
+      "output_tokens": 5,
+      "cached_input_tokens": 2,
+      "total_tokens": 16,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "provider_request_id": null,
+    "metadata": {},
+    "model_id": "foundation-fixture",
+    "duration_seconds": 1.0
+  },
+  "messages": [
+    {
+      "schema_version": 1,
+      "role": "user",
+      "message_id": "message-0",
+      "sequence": 0,
+      "session_id": "session-fixture",
+      "run_id": "run-fixture",
+      "created_at": "2026-12-16T00:00:00Z",
+      "source": "fixture",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Check a synthetic record."
+        }
+      ],
+      "finish_reason": null,
+      "metadata": {}
+    },
+    {
+      "schema_version": 1,
+      "role": "assistant",
+      "message_id": "message-1",
+      "sequence": 1,
+      "session_id": "session-fixture",
+      "run_id": "run-fixture",
+      "created_at": "2026-12-16T00:00:00Z",
+      "source": "fixture",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Checking."
+        },
+        {
+          "type": "tool_use",
+          "call": {
+            "schema_version": 1,
+            "call_id": "call-1",
+            "name": "lookup",
+            "arguments": {
+              "record": "synthetic"
+            },
+            "message_id": "message-1",
+            "run_id": "run-fixture",
+            "complete": true,
+            "intent_ref": null
+          }
+        }
+      ],
+      "finish_reason": "tool_calls",
+      "metadata": {}
+    },
+    {
+      "schema_version": 1,
+      "role": "tool",
+      "message_id": "message-2",
+      "sequence": 2,
+      "session_id": "session-fixture",
+      "run_id": "run-fixture",
+      "created_at": "2026-12-16T00:00:00Z",
+      "source": "fixture",
+      "blocks": [
+        {
+          "type": "tool_result",
+          "result": {
+            "schema_version": 1,
+            "call_id": "call-1",
+            "execution_id": "attempt-1",
+            "run_id": "run-fixture",
+            "status": "success",
+            "content": {
+              "found": true
+            },
+            "error": null,
+            "duration_seconds": 1.0,
+            "retry": "unknown",
+            "certainty": "none",
+            "evidence_ref": null,
+            "intent_ref": null,
+            "external_transaction_id": null
+          }
+        }
+      ],
+      "finish_reason": null,
+      "metadata": {}
+    }
+  ],
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-fixture",
+      "run_id": "run-fixture",
+      "trace": {
+        "trace_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "span_id": "bbbbbbbbbbbbbbbb"
+      }
+    },
+    "created_at": "2026-12-16T00:00:00Z",
+    "updated_at": "2026-12-16T00:00:06Z",
+    "state": "completed",
+    "reason": "fixture_verified",
+    "automatic_seconds": 5.0,
+    "resumed_from_run_id": null
+  },
+  "budget": {
+    "schema_version": 1,
+    "model_rounds_left": 19,
+    "tool_calls_left": 59,
+    "tokens_left": 59984,
+    "automatic_seconds_left": 115.0,
+    "no_progress_rounds_left": 3,
+    "warning": false,
+    "exhausted": false,
+    "token_usage_indeterminate": false
+  }
+}

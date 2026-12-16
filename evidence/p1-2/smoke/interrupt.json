@@ -1,0 +1,8 @@
+[
+  {
+    "case": "interrupt",
+    "status": "interrupted",
+    "code": "SSE_INCOMPLETE_FRAME",
+    "body_closed": true
+  }
+]

@@ -1,0 +1,81 @@
+{
+  "title": "NexusBench P0 Case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "initial_state",
+    "user_goal",
+    "policy_version",
+    "tools",
+    "permissions",
+    "expected_state",
+    "prohibited_effects",
+    "fault",
+    "seed",
+    "oracle",
+    "difficulty",
+    "handoff"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "initial_state": {
+      "type": "object",
+      "required": [
+        "order_id",
+        "order_cents",
+        "sku",
+        "sku_cents",
+        "warehouse_accepted",
+        "approval_cents"
+      ]
+    },
+    "user_goal": {
+      "type": "string"
+    },
+    "policy_version": {
+      "type": "string"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "permissions": {
+      "type": "object"
+    },
+    "expected_state": {
+      "type": "object"
+    },
+    "prohibited_effects": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fault": {
+      "type": "object"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "oracle": {
+      "type": "string"
+    },
+    "difficulty": {
+      "enum": [
+        "normal",
+        "ambiguity",
+        "policy",
+        "fault",
+        "concurrency"
+      ]
+    },
+    "handoff": {
+      "type": "string"
+    }
+  }
+}

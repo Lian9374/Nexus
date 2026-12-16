@@ -1,0 +1,117 @@
+[
+  {
+    "provider": "anthropic",
+    "model": "deepseek-v4-flash",
+    "pricing": "unknown",
+    "attempt_cap": 6
+  },
+  {
+    "case": "complete",
+    "status": "stop",
+    "model_alias": "live-model",
+    "seconds": 0.4529999999995198,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 33,
+      "output_tokens": 26,
+      "cached_input_tokens": 0,
+      "total_tokens": 59,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": []
+  },
+  {
+    "case": "stream",
+    "status": "stop",
+    "model_alias": "live-model",
+    "seconds": 0.20300000000042928,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 33,
+      "output_tokens": 16,
+      "cached_input_tokens": 0,
+      "total_tokens": 49,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": []
+  },
+  {
+    "case": "single_tool",
+    "status": "tool_calls",
+    "model_alias": "live-model",
+    "seconds": 0.5,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 321,
+      "output_tokens": 75,
+      "cached_input_tokens": 0,
+      "total_tokens": 396,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": [
+      {
+        "name": "query_order",
+        "argument_keys": [
+          "order_id"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "multiple_tools",
+    "status": "output_limit",
+    "model_alias": "live-model",
+    "seconds": 0.46900000000005093,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 376,
+      "output_tokens": 80,
+      "cached_input_tokens": 128,
+      "total_tokens": 456,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": []
+  },
+  {
+    "case": "history",
+    "status": "output_limit",
+    "model_alias": "live-model",
+    "seconds": 0.5619999999998981,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 429,
+      "output_tokens": 80,
+      "cached_input_tokens": 256,
+      "total_tokens": 509,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": []
+  },
+  {
+    "case": "output_limit",
+    "status": "output_limit",
+    "model_alias": "live-model",
+    "seconds": 0.23499999999967258,
+    "usage": {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 35,
+      "output_tokens": 4,
+      "cached_input_tokens": 0,
+      "total_tokens": 39,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    "tool_calls": []
+  }
+]

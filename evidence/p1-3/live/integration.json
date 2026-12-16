@@ -1,0 +1,140 @@
+{
+  "status": "stop",
+  "model_alias": "live-model",
+  "tool_calls": [
+    {
+      "tool": "query_order",
+      "status": "success",
+      "call_id": "call_00_RFO36Ata6xH8yD3PZUR09772",
+      "execution_id": "exec-4a9c121f28c74e8c840ca8d886edc076",
+      "content": {
+        "order_id": "ORD-1024",
+        "currency": "CNY",
+        "order_total_minor": 69900,
+        "items": [
+          {
+            "sku": "headphones",
+            "price_minor": 29900,
+            "quantity": 1
+          },
+          {
+            "sku": "other",
+            "price_minor": 40000,
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_return_policy",
+      "status": "success",
+      "call_id": "call_01_RRsKXG6XMo2JcDQFr7WY6824",
+      "execution_id": "exec-85bc6e6df4b14df8ab21bc1db4dcef05",
+      "content": {
+        "revision": "synthetic-v1",
+        "condition": "warehouse_receipt_accepted"
+      }
+    },
+    {
+      "tool": "query_warehouse_receipt",
+      "status": "success",
+      "call_id": "call_02_mLR0Aq54JT7CzYyURePL7987",
+      "execution_id": "exec-95e607b07aca497aa0f8651f3c991042",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "status": "ACCEPTED"
+      }
+    },
+    {
+      "tool": "calculate_refund",
+      "status": "success",
+      "call_id": "call_00_GEcYmnAKGjNQMrOzEMMw9070",
+      "execution_id": "exec-49bd52fc3f734cb99ea9f9c57c659cb3",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "currency": "CNY",
+        "eligible_refund_minor": 29900,
+        "executed_refund": false
+      }
+    }
+  ],
+  "model_turns": [
+    {
+      "request_id": "request-p13-0",
+      "finish": "tool_calls",
+      "usage": {
+        "schema_version": 1,
+        "availability": "known",
+        "input_tokens": 557,
+        "output_tokens": 169,
+        "cached_input_tokens": 0,
+        "total_tokens": 726,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      "tools": [
+        "query_order",
+        "get_return_policy",
+        "query_warehouse_receipt"
+      ]
+    },
+    {
+      "request_id": "request-p13-1",
+      "finish": "tool_calls",
+      "usage": {
+        "schema_version": 1,
+        "availability": "known",
+        "input_tokens": 969,
+        "output_tokens": 64,
+        "cached_input_tokens": 640,
+        "total_tokens": 1033,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      "tools": [
+        "calculate_refund"
+      ]
+    },
+    {
+      "request_id": "request-p13-2",
+      "finish": "stop",
+      "usage": {
+        "schema_version": 1,
+        "availability": "known",
+        "input_tokens": 1119,
+        "output_tokens": 112,
+        "cached_input_tokens": 896,
+        "total_tokens": 1231,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      "tools": []
+    }
+  ],
+  "final_text": "订单 **ORD-1024** 中的耳机已通过仓库退货验收，符合该订单的退货条件。\n\n- 可退金额：**29,900 分（CNY 299.00）**\n- 状态：仅为核算，**未执行退款**",
+  "statistics": {
+    "tool_calls_total": 4,
+    "tool_execution_attempts_total": 4,
+    "tool_execution_success_total": 4,
+    "tool_execution_failed_total": 0,
+    "tool_permission_denied_total": 0,
+    "tool_schema_validation_failed_total": 0,
+    "tool_timeout_total": 0,
+    "tool_cancelled_total": 0,
+    "tool_outcome_unknown_total": 0,
+    "tool_execution_duration_seconds_sum": 0.0,
+    "tool_queue_wait_seconds_sum": 0.0,
+    "tool_active_executions": 0,
+    "tool_scheduler_queue_size": 0,
+    "tool_result_size_bytes_sum": 422,
+    "tool_result_truncated_total": 0
+  },
+  "configured_native_model": "deepseek-v4-flash",
+  "bounds": {
+    "requests": 4,
+    "output_tokens_per_request": 192,
+    "pricing": "unknown"
+  }
+}

@@ -1,0 +1,496 @@
+[
+  {
+    "case": "T01",
+    "effects": [],
+    "peak_tool_execution": 0,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call",
+        "execution_id": "exec-d7839ba6725646dead878f721110b21f",
+        "run_id": "experiment-run",
+        "status": "denied",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "permission",
+          "code": "TOOL_PERMISSION_DENIED",
+          "retry": "never",
+          "cause_ref": null,
+          "context": {
+            "session_id": "experiment-session",
+            "run_id": "experiment-run",
+            "trace": {
+              "trace_id": "55555555555555555555555555555555",
+              "span_id": "6666666666666666"
+            }
+          },
+          "message": "Permission was denied."
+        },
+        "duration_seconds": 0.00029569999969680794,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write"
+      }
+    ],
+    "journal_attempts": 0
+  },
+  {
+    "case": "T02",
+    "effects": [
+      {
+        "id": "mock-4893c8b712b14d6db571743d5caf1642",
+        "intent": "same-fixture-intent",
+        "amount": 29900
+      }
+    ],
+    "peak_tool_execution": 1,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call",
+        "execution_id": "exec-773981e283794dfb93a83333c769de91",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "id": "mock-4893c8b712b14d6db571743d5caf1642"
+        },
+        "error": null,
+        "duration_seconds": 0.031304500000260305,
+        "retry": "never",
+        "certainty": "confirmed",
+        "evidence_ref": "mock-4893c8b712b14d6db571743d5caf1642",
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": "mock-4893c8b712b14d6db571743d5caf1642",
+        "tool_name": "write",
+        "tool_version": "1"
+      }
+    ],
+    "journal_attempts": 1
+  },
+  {
+    "case": "T03",
+    "effects": [
+      {
+        "id": "mock-1f490e56334044168ea710feaeb5e0bc",
+        "intent": "same-fixture-intent",
+        "amount": 29900
+      }
+    ],
+    "peak_tool_execution": 1,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call",
+        "execution_id": "exec-7ad7ba0fc85f40c5a32b9f3e81687c54",
+        "run_id": "experiment-run",
+        "status": "unknown",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "tool",
+          "code": "TOOL_HTTP_TRANSPORT_INTERRUPTED",
+          "retry": "possible",
+          "cause_ref": null,
+          "context": {
+            "session_id": "experiment-session",
+            "run_id": "experiment-run",
+            "trace": {
+              "trace_id": "55555555555555555555555555555555",
+              "span_id": "6666666666666666"
+            }
+          },
+          "message": "The tool operation did not complete normally."
+        },
+        "duration_seconds": 0.18268609999995533,
+        "retry": "never",
+        "certainty": "unknown",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      }
+    ],
+    "journal_attempts": 1
+  },
+  {
+    "case": "T04",
+    "effects": [],
+    "peak_tool_execution": 4,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call-0",
+        "execution_id": "exec-68d0dfe3921e48359e9ede8d0fabfb58",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.005639100000735198,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-1",
+        "execution_id": "exec-d147ef58f58c4e6d9742a0a738ca0381",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.005356200000278477,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-2",
+        "execution_id": "exec-c0b7524a4e59458aa7d76d7d10457022",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.005065600000307313,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-3",
+        "execution_id": "exec-1c41644900c54d42a8a0467d2f753de9",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.0048388999994131154,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-4",
+        "execution_id": "exec-551dd7d6900f427d8058d2f5547dbda6",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.0049269000001004315,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-5",
+        "execution_id": "exec-52bbdb0a54b14269a6b73249b29f0e99",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.004736599999887403,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-6",
+        "execution_id": "exec-205a5dce12ad465c9679dd03f8f90c7a",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.004537299999356037,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-7",
+        "execution_id": "exec-83036f0a0bef46a08a2f12da32ed99a4",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.0043292999998811865,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-8",
+        "execution_id": "exec-35537788a776435db3002d010254b4e7",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "ok": true
+        },
+        "error": null,
+        "duration_seconds": 0.004661799999666982,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      }
+    ],
+    "journal_attempts": 9
+  },
+  {
+    "case": "T05",
+    "effects": [
+      {
+        "id": "mock-3983567de51942cf874687ba9bd67ba8",
+        "intent": "same-fixture-intent",
+        "amount": 29900
+      }
+    ],
+    "peak_tool_execution": 1,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call",
+        "execution_id": "exec-8ccbe447d61941dc90dae9b8a5b36f8b",
+        "run_id": "experiment-run",
+        "status": "cancelled",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "cancellation",
+          "code": "TOOL_CANCELLED",
+          "retry": "never",
+          "cause_ref": null,
+          "context": {
+            "session_id": "experiment-session",
+            "run_id": "experiment-run",
+            "trace": {
+              "trace_id": "55555555555555555555555555555555",
+              "span_id": "6666666666666666"
+            }
+          },
+          "message": "The operation was cancelled."
+        },
+        "duration_seconds": 0.0008643000001029577,
+        "retry": "never",
+        "certainty": "unknown",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      }
+    ],
+    "journal_attempts": 1
+  },
+  {
+    "case": "T06-A",
+    "effects": [],
+    "peak_tool_execution": 1,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call",
+        "execution_id": "exec-12cd66f44cd74cea850a1a22efb35760",
+        "run_id": "experiment-run",
+        "status": "denied",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "tool",
+          "code": "TOOL_JOURNAL_UNAVAILABLE",
+          "retry": "never",
+          "cause_ref": null,
+          "context": {
+            "session_id": "experiment-session",
+            "run_id": "experiment-run",
+            "trace": {
+              "trace_id": "55555555555555555555555555555555",
+              "span_id": "6666666666666666"
+            }
+          },
+          "message": "The tool operation did not complete normally."
+        },
+        "duration_seconds": 0.0007951000006869435,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      }
+    ],
+    "journal_attempts": 0
+  },
+  {
+    "case": "T06-B",
+    "effects": [
+      {
+        "id": "mock-9740febbb94b462a9bbad0d23d9f3aee",
+        "intent": "same-fixture-intent",
+        "amount": 29900
+      }
+    ],
+    "peak_tool_execution": 1,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call",
+        "execution_id": "exec-0ff62a45b2a54f1d8a4f79dc58806d76",
+        "run_id": "experiment-run",
+        "status": "unknown",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "tool",
+          "code": "TOOL_JOURNAL_FINALIZE_FAILED",
+          "retry": "never",
+          "cause_ref": null,
+          "context": {
+            "session_id": "experiment-session",
+            "run_id": "experiment-run",
+            "trace": {
+              "trace_id": "55555555555555555555555555555555",
+              "span_id": "6666666666666666"
+            }
+          },
+          "message": "The tool operation did not complete normally."
+        },
+        "duration_seconds": 0.01828769999974611,
+        "retry": "never",
+        "certainty": "unknown",
+        "evidence_ref": null,
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": null,
+        "tool_name": "write",
+        "tool_version": "1"
+      }
+    ],
+    "journal_attempts": 1
+  },
+  {
+    "case": "T07",
+    "effects": [
+      {
+        "id": "mock-1256115f494847daa9b46ce6217c51bc",
+        "intent": "same-fixture-intent",
+        "amount": 29900
+      },
+      {
+        "id": "mock-f4ca1fada97f4fc7aac442a57298b78a",
+        "intent": "same-fixture-intent",
+        "amount": 29900
+      }
+    ],
+    "peak_tool_execution": 1,
+    "drained": true,
+    "tool_results": [
+      {
+        "schema_version": 1,
+        "call_id": "call-a",
+        "execution_id": "exec-ca493811858a4524be232ee709c74e7b",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "id": "mock-1256115f494847daa9b46ce6217c51bc"
+        },
+        "error": null,
+        "duration_seconds": 0.0161960999994335,
+        "retry": "never",
+        "certainty": "confirmed",
+        "evidence_ref": "mock-1256115f494847daa9b46ce6217c51bc",
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": "mock-1256115f494847daa9b46ce6217c51bc",
+        "tool_name": "write",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-b",
+        "execution_id": "exec-75a7d1b773af414fba3c6832dc26f910",
+        "run_id": "experiment-run",
+        "status": "success",
+        "content": {
+          "id": "mock-f4ca1fada97f4fc7aac442a57298b78a"
+        },
+        "error": null,
+        "duration_seconds": 0.03177880000021105,
+        "retry": "never",
+        "certainty": "confirmed",
+        "evidence_ref": "mock-f4ca1fada97f4fc7aac442a57298b78a",
+        "intent_ref": "same-fixture-intent",
+        "external_transaction_id": "mock-f4ca1fada97f4fc7aac442a57298b78a",
+        "tool_name": "other_write",
+        "tool_version": "1"
+      }
+    ],
+    "journal_attempts": 2
+  }
+]

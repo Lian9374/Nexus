@@ -1,0 +1,25 @@
+[
+  {
+    "provider": "anthropic",
+    "model": "deepseek-v4-flash",
+    "pricing": "unknown",
+    "attempt_cap": 6
+  },
+  {
+    "case": "complete",
+    "status": "error",
+    "code": "CONNECTION_ERROR",
+    "http_status": null,
+    "stage": "transport",
+    "usage": {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  }
+]

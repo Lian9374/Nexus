@@ -1,0 +1,11 @@
+# 副作用一致性研究
+
+[仓库首页](../../../README.md) · [上一级目录](../README.md)
+
+关注已确认和未知结果、重复请求及恢复条件，对照 P1.3 本地故障实验和事务接口设计。
+
+## 文件索引
+
+- [BAD_CASE_CATALOG.md](BAD_CASE_CATALOG.md)
+- [EXTERNAL_EFFECT_CONSISTENCY_RESEARCH.md](EXTERNAL_EFFECT_CONSISTENCY_RESEARCH.md)
+- [RELATED_WORK_AND_RESEARCH_GAPS.md](RELATED_WORK_AND_RESEARCH_GAPS.md)

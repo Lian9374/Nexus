@@ -1,0 +1,18 @@
+# 阶段报告与交接
+
+[仓库首页](../../README.md) · [上一级目录](../README.md)
+
+阶段报告记录实际验收；交接文档记录后续接口。仓库实现覆盖到 P1.3，P1.4 文档用于接续开发。
+
+## 文件索引
+
+- [P0_EXECUTION_PLAN.md](P0_EXECUTION_PLAN.md)
+- [P0_EXIT_GATE_CHECKLIST.md](P0_EXIT_GATE_CHECKLIST.md)
+- [P0_FINAL_REPORT.md](P0_FINAL_REPORT.md)
+- [P1_1_FINAL_REPORT.md](P1_1_FINAL_REPORT.md)
+- [P1_2_FINAL_REPORT.md](P1_2_FINAL_REPORT.md)
+- [P1_2_HANDOFF.md](P1_2_HANDOFF.md)
+- [P1_3_FINAL_REPORT.md](P1_3_FINAL_REPORT.md)
+- [P1_3_HANDOFF.md](P1_3_HANDOFF.md)
+- [P1_4_HANDOFF.md](P1_4_HANDOFF.md)
+- [P1_IMPLEMENTATION_PLAN.md](P1_IMPLEMENTATION_PLAN.md)

@@ -1,0 +1,95 @@
+{
+  "status": "stop",
+  "model_alias": "fixture",
+  "tool_calls": [
+    {
+      "tool": "query_order",
+      "status": "success",
+      "call_id": "fixture-query",
+      "execution_id": "exec-d2ebe9412ecf4bc887c13cde060d2492",
+      "content": {
+        "order_id": "ORD-1024",
+        "currency": "CNY",
+        "order_total_minor": 69900,
+        "items": [
+          {
+            "sku": "headphones",
+            "price_minor": 29900,
+            "quantity": 1
+          },
+          {
+            "sku": "other",
+            "price_minor": 40000,
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "tool": "calculate_refund",
+      "status": "success",
+      "call_id": "fixture-calc",
+      "execution_id": "exec-874c4a7a5a8749b09037ae6d87c02cd0",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "currency": "CNY",
+        "eligible_refund_minor": 29900,
+        "executed_refund": false
+      }
+    }
+  ],
+  "model_turns": [
+    {
+      "request_id": "request-p13-0",
+      "finish": "tool_calls",
+      "usage": {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      "tools": [
+        "query_order",
+        "calculate_refund"
+      ]
+    },
+    {
+      "request_id": "request-p13-1",
+      "finish": "stop",
+      "usage": {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      "tools": []
+    }
+  ],
+  "final_text": "Fixture observed eligible_refund_minor=29900.",
+  "statistics": {
+    "tool_calls_total": 2,
+    "tool_execution_attempts_total": 2,
+    "tool_execution_success_total": 2,
+    "tool_execution_failed_total": 0,
+    "tool_permission_denied_total": 0,
+    "tool_schema_validation_failed_total": 0,
+    "tool_timeout_total": 0,
+    "tool_cancelled_total": 0,
+    "tool_outcome_unknown_total": 0,
+    "tool_execution_duration_seconds_sum": 0.040988400000969705,
+    "tool_queue_wait_seconds_sum": 0.00019160000010742806,
+    "tool_active_executions": 0,
+    "tool_scheduler_queue_size": 0,
+    "tool_result_size_bytes_sum": 292,
+    "tool_result_truncated_total": 0
+  }
+}

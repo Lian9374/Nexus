@@ -1,0 +1,8 @@
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":0,"payload":{"type":"message_start","context":{"session_id":"session-fixture","run_id":"run-fixture","trace":{"trace_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","span_id":"bbbbbbbbbbbbbbbb"}},"message_sequence":1,"timestamp":"2026-12-16T00:00:00Z","source":"fixture"}}
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":1,"payload":{"type":"text_delta","index":0,"text":"Checking."}}
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":2,"payload":{"type":"tool_call_start","index":1,"call_id":"call-1","name":"lookup"}}
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":3,"payload":{"type":"tool_arguments_delta","index":1,"call_id":"call-1","fragment":"{\"record\":"}}
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":4,"payload":{"type":"tool_arguments_delta","index":1,"call_id":"call-1","fragment":"\"synthetic\"}"}}
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":5,"payload":{"type":"tool_call_complete","index":1,"call_id":"call-1"}}
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":6,"payload":{"type":"usage_update","usage":{"schema_version":1,"availability":"known","input_tokens":11,"output_tokens":5,"cached_input_tokens":2,"total_tokens":16,"cost_microusd":null,"rate_version":null}}}
+{"schema_version":1,"request_id":"request-fixture","message_id":"message-1","sequence":7,"payload":{"type":"message_complete","reason":"tool_calls"}}

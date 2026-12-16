@@ -1,0 +1,44 @@
+P1.1 verification, Windows, Python 3.12.10, separate .venv-foundation
+
+Installed command: nexus-foundation-smoke --output .venv-foundation/smoke
+Foundation smoke: run-fixture completed
+
+pytest, Core line and branch coverage
+........................................................................ [ 90%]
+........                                                                 [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                         Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------
+src\nexus\core\__init__.py       0      0      0      0   100%
+src\nexus\core\budget.py        39      0      2      0   100%
+src\nexus\core\errors.py        45      0      0      0   100%
+src\nexus\core\events.py        29      0      0      0   100%
+src\nexus\core\messages.py     100      0     44      0   100%
+src\nexus\core\model.py         68      0     18      0   100%
+src\nexus\core\state.py         70      1     18      1    98%   92
+src\nexus\core\stream.py       137      0     42      0   100%
+src\nexus\core\tools.py         94      0     16      0   100%
+src\nexus\core\wire.py          81      1     20      1    98%   49
+------------------------------------------------------------------------
+TOTAL                          663      2    160      2    99%
+Coverage JSON written to file .venv-foundation/coverage-report.json
+80 passed in 2.03s
+Core line coverage: 661/663
+Core branch coverage: 158/160
+
+mypy --strict via pyproject.toml
+Success: no issues found in 17 source files
+
+ruff check src tests
+All checks passed!
+
+ruff format --check src tests
+24 files already formatted
+
+pip check
+No broken requirements found.
+
+compileall
+All verification commands exited 0.
