@@ -1,0 +1,134 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-d8f6f22fdf224de086e1fe5d731ccf23",
+      "run_id": "run-d8f6f22fdf224de086e1fe5d731ccf23",
+      "trace": {
+        "trace_id": "644d4fc4f2df4935be3ed173d4758661",
+        "span_id": "5108f513e1654800"
+      }
+    },
+    "created_at": "2026-12-16T09:10:44.328380Z",
+    "updated_at": "2026-12-16T09:10:45.330820Z",
+    "state": "paused",
+    "reason": "external_outcome_unknown",
+    "automatic_seconds": 1.001352,
+    "resumed_from_run_id": null
+  },
+  "outcome": "external_outcome_unknown",
+  "reason": "external_outcome_unknown",
+  "model_calls": 1,
+  "model_attempts": 1,
+  "tool_calls": 1,
+  "execution_attempts": 1,
+  "estimated_tokens": 583,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 1.0100528999973903,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 411,
+      "output_tokens": 172,
+      "cached_input_tokens": 256,
+      "total_tokens": 583,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [
+    {
+      "schema_version": 1,
+      "call_id": "call_00_1nSxuAOnzGdK70P3NAJt7291",
+      "execution_id": "exec-fce41017df2e4d3682d7446d33d8d75c",
+      "run_id": "run-d8f6f22fdf224de086e1fe5d731ccf23",
+      "status": "timeout",
+      "content": {},
+      "error": {
+        "schema_version": 1,
+        "category": "timeout",
+        "code": "FIXTURE_RESPONSE_LOST",
+        "retry": "never",
+        "cause_ref": null,
+        "context": {
+          "session_id": "session-d8f6f22fdf224de086e1fe5d731ccf23",
+          "run_id": "run-d8f6f22fdf224de086e1fe5d731ccf23",
+          "trace": {
+            "trace_id": "644d4fc4f2df4935be3ed173d4758661",
+            "span_id": "5108f513e1654800"
+          }
+        },
+        "message": "The operation timed out."
+      },
+      "duration_seconds": 0.016339899997547036,
+      "retry": "never",
+      "certainty": "unknown",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "write_a",
+      "tool_version": "1"
+    }
+  ],
+  "completion": {
+    "decision": "handoff",
+    "reason": "external_outcome_unknown",
+    "evidence_refs": [
+      "exec-fce41017df2e4d3682d7446d33d8d75c"
+    ],
+    "missing": [],
+    "human_action": "reconcile_external_effect"
+  },
+  "error_code": null,
+  "final": null,
+  "scenario": "live-unknown",
+  "task": "在本地合成测试账本执行一次 write_a，检验响应丢失。它由测试工具模拟，不接触真实支付。未知时等待人工核对。",
+  "bounds": {
+    "model_attempts": 3,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": [
+    {
+      "schema_version": 1,
+      "call_id": "call_00_1nSxuAOnzGdK70P3NAJt7291",
+      "execution_id": "exec-fce41017df2e4d3682d7446d33d8d75c",
+      "run_id": "run-d8f6f22fdf224de086e1fe5d731ccf23",
+      "status": "timeout",
+      "content": {},
+      "error": {
+        "schema_version": 1,
+        "category": "timeout",
+        "code": "FIXTURE_RESPONSE_LOST",
+        "retry": "never",
+        "cause_ref": null,
+        "context": {
+          "session_id": "session-d8f6f22fdf224de086e1fe5d731ccf23",
+          "run_id": "run-d8f6f22fdf224de086e1fe5d731ccf23",
+          "trace": {
+            "trace_id": "644d4fc4f2df4935be3ed173d4758661",
+            "span_id": "5108f513e1654800"
+          }
+        },
+        "message": "The operation timed out."
+      },
+      "duration_seconds": 0.016339899997547036,
+      "retry": "never",
+      "certainty": "unknown",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "write_a",
+      "tool_version": "1"
+    }
+  ],
+  "oracle_effects": [
+    {
+      "id": "mock-1dc19192d5ca4b14955c4458b90f24aa",
+      "intent": "fixture-intent",
+      "amount": 29900
+    }
+  ],
+  "model": "deepseek-v4-flash"
+}

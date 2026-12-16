@@ -1,0 +1,29 @@
+{
+  "agent_runs_total": 1,
+  "agent_run_duration_seconds": [
+    0.00479319999794825
+  ],
+  "agent_run_completed_total": 0,
+  "agent_run_failed_total": 0,
+  "agent_run_cancelled_total": 0,
+  "agent_run_paused_total": 1,
+  "agent_verified_task_success_total": 0,
+  "agent_iterations_total": 1,
+  "agent_model_calls_total": 1,
+  "agent_tool_calls_total": 0,
+  "agent_replanning_total": 0,
+  "agent_no_progress_total": 0,
+  "agent_loop_detected_total": 0,
+  "agent_budget_exceeded_total": 0,
+  "agent_external_outcome_unknown_total": 0,
+  "agent_reliability_block_total": 0,
+  "agent_input_tokens_known_total": 0,
+  "agent_output_tokens_known_total": 0,
+  "agent_usage_unknown_total": 1,
+  "agent_estimated_cost_microusd": null,
+  "completion_rate": 0.0,
+  "verified_rate": 0.0,
+  "handoff_or_pause_rate": 1.0,
+  "budget_stop_rate": 0.0,
+  "unknown_effect_rate": 0.0
+}

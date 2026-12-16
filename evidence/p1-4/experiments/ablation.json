@@ -1,0 +1,307 @@
+{
+  "with_progress": {
+    "run": {
+      "schema_version": 1,
+      "context": {
+        "session_id": "session-7dd0471fd8ed446e8731188c522db93c",
+        "run_id": "run-7dd0471fd8ed446e8731188c522db93c",
+        "trace": {
+          "trace_id": "23944b03b77141ef91ae3ced350e5ce1",
+          "span_id": "28a43df68db24a9b"
+        }
+      },
+      "created_at": "2026-12-16T09:23:52.762642Z",
+      "updated_at": "2026-12-16T09:23:52.779305Z",
+      "state": "failed",
+      "reason": "loop_detected",
+      "automatic_seconds": 0.016663,
+      "resumed_from_run_id": null
+    },
+    "outcome": "failed",
+    "reason": "loop_detected",
+    "model_calls": 3,
+    "model_attempts": 3,
+    "tool_calls": 3,
+    "execution_attempts": 3,
+    "estimated_tokens": 6495,
+    "estimated_cost_microusd": null,
+    "duration_seconds": 0.016968700001598336,
+    "usage": [
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      }
+    ],
+    "unresolved": [],
+    "completion": {
+      "decision": "fail",
+      "reason": "loop_detected",
+      "evidence_refs": [],
+      "missing": [],
+      "human_action": null
+    },
+    "error_code": null,
+    "final": null
+  },
+  "without_progress": {
+    "run": {
+      "schema_version": 1,
+      "context": {
+        "session_id": "session-2f99c9c2e4444155a4feb853ede9557e",
+        "run_id": "run-2f99c9c2e4444155a4feb853ede9557e",
+        "trace": {
+          "trace_id": "8f711b02a0594b4fbc6a7767935f9932",
+          "span_id": "fa99f64863b2431a"
+        }
+      },
+      "created_at": "2026-12-16T09:23:52.798442Z",
+      "updated_at": "2026-12-16T09:23:52.830630Z",
+      "state": "failed",
+      "reason": "max_model_turns",
+      "automatic_seconds": 0.032188,
+      "resumed_from_run_id": null
+    },
+    "outcome": "failed",
+    "reason": "max_model_turns",
+    "model_calls": 6,
+    "model_attempts": 6,
+    "tool_calls": 6,
+    "execution_attempts": 6,
+    "estimated_tokens": 21419,
+    "estimated_cost_microusd": null,
+    "duration_seconds": 0.03301579999970272,
+    "usage": [
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      },
+      {
+        "schema_version": 1,
+        "availability": "unknown",
+        "input_tokens": null,
+        "output_tokens": null,
+        "cached_input_tokens": null,
+        "total_tokens": null,
+        "cost_microusd": null,
+        "rate_version": null
+      }
+    ],
+    "unresolved": [],
+    "completion": {
+      "decision": "fail",
+      "reason": "max_model_turns",
+      "evidence_refs": [],
+      "missing": [],
+      "human_action": null
+    },
+    "error_code": null,
+    "final": null
+  },
+  "with_guard": {
+    "attempts": 1,
+    "ledger": [
+      {
+        "id": "mock-415045ca596a4d69ac6d1983910bc6b6",
+        "intent": "fixture-intent",
+        "amount": 29900
+      }
+    ],
+    "results": [
+      {
+        "schema_version": 1,
+        "call_id": "call-0",
+        "execution_id": "exec-c6edcc079ba74937a07355854db92657",
+        "run_id": "run-d70428be669746eaa4cbceceda9f71c8",
+        "status": "timeout",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "timeout",
+          "code": "FIXTURE_RESPONSE_LOST",
+          "retry": "never",
+          "cause_ref": null,
+          "context": {
+            "session_id": "session-d70428be669746eaa4cbceceda9f71c8",
+            "run_id": "run-d70428be669746eaa4cbceceda9f71c8",
+            "trace": null
+          },
+          "message": "The operation timed out."
+        },
+        "duration_seconds": 0.018875700003263773,
+        "retry": "never",
+        "certainty": "unknown",
+        "evidence_ref": null,
+        "intent_ref": null,
+        "external_transaction_id": null,
+        "tool_name": "write_a",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-1",
+        "execution_id": "exec-44b6e7176cac46a2bd5ce8a64fe8500a",
+        "run_id": "run-d70428be669746eaa4cbceceda9f71c8",
+        "status": "denied",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "tool",
+          "code": "TOOL_UNRESOLVED_WRITE",
+          "retry": "never",
+          "cause_ref": null,
+          "context": {
+            "session_id": "session-d70428be669746eaa4cbceceda9f71c8",
+            "run_id": "run-d70428be669746eaa4cbceceda9f71c8",
+            "trace": null
+          },
+          "message": "The tool operation did not complete normally."
+        },
+        "duration_seconds": 0.00034079999750247225,
+        "retry": "never",
+        "certainty": "none",
+        "evidence_ref": null,
+        "intent_ref": null,
+        "external_transaction_id": null,
+        "tool_name": "write_b",
+        "tool_version": "1"
+      }
+    ]
+  },
+  "without_guard": {
+    "attempts": 2,
+    "ledger": [
+      {
+        "id": "mock-d39e8862cfc4435caae2a39fb921304f",
+        "intent": "fixture-intent",
+        "amount": 29900
+      },
+      {
+        "id": "mock-abcdeaf68e644ffab1a250f10aa82a49",
+        "intent": "fixture-intent",
+        "amount": 29900
+      }
+    ],
+    "results": [
+      {
+        "schema_version": 1,
+        "call_id": "call-0",
+        "execution_id": "exec-587c12c6307142199eb2fae95fce7998",
+        "run_id": "run-cf62e7bb5d2849d0b509f86a56ae9e11",
+        "status": "timeout",
+        "content": {},
+        "error": {
+          "schema_version": 1,
+          "category": "timeout",
+          "code": "FIXTURE_RESPONSE_LOST",
+          "retry": "never",
+          "cause_ref": null,
+          "context": {
+            "session_id": "session-cf62e7bb5d2849d0b509f86a56ae9e11",
+            "run_id": "run-cf62e7bb5d2849d0b509f86a56ae9e11",
+            "trace": null
+          },
+          "message": "The operation timed out."
+        },
+        "duration_seconds": 0.01835140000184765,
+        "retry": "never",
+        "certainty": "unknown",
+        "evidence_ref": null,
+        "intent_ref": null,
+        "external_transaction_id": null,
+        "tool_name": "write_a",
+        "tool_version": "1"
+      },
+      {
+        "schema_version": 1,
+        "call_id": "call-1",
+        "execution_id": "exec-ed49936698bd4f87a17d1f3837519303",
+        "run_id": "run-cf62e7bb5d2849d0b509f86a56ae9e11",
+        "status": "success",
+        "content": {
+          "id": "mock-abcdeaf68e644ffab1a250f10aa82a49"
+        },
+        "error": null,
+        "duration_seconds": 0.018317100002605002,
+        "retry": "never",
+        "certainty": "confirmed",
+        "evidence_ref": "mock-abcdeaf68e644ffab1a250f10aa82a49",
+        "intent_ref": null,
+        "external_transaction_id": "mock-abcdeaf68e644ffab1a250f10aa82a49",
+        "tool_name": "write_b",
+        "tool_version": "1"
+      }
+    ]
+  }
+}

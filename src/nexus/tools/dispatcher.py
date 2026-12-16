@@ -42,6 +42,7 @@ class ToolBudget:
     calls: int = 0
     attempts: int = 0
     started: float = field(default_factory=perf_counter)
+    attempt_limit: int | None = None
 
     @property
     def remaining(self) -> float:
@@ -63,11 +64,18 @@ class ToolBudget:
         self.calls += 1
 
     def start_attempt(self) -> None:
-        if self.attempts >= self.limit.tool_calls - self.prior.tool_calls or self.remaining <= 0:
+        limit = self.attempt_limit if self.attempt_limit is not None else self.limit.tool_calls
+        if self.attempts >= limit - self.prior.tool_calls or self.remaining <= 0:
             raise ToolFault(
                 "TOOL_ATTEMPT_BUDGET_EXHAUSTED", ToolStatus.DENIED, category=ErrorCategory.BUDGET
             )
         self.attempts += 1
+
+
+@dataclass
+class RunWriteFence:
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    blocked: bool = False
 
 
 @dataclass
@@ -78,6 +86,7 @@ class RunBinding:
     cancellation_ref: str
     cancellation: asyncio.Event = field(default_factory=asyncio.Event)
     model_request_id: str | None = None
+    write_fence: RunWriteFence | None = None
 
 
 @dataclass
@@ -137,11 +146,21 @@ class ToolDispatcher:
             or old.cancellation_ref != binding.cancellation_ref
             or old.budget is not binding.budget
             or old.snapshot.reference != binding.snapshot.reference
+            or old.write_fence is not binding.write_fence
         ):
             raise ToolFault("TOOL_RUN_BINDING_CONFLICT", ToolStatus.DENIED)
         if old is None and len(self._runs) >= self.capacity:
             raise ToolFault("TOOL_RUN_CAPACITY", ToolStatus.DENIED)
         self._runs[key] = binding
+
+    def current_binding(self, origin: RunBinding) -> RunBinding:
+        """Return the current trusted grant without replacing a revocation."""
+        grant = origin.grant
+        context = grant.context
+        current = self._runs.get((grant.tenant, context.session_id, context.run_id))
+        if current is None or current.cancellation is not origin.cancellation:
+            raise ToolFault("TOOL_RUN_BINDING_CONFLICT", ToolStatus.DENIED)
+        return current
 
     @staticmethod
     def _key_for(context: ToolExecutionContext) -> tuple[str, str, str]:
@@ -218,7 +237,20 @@ class ToolDispatcher:
             binding.budget.reserve()
             self._event(call, context, binding, attempt, EventType.TOOL_AUTHORIZED)
             while True:
-                result = await self._execute(call, context, binding, entry, args, attempt, digest)
+                fence = binding.write_fence
+                if fence is None or entry.definition.effect is EffectClass.READ_ONLY:
+                    result = await self._execute(
+                        call, context, binding, entry, args, attempt, digest
+                    )
+                else:
+                    async with fence.lock:
+                        if fence.blocked:
+                            raise ToolFault("TOOL_UNRESOLVED_WRITE", ToolStatus.DENIED)
+                        result = await self._execute(
+                            call, context, binding, entry, args, attempt, digest
+                        )
+                        if result.certainty is EffectCertainty.UNKNOWN:
+                            fence.blocked = True
                 if (
                     entry.definition.effect is not EffectClass.READ_ONLY
                     or result.retry is not RetryHint.POSSIBLE

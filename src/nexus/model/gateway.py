@@ -3,7 +3,7 @@
 import asyncio
 import math
 import random
-from collections.abc import AsyncIterator, Awaitable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -602,6 +602,7 @@ async def collect_stream(
     request: ModelRequest,
     *,
     budget: ModelBudget | None = None,
+    on_event: Callable[[StreamEvent], None] | None = None,
 ) -> ModelResponse:
     assembler = StreamAssembler(max_argument_chars=gateway.limits.argument_chars)
     started = monotonic()
@@ -610,6 +611,8 @@ async def collect_stream(
     async with close_stream(gateway.stream(request, budget=budget, _result=stats)) as events:
         async for event in events:
             message = assembler.push(event)
+            if on_event is not None:
+                on_event(event)
     if message is None or message.finish_reason is None:
         raise GatewayError("STREAM_INTERRUPTED", stage="stream")
     return ModelResponse(

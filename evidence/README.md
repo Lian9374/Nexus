@@ -10,6 +10,7 @@
 - [P1.1 基础协议证据](p1-1/README.md)
 - [P1.2 网关证据](p1-2/README.md)
 - [P1.3 工具执行验收](p1-3/README.md)
+- [P1.4 Agent Runtime 证据](p1-4/README.md)
 
 ## 文件索引
 

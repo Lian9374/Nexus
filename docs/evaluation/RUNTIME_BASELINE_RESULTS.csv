@@ -1,0 +1,6 @@
+mode,description,samples,median_ms,model_calls,tool_calls,peak_tools,outcome
+gateway,网关直调,15,0.651,1,0,0,stop
+general,普通 Runtime,15,2.665,1,0,0,unverified
+commerce,三轮合成电商,15,15.966,3,4,0,verified
+serial,8 个只读工具串行,15,266.307,2,8,1,unverified
+parallel,8 个只读工具并发上限 4,15,66.535,2,8,4,unverified

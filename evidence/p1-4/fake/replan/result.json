@@ -1,0 +1,144 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-9da8f683eed74be9bb3ec88dfa4f178b",
+      "run_id": "run-9da8f683eed74be9bb3ec88dfa4f178b",
+      "trace": {
+        "trace_id": "fe6b8a3f084446d6b22134ec7f3a7ef7",
+        "span_id": "34d5c5dc1427465b"
+      }
+    },
+    "created_at": "2026-12-16T09:17:10.672663Z",
+    "updated_at": "2026-12-16T09:17:10.708723Z",
+    "state": "completed",
+    "reason": "model_final_response",
+    "automatic_seconds": 0.034058,
+    "resumed_from_run_id": null
+  },
+  "outcome": "unverified",
+  "reason": "model_final_response",
+  "model_calls": 3,
+  "model_attempts": 3,
+  "tool_calls": 2,
+  "execution_attempts": 1,
+  "estimated_tokens": 9780,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 0.036555099999532104,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "unverified",
+    "reason": "model_final_response",
+    "evidence_refs": [],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": null,
+  "final": "Nexus 通过统一消息、网关和工具管线运行。",
+  "scenario": "replan",
+  "task": "请完成合成本地演示。",
+  "bounds": {
+    "model_attempts": 5,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": [
+    {
+      "schema_version": 1,
+      "call_id": "invalid",
+      "execution_id": "exec-f1b8b03a0b394c7db1b3dcfc5271c31a",
+      "run_id": "run-9da8f683eed74be9bb3ec88dfa4f178b",
+      "status": "invalid_arguments",
+      "content": {},
+      "error": {
+        "schema_version": 1,
+        "category": "validation",
+        "code": "TOOL_INPUT_SCHEMA",
+        "retry": "never",
+        "cause_ref": null,
+        "context": {
+          "session_id": "session-9da8f683eed74be9bb3ec88dfa4f178b",
+          "run_id": "run-9da8f683eed74be9bb3ec88dfa4f178b",
+          "trace": {
+            "trace_id": "fe6b8a3f084446d6b22134ec7f3a7ef7",
+            "span_id": "34d5c5dc1427465b"
+          }
+        },
+        "message": "Input validation failed."
+      },
+      "duration_seconds": 0.0006780000003345776,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "query_order",
+      "tool_version": "1"
+    },
+    {
+      "schema_version": 1,
+      "call_id": "corrected",
+      "execution_id": "exec-6ea175dc808a4c2e809033a8fe83c9a5",
+      "run_id": "run-9da8f683eed74be9bb3ec88dfa4f178b",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "currency": "CNY",
+        "order_total_minor": 69900,
+        "items": [
+          {
+            "sku": "headphones",
+            "price_minor": 29900,
+            "quantity": 1
+          },
+          {
+            "sku": "other",
+            "price_minor": 40000,
+            "quantity": 1
+          }
+        ]
+      },
+      "error": null,
+      "duration_seconds": 0.019221300000936026,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "query_order",
+      "tool_version": "1"
+    }
+  ]
+}

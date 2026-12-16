@@ -1,0 +1,127 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-d422be3947e44e26b41574e057be1abf",
+      "run_id": "run-d422be3947e44e26b41574e057be1abf",
+      "trace": {
+        "trace_id": "59d99bceb75d48f5b5ff6b6e388ecd8b",
+        "span_id": "05ea5c3fd449479a"
+      }
+    },
+    "created_at": "2026-12-16T08:59:39.159994Z",
+    "updated_at": "2026-12-16T08:59:40.540070Z",
+    "state": "failed",
+    "reason": "internal_error",
+    "automatic_seconds": 1.380076,
+    "resumed_from_run_id": null
+  },
+  "outcome": "failed",
+  "reason": "internal_error",
+  "model_calls": 1,
+  "model_attempts": 1,
+  "tool_calls": 3,
+  "execution_attempts": 3,
+  "estimated_tokens": 778,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 1.377319900002476,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 609,
+      "output_tokens": 169,
+      "cached_input_tokens": 0,
+      "total_tokens": 778,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "fail",
+    "reason": "internal_error",
+    "evidence_refs": [],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": "RUNTIME_UNEXPECTED_ERROR",
+  "final": null,
+  "tool_results": [
+    {
+      "schema_version": 1,
+      "call_id": "call_00_DWlOgbJezgKhvrKAPlEG2069",
+      "execution_id": "exec-aca237885e5644828dbf2615d28cb4dc",
+      "run_id": "run-d422be3947e44e26b41574e057be1abf",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "currency": "CNY",
+        "order_total_minor": 69900,
+        "items": [
+          {
+            "sku": "headphones",
+            "price_minor": 29900,
+            "quantity": 1
+          },
+          {
+            "sku": "other",
+            "price_minor": 40000,
+            "quantity": 1
+          }
+        ]
+      },
+      "error": null,
+      "duration_seconds": 0.005039599996962352,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "query_order",
+      "tool_version": "1"
+    },
+    {
+      "schema_version": 1,
+      "call_id": "call_01_RtHKeeGNWP1G3toAzt8Q6114",
+      "execution_id": "exec-ff71602b1d4140bb94edc89a3782730f",
+      "run_id": "run-d422be3947e44e26b41574e057be1abf",
+      "status": "success",
+      "content": {
+        "revision": "synthetic-v1",
+        "condition": "warehouse_receipt_accepted"
+      },
+      "error": null,
+      "duration_seconds": 0.003670800000691088,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "get_return_policy",
+      "tool_version": "1"
+    },
+    {
+      "schema_version": 1,
+      "call_id": "call_02_vRu04WVo2XafKBgyuN5t8559",
+      "execution_id": "exec-569770d5e9c441c8b90855196592b43c",
+      "run_id": "run-d422be3947e44e26b41574e057be1abf",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "status": "ACCEPTED"
+      },
+      "error": null,
+      "duration_seconds": 0.003587899998819921,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "query_warehouse_receipt",
+      "tool_version": "1"
+    }
+  ],
+  "model": "deepseek-v4-flash"
+}

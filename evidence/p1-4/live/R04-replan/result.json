@@ -1,0 +1,102 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-f70a4124c0e9445bb7f610659a634d72",
+      "run_id": "run-f70a4124c0e9445bb7f610659a634d72",
+      "trace": {
+        "trace_id": "0f2411610d604f67b87c7ec7c5d56865",
+        "span_id": "59336e17aec44f53"
+      }
+    },
+    "created_at": "2026-12-16T09:14:32.307604Z",
+    "updated_at": "2026-12-16T09:14:34.761895Z",
+    "state": "failed",
+    "reason": "model_failure",
+    "automatic_seconds": 2.454291,
+    "resumed_from_run_id": null
+  },
+  "outcome": "failed",
+  "reason": "model_failure",
+  "model_calls": 2,
+  "model_attempts": 2,
+  "tool_calls": 1,
+  "execution_attempts": 1,
+  "estimated_tokens": 1318,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 2.44946500000151,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 376,
+      "output_tokens": 63,
+      "cached_input_tokens": 128,
+      "total_tokens": 439,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 495,
+      "output_tokens": 384,
+      "cached_input_tokens": 256,
+      "total_tokens": 879,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "fail",
+    "reason": "model_failure",
+    "evidence_refs": [],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": "output_limit",
+  "final": null,
+  "scenario": "live-replan",
+  "task": "请调用 calculator 计算 (42+8)*3。若第一次收到参数错误，查看说明后提交新的工具调用。",
+  "bounds": {
+    "model_attempts": 3,
+    "output_tokens": 384,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": [
+    {
+      "schema_version": 1,
+      "call_id": "call_00_S0v7jN9OLNZ066VoeNUT6463",
+      "execution_id": "exec-754f83a39bc141e4bea5cb264ee4405f",
+      "run_id": "run-f70a4124c0e9445bb7f610659a634d72",
+      "status": "invalid_arguments",
+      "content": {},
+      "error": {
+        "schema_version": 1,
+        "category": "tool",
+        "code": "FIXTURE_INJECTED_ARGUMENT_ERROR",
+        "retry": "never",
+        "cause_ref": null,
+        "context": {
+          "session_id": "session-f70a4124c0e9445bb7f610659a634d72",
+          "run_id": "run-f70a4124c0e9445bb7f610659a634d72",
+          "trace": {
+            "trace_id": "0f2411610d604f67b87c7ec7c5d56865",
+            "span_id": "59336e17aec44f53"
+          }
+        },
+        "message": "The tool operation did not complete normally."
+      },
+      "duration_seconds": 0.002369699999690056,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "calculator",
+      "tool_version": "1"
+    }
+  ],
+  "model": "deepseek-v4-flash"
+}

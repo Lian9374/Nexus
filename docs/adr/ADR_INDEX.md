@@ -22,3 +22,7 @@
 ## P1.3 工具执行
 
 - [ADR-013 工具快照、可信执行编排和写操作失败语义](ADR-013.md)
+
+## P1.4 Agent Runtime
+
+- [ADR-014 Agent Runtime 的所有权、预算与写入保护](ADR-014.md)

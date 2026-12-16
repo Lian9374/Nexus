@@ -1,0 +1,59 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-03dad56bb19f4aaa83a97dfbb8ec0144",
+      "run_id": "run-03dad56bb19f4aaa83a97dfbb8ec0144",
+      "trace": {
+        "trace_id": "563849a9d9b24fdd854efd40dfe0308a",
+        "span_id": "98f83f3204434e11"
+      }
+    },
+    "created_at": "2026-12-16T09:10:41.368151Z",
+    "updated_at": "2026-12-16T09:10:42.497732Z",
+    "state": "failed",
+    "reason": "model_failure",
+    "automatic_seconds": 1.129581,
+    "resumed_from_run_id": null
+  },
+  "outcome": "failed",
+  "reason": "model_failure",
+  "model_calls": 1,
+  "model_attempts": 1,
+  "tool_calls": 0,
+  "execution_attempts": 0,
+  "estimated_tokens": 299,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 1.1242901000005077,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 107,
+      "output_tokens": 192,
+      "cached_input_tokens": 0,
+      "total_tokens": 299,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "fail",
+    "reason": "model_failure",
+    "evidence_refs": [],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": "output_limit",
+  "final": null,
+  "scenario": "live-clarify",
+  "task": "我的退货审核进展怎样？我没有提供订单号，请先询问所需信息。",
+  "bounds": {
+    "model_attempts": 3,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": [],
+  "model": "deepseek-v4-flash"
+}

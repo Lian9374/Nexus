@@ -13,7 +13,7 @@ Nexus 是用于研究和验证 Agent 运行时的 Python 工程。当前实现�
 | [evidence](evidence/README.md) | 回归、联调、性能与故障实验原始记录 |
 | [research-lab](research-lab/README.md) | P0 本地研究实验与证据复核脚本 |
 
-当前开发基线是 P1.3。[P1.3 验收报告](docs/phase-reports/P1_3_FINAL_REPORT.md)记录真实模型联调、测试和故障结果。[P1.4 交接](docs/phase-reports/P1_4_HANDOFF.md)描述后续 Agent Loop 的接续条件。
+当前实现覆盖 P1.4，自研 Agent Runtime 将模型网关、工具执行、完成验证和运行控制连成自主多轮闭环。 [P1.4 阶段报告](docs/phase-reports/P1_4_FINAL_REPORT.md) · [Runtime 架构](docs/architecture/AGENT_RUNTIME_ARCHITECTURE.md) · [P1.5 交接](docs/phase-reports/P1_5_HANDOFF.md)
 
 ## P0 研究与实验
 
@@ -95,3 +95,16 @@ P1.2 支持 Anthropic Messages 和 OpenAI-compatible Chat Completions。先按 P
 ```
 
 [工具执行架构](docs/architecture/TOOL_EXECUTION_ARCHITECTURE.md) · [P1.3 阶段报告](docs/phase-reports/P1_3_FINAL_REPORT.md)
+
+## P1.4 Agent Runtime
+
+以下命令复用 `.[dev]` 开发环境。每次复现使用新输出目录。默认模型为离线 FakeModel，以下实验只写独立合成账本。
+
+```powershell
+.venv-foundation/Scripts/python.exe -m nexus.runtime.demo commerce --output .venv-foundation/p14-commerce
+.venv-foundation/Scripts/python.exe -m nexus.runtime.demo replan --output .venv-foundation/p14-replan
+.venv-foundation/Scripts/python.exe -m nexus.runtime.demo unknown --output .venv-foundation/p14-unknown
+.venv-foundation/Scripts/python.exe -m nexus.runtime.experiments --output .venv-foundation/p14-experiments
+```
+
+使用已配置且获授权的真实模型时，将演示参数 `commerce` 换为 `live`。该演示只调查合成订单。需要嵌入 Runtime 的调用方可使用 `run`、`stream`、`cancel` 和 `get_status`。 [Runtime 源码目录](src/nexus/runtime/README.md) · [原始证据](evidence/p1-4/README.md)

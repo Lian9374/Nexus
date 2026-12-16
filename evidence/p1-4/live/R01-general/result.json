@@ -1,0 +1,59 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-6658396198a841db9804a50ece648338",
+      "run_id": "run-6658396198a841db9804a50ece648338",
+      "trace": {
+        "trace_id": "f6dc9ee9d66f44debcf3d24bc2a50106",
+        "span_id": "0dedb1dea9a24cab"
+      }
+    },
+    "created_at": "2026-12-16T09:10:28.042535Z",
+    "updated_at": "2026-12-16T09:10:30.015601Z",
+    "state": "completed",
+    "reason": "model_final_response",
+    "automatic_seconds": 1.973066,
+    "resumed_from_run_id": null
+  },
+  "outcome": "unverified",
+  "reason": "model_final_response",
+  "model_calls": 1,
+  "model_attempts": 1,
+  "tool_calls": 0,
+  "execution_attempts": 0,
+  "estimated_tokens": 262,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 1.9755396000000474,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 99,
+      "output_tokens": 163,
+      "cached_input_tokens": 0,
+      "total_tokens": 262,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "unverified",
+    "reason": "model_final_response",
+    "evidence_refs": [],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": null,
+  "final": "一周有 **7 天**。\n\n简要来说：这主要源于古代巴比伦等文明对月相变化的观察，把一个月大致分成四个约 7 天的阶段；后来这一制度被罗马等文化采用并传播，逐渐形成今天通用的七天一周。它更多是历史文化约定，而不是像地球自转、公转那样严格的天文周期。",
+  "scenario": "live-general",
+  "task": "简要解释一周有几天。无需工具。",
+  "bounds": {
+    "model_attempts": 3,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": [],
+  "model": "deepseek-v4-flash"
+}

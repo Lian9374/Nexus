@@ -1,0 +1,29 @@
+{
+  "git_base": "1ec53af39c3ccec7e5cf5639846b9bdd732f44ae",
+  "source_sha256": {
+    "src/nexus/runtime/budget.py": "f57cf72181423c0d9dd95221b1fc6b27e89d19a21f1f991655d14d9a41e9cf21",
+    "src/nexus/runtime/context.py": "172f9a9ce11dc478cee319fef8d9b7b3d3299e1e052fe3f58cf03e63fb097daa",
+    "src/nexus/runtime/demo.py": "93b118b02c388e6aab18e2fadf4796c18424f7a8ad2e429d3c766111bf386857",
+    "src/nexus/runtime/engine.py": "6d1849026388d48584c56ec447f8c591862359be66ed8705edccb14b3377d252",
+    "src/nexus/runtime/experiments.py": "d79f540e721dffdd5e878224712f649ffb0a0171f8420ab706f01030dcd0f742",
+    "src/nexus/runtime/metrics.py": "0a358bf8fa7d574bfcf520dc3bfeb201536225c7bb689341cc0ff570d0562bb7",
+    "src/nexus/runtime/policy.py": "b9a84aea0a9b4d99370c5c7779f230d65baf0fed7e9fb42c13f3a1c1d4489c13",
+    "src/nexus/runtime/progress.py": "74de6fd13f9d67aaed8a951c8171ee52183c7420824fb0f4a338a447d5e11b98",
+    "src/nexus/runtime/__init__.py": "b5573f519389f4cc0710e18af413497023db967bfcb77d23e1f916cb4356139b",
+    "src/nexus/tools/dispatcher.py": "dd9d580ece70dc1b5be3b8ea7622cf3e5d91f3b0cfd65ec8226c3706212cdda5"
+  },
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.10",
+  "dependencies": {
+    "pydantic": "2.14.4",
+    "httpx": "0.29.0",
+    "jsonschema": "4.26.0"
+  },
+  "repeats": 15,
+  "warmup": 1,
+  "seed": null,
+  "synthetic_read_delay_seconds": 0.025,
+  "cpu_model": "AMD Ryzen 9 8945HX with Radeon Graphics",
+  "logical_cpu": 32,
+  "physical_ram_bytes": 33605316608
+}

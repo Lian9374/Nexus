@@ -1,0 +1,58 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-18cb011902134b2081d989b075e53f7f",
+      "run_id": "run-18cb011902134b2081d989b075e53f7f",
+      "trace": {
+        "trace_id": "bb2b62798cf64379b3614eae115024e7",
+        "span_id": "e052c1bbd71340d6"
+      }
+    },
+    "created_at": "2026-12-16T09:17:01.757576Z",
+    "updated_at": "2026-12-16T09:17:01.762576Z",
+    "state": "completed",
+    "reason": "model_final_response",
+    "automatic_seconds": 0.003998,
+    "resumed_from_run_id": null
+  },
+  "outcome": "unverified",
+  "reason": "model_final_response",
+  "model_calls": 1,
+  "model_attempts": 1,
+  "tool_calls": 0,
+  "execution_attempts": 0,
+  "estimated_tokens": 643,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 0.004503500000282656,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "unverified",
+    "reason": "model_final_response",
+    "evidence_refs": [],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": null,
+  "final": "Nexus 通过统一消息、网关和工具管线运行。",
+  "scenario": "general",
+  "task": "请完成合成本地演示。",
+  "bounds": {
+    "model_attempts": 5,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": []
+}

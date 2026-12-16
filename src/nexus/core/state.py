@@ -17,6 +17,7 @@ class RunState(StrEnum):
     WAITING_FOR_MODEL = "waiting_for_model"
     WAITING_FOR_TOOL = "waiting_for_tool"
     WAITING_FOR_APPROVAL = "waiting_for_approval"
+    WAITING_FOR_USER = "waiting_for_user"
     PAUSED = "paused"
     COMPLETED = "completed"
     FAILED = "failed"
@@ -32,6 +33,7 @@ _TRANSITIONS = {
         RunState.WAITING_FOR_MODEL,
         RunState.WAITING_FOR_TOOL,
         RunState.WAITING_FOR_APPROVAL,
+        RunState.WAITING_FOR_USER,
         RunState.PAUSED,
         RunState.COMPLETED,
         *_ABORT,
@@ -39,6 +41,7 @@ _TRANSITIONS = {
     RunState.WAITING_FOR_MODEL: {RunState.RUNNING, RunState.PAUSED, *_ABORT},
     RunState.WAITING_FOR_TOOL: {RunState.RUNNING, RunState.PAUSED, *_ABORT},
     RunState.WAITING_FOR_APPROVAL: {RunState.RUNNING, RunState.PAUSED, *_ABORT},
+    RunState.WAITING_FOR_USER: {RunState.RUNNING, RunState.PAUSED, *_ABORT},
     RunState.PAUSED: {RunState.RUNNING, *_ABORT},
 }
 

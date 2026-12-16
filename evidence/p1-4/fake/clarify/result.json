@@ -1,0 +1,60 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-ff695b781d1a411199ab74b6aa62c182",
+      "run_id": "run-ff695b781d1a411199ab74b6aa62c182",
+      "trace": {
+        "trace_id": "00f9d307987741e6942f4f9a19fe88bd",
+        "span_id": "4818bbdc92e14b8a"
+      }
+    },
+    "created_at": "2026-12-16T09:17:19.293498Z",
+    "updated_at": "2026-12-16T09:17:19.298497Z",
+    "state": "waiting_for_user",
+    "reason": "user_input_required",
+    "automatic_seconds": 0.004000999999999999,
+    "resumed_from_run_id": null
+  },
+  "outcome": "waiting",
+  "reason": "user_input_required",
+  "model_calls": 1,
+  "model_attempts": 1,
+  "tool_calls": 0,
+  "execution_attempts": 0,
+  "estimated_tokens": 643,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 0.00479319999794825,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "pause",
+    "reason": "user_input_required",
+    "evidence_refs": [],
+    "missing": [
+      "order_id"
+    ],
+    "human_action": "request_order_id"
+  },
+  "error_code": null,
+  "final": "Nexus 通过统一消息、网关和工具管线运行。",
+  "scenario": "clarify",
+  "task": "请完成合成本地演示。",
+  "bounds": {
+    "model_attempts": 5,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": []
+}

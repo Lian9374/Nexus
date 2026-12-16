@@ -1,0 +1,89 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-4cc40e574b2f4f5b91f6ba0c474ad6ab",
+      "run_id": "run-4cc40e574b2f4f5b91f6ba0c474ad6ab",
+      "trace": {
+        "trace_id": "b7dadaca71334782a21515c899a49dd7",
+        "span_id": "6bb4d61dd88e4924"
+      }
+    },
+    "created_at": "2026-12-16T09:10:32.010152Z",
+    "updated_at": "2026-12-16T09:10:33.171482Z",
+    "state": "completed",
+    "reason": "model_final_response",
+    "automatic_seconds": 1.16133,
+    "resumed_from_run_id": null
+  },
+  "outcome": "unverified",
+  "reason": "model_final_response",
+  "model_calls": 2,
+  "model_attempts": 2,
+  "tool_calls": 1,
+  "execution_attempts": 1,
+  "estimated_tokens": 1035,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 1.1676094000031298,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 379,
+      "output_tokens": 78,
+      "cached_input_tokens": 128,
+      "total_tokens": 457,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "known",
+      "input_tokens": 506,
+      "output_tokens": 72,
+      "cached_input_tokens": 256,
+      "total_tokens": 578,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "unverified",
+    "reason": "model_final_response",
+    "evidence_refs": [],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": null,
+  "final": "计算器返回 (42+8)*3 = **150**。\n\n- 先算括号：42 + 8 = 50\n- 再乘 3：50 × 3 = 150\n- 工具输出：`{\"status\": \"success\", \"value\": \"150\"}`",
+  "scenario": "live-calculation",
+  "task": "请调用 calculator 计算 (42+8)*3，把结果告诉我。",
+  "bounds": {
+    "model_attempts": 3,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": [
+    {
+      "schema_version": 1,
+      "call_id": "call_00_LOGL8z075WqHOcM7uDe96027",
+      "execution_id": "exec-cef7912e98fa49a5ae96b5f26c6144c6",
+      "run_id": "run-4cc40e574b2f4f5b91f6ba0c474ad6ab",
+      "status": "success",
+      "content": {
+        "value": "150"
+      },
+      "error": null,
+      "duration_seconds": 0.0021873000005143695,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "calculator",
+      "tool_version": "1"
+    }
+  ],
+  "model": "deepseek-v4-flash"
+}

@@ -1,0 +1,55 @@
+Pre-change baseline: 224 passed in 16.38s.
+python -m pytest --cov=nexus.runtime --cov-branch --cov-report=json:.venv-foundation/p14-release-quality-20261216-172344/P1_4_COVERAGE.json --cov-report=term
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.4.2, pluggy-1.7.0
+rootdir: C:\Users\zhour\Documents\ChatGPT\��Ʒ\Nexus
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.0.0
+collected 253 items
+
+tests\architecture\test_dependencies.py ....                             [  1%]
+tests\architecture\test_model_boundaries.py .                            [  1%]
+tests\architecture\test_runtime_boundaries.py .                          [  2%]
+tests\architecture\test_tool_boundaries.py .                             [  2%]
+tests\contract\test_gateway_protocol.py ................................ [ 15%]
+.................                                                        [ 22%]
+tests\contract\test_messages.py .................                        [ 28%]
+tests\contract\test_smoke.py .                                           [ 29%]
+tests\contract\test_stream.py ..........                                 [ 33%]
+tests\contract\test_tool_engine.py ..................................... [ 47%]
+...........                                                              [ 52%]
+tests\contract\test_tools_model.py ....................                  [ 60%]
+tests\integration\test_agent_runtime.py ......................           [ 68%]
+tests\integration\test_model_transport.py ........................       [ 78%]
+tests\integration\test_p13_http.py .....................                 [ 86%]
+tests\unit\test_foundation.py ............................               [ 97%]
+tests\unit\test_runtime_control.py ......                                [100%]
+
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                               Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------------
+src\nexus\runtime\__init__.py          0      0      0      0   100%
+src\nexus\runtime\budget.py           75      2     24      2    96%   62, 109
+src\nexus\runtime\context.py          79      3     24      3    94%   87, 110, 115
+src\nexus\runtime\demo.py            214    107     60      4    44%   95-96, 146, 158, 172, 222, 228-229, 261-278, 285, 296-380, 384-444, 448-470, 479
+src\nexus\runtime\engine.py          339     27     76     13    90%   93, 95, 110, 125-127, 151, 164, 167, 169, 177->179, 223-225, 301-306, 376->378, 420-422, 467, 541, 571-577, 579
+src\nexus\runtime\experiments.py     120    120     22      0     0%   3-265
+src\nexus\runtime\metrics.py          18      0      0      0   100%
+src\nexus\runtime\policy.py          152      6      8      4    94%   99-100, 117, 154, 156, 160
+src\nexus\runtime\progress.py         28      0      6      0   100%
+------------------------------------------------------------------------------
+TOTAL                               1025    265    220     26    71%
+Coverage JSON written to file .venv-foundation/p14-release-quality-20261216-172344/P1_4_COVERAGE.json
+============================ 253 passed in 23.33s =============================
+python -m mypy
+Success: no issues found in 56 source files
+python -m ruff check src tests
+All checks passed!
+python -m ruff format --check src tests
+72 files already formatted
+python -m pip check
+No broken requirements found.
+python -m compileall -q src

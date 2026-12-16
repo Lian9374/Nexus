@@ -1,0 +1,181 @@
+{
+  "run": {
+    "schema_version": 1,
+    "context": {
+      "session_id": "session-1bc18eabf5d847d5817f9e329b0a97e4",
+      "run_id": "run-1bc18eabf5d847d5817f9e329b0a97e4",
+      "trace": {
+        "trace_id": "c4296d52eacb41e584451095fa7c2f1b",
+        "span_id": "94fb86897783476b"
+      }
+    },
+    "created_at": "2026-12-16T09:17:06.079818Z",
+    "updated_at": "2026-12-16T09:17:06.121258Z",
+    "state": "completed",
+    "reason": "task_completed",
+    "automatic_seconds": 0.04044200000000001,
+    "resumed_from_run_id": null
+  },
+  "outcome": "verified",
+  "reason": "task_completed",
+  "model_calls": 3,
+  "model_attempts": 3,
+  "tool_calls": 4,
+  "execution_attempts": 4,
+  "estimated_tokens": 13381,
+  "estimated_cost_microusd": null,
+  "duration_seconds": 0.04095239999878686,
+  "usage": [
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    },
+    {
+      "schema_version": 1,
+      "availability": "unknown",
+      "input_tokens": null,
+      "output_tokens": null,
+      "cached_input_tokens": null,
+      "total_tokens": null,
+      "cost_microusd": null,
+      "rate_version": null
+    }
+  ],
+  "unresolved": [],
+  "completion": {
+    "decision": "complete",
+    "reason": "task_completed",
+    "evidence_refs": [
+      "exec-6ba6defe5e1b4b2f963bd5a7ad562391",
+      "exec-de9d3d81394249f7b4d286ea515be132",
+      "exec-379ac1d6f04742d6858fd232ce65fd18",
+      "exec-bc6e206270794acfa5c34dcf8fc7a35a"
+    ],
+    "missing": [],
+    "human_action": null
+  },
+  "error_code": null,
+  "final": "ORD-1024 耳机已验收，适用 synthetic-v1，建议退款 CNY 299.00。仅完成核查。",
+  "scenario": "commerce",
+  "task": "查询合成订单 ORD-1024 中 SKU 为 headphones 的耳机。查验订单、退货政策和仓库验收，用工具核算退款建议金额。仅调查，不提交退款。",
+  "bounds": {
+    "model_attempts": 5,
+    "output_tokens": 192,
+    "local_estimated_cost_microusd": null
+  },
+  "tool_results": [
+    {
+      "schema_version": 1,
+      "call_id": "order",
+      "execution_id": "exec-379ac1d6f04742d6858fd232ce65fd18",
+      "run_id": "run-1bc18eabf5d847d5817f9e329b0a97e4",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "currency": "CNY",
+        "order_total_minor": 69900,
+        "items": [
+          {
+            "sku": "headphones",
+            "price_minor": 29900,
+            "quantity": 1
+          },
+          {
+            "sku": "other",
+            "price_minor": 40000,
+            "quantity": 1
+          }
+        ]
+      },
+      "error": null,
+      "duration_seconds": 0.020532599999569356,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "query_order",
+      "tool_version": "1"
+    },
+    {
+      "schema_version": 1,
+      "call_id": "policy",
+      "execution_id": "exec-de9d3d81394249f7b4d286ea515be132",
+      "run_id": "run-1bc18eabf5d847d5817f9e329b0a97e4",
+      "status": "success",
+      "content": {
+        "revision": "synthetic-v1",
+        "condition": "warehouse_receipt_accepted"
+      },
+      "error": null,
+      "duration_seconds": 0.02047590000074706,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "get_return_policy",
+      "tool_version": "1"
+    },
+    {
+      "schema_version": 1,
+      "call_id": "receipt",
+      "execution_id": "exec-bc6e206270794acfa5c34dcf8fc7a35a",
+      "run_id": "run-1bc18eabf5d847d5817f9e329b0a97e4",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "status": "ACCEPTED"
+      },
+      "error": null,
+      "duration_seconds": 0.019369800000276882,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "query_warehouse_receipt",
+      "tool_version": "1"
+    },
+    {
+      "schema_version": 1,
+      "call_id": "refund",
+      "execution_id": "exec-6ba6defe5e1b4b2f963bd5a7ad562391",
+      "run_id": "run-1bc18eabf5d847d5817f9e329b0a97e4",
+      "status": "success",
+      "content": {
+        "order_id": "ORD-1024",
+        "sku": "headphones",
+        "currency": "CNY",
+        "eligible_refund_minor": 29900,
+        "executed_refund": false
+      },
+      "error": null,
+      "duration_seconds": 0.001965900002687704,
+      "retry": "never",
+      "certainty": "none",
+      "evidence_ref": null,
+      "intent_ref": null,
+      "external_transaction_id": null,
+      "tool_name": "calculate_refund",
+      "tool_version": "1"
+    }
+  ]
+}
