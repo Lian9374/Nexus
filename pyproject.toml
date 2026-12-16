@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-harness"
+version = "0.1.0"
+description = "Nexus Harness Foundation"
+requires-python = ">=3.12"
+dependencies = ["pydantic==2.14.4"]
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.2", "pytest-cov==7.0.0", "coverage==7.11.0", "mypy==1.18.2", "ruff==0.14.0"]
+
+[project.scripts]
+nexus-foundation-smoke = "nexus.bootstrap.smoke:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+
+[tool.coverage.run]
+branch = true
+source = ["nexus.core"]
+
+[tool.coverage.report]
+show_missing = true
