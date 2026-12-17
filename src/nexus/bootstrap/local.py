@@ -18,6 +18,7 @@ from nexus.model.gateway import ModelGateway, RetryPolicy
 from nexus.model.transport import HttpTransport
 from nexus.model.usage import Rates
 from nexus.persistence.sqlite import SQLiteStore
+from nexus.runtime.commerce_fixture import commerce_http_plan
 from nexus.runtime.context import ContextBuilder, PromptRegistry
 from nexus.runtime.demo import (
     COMMERCE,
@@ -32,6 +33,7 @@ from nexus.runtime.demo import (
 from nexus.runtime.engine import AgentRuntime, RuntimeDependencies
 from nexus.runtime.policy import AgentConfig
 from nexus.tools.builtins import install_builtins
+from nexus.tools.commerce import TOOL_FIELDS
 from nexus.tools.dispatcher import ToolDispatcher
 from nexus.tools.permissions import PermissionEngine
 from nexus.tools.registry import ToolRegistry
@@ -39,7 +41,7 @@ from nexus.tools.results import ResultNormalizer
 from nexus.tools.scheduler import ToolScheduler
 
 AGENT = "nexus-local"
-TOOLS = COMMERCE | {"calculator", "get_current_time"}
+TOOLS = COMMERCE | TOOL_FIELDS.keys() | {"calculator", "get_current_time"}
 DEFAULTS = Settings(
     model_id="fixture",
     runtime_name=AGENT,
@@ -143,9 +145,11 @@ def offline() -> ModelGateway:
 async def configured_gateway(
     launch: Launch,
     provider: ProviderSettings | None,
+    *,
+    commerce: bool = False,
 ) -> AsyncIterator[ModelGateway]:
     if provider is None:
-        yield offline()
+        yield gateway_for(FixtureModel(commerce_http_plan)) if commerce else offline()
         return
     prices = {provider.alias: launch.rates} if launch.rates else {}
     async with HttpTransport() as transport:
@@ -158,12 +162,14 @@ def compose(
     *,
     live: bool,
     launch: Launch | None = None,
+    registry: ToolRegistry | None = None,
 ) -> AgentRuntime:
     launch = launch or Launch()
     settings = launch.settings
     model_id = "live-model" if live else "fixture"
-    registry = ToolRegistry()
-    install_builtins(registry)
+    if registry is None:
+        registry = ToolRegistry()
+        install_builtins(registry)
     dispatcher = ToolDispatcher(
         registry,
         PermissionEngine(),

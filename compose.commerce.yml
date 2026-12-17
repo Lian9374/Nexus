@@ -1,0 +1,79 @@
+services:
+  commerce-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: commerce
+      POSTGRES_USER: commerce
+      POSTGRES_PASSWORD: ${COMMERCE_DB_PASSWORD:?set a local fixture password}
+    volumes: [commerce-data:/var/lib/postgresql/data]
+    networks: [commerce-db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U commerce -d commerce"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  payment-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: payment
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: ${PAYMENT_DB_PASSWORD:?set a local fixture password}
+    volumes: [payment-data:/var/lib/postgresql/data]
+    networks: [payment-db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payment -d payment"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  commerce-backend:
+    build: applications/commerce
+    environment:
+      NEXUS_MODE: commerce
+      NEXUS_BIND: 0.0.0.0
+      NEXUS_DB_URL: jdbc:postgresql://commerce-postgres:5432/commerce
+      NEXUS_DB_USER: commerce
+      NEXUS_DB_PASSWORD: ${COMMERCE_DB_PASSWORD:?set a local fixture password}
+      NEXUS_HARNESS_TOKEN: ${NEXUS_COMMERCE_TOKEN:?set a local Harness fixture token}
+      NEXUS_ALICE_TOKEN: ${NEXUS_ALICE_TOKEN:?set a local customer fixture token}
+      NEXUS_BOB_TOKEN: ${NEXUS_BOB_TOKEN:-}
+      NEXUS_OTHER_TOKEN: ${NEXUS_OTHER_TOKEN:-}
+      NEXUS_SUPPORT_TOKEN: ${NEXUS_SUPPORT_TOKEN:-}
+      NEXUS_ADMIN_TOKEN: ${NEXUS_ADMIN_TOKEN:-}
+      NEXUS_PAYMENT_LOOKUP_ORIGIN: http://payment-sandbox:8080
+      NEXUS_PAYMENT_LOOKUP_TOKEN: ${NEXUS_PAYMENT_LOOKUP_TOKEN:?set a read-only sandbox token}
+    ports: ["127.0.0.1:18080:8080"]
+    networks: [commerce-db, local-apis]
+    depends_on:
+      commerce-postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  payment-sandbox:
+    build: applications/commerce
+    environment:
+      NEXUS_MODE: payment
+      NEXUS_BIND: 0.0.0.0
+      NEXUS_DB_URL: jdbc:postgresql://payment-postgres:5432/payment
+      NEXUS_DB_USER: payment
+      NEXUS_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?set a local fixture password}
+      NEXUS_PAYMENT_TOKEN: ${NEXUS_PAYMENT_TOKEN:?set a distinct local sandbox token}
+      NEXUS_PAYMENT_LOOKUP_TOKEN: ${NEXUS_PAYMENT_LOOKUP_TOKEN:?set a read-only sandbox token}
+      NEXUS_PAYMENT_FAULTS: ${NEXUS_PAYMENT_FAULTS:-false}
+    ports: ["127.0.0.1:18081:8080"]
+    networks: [payment-db, local-apis]
+    depends_on:
+      payment-postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+networks:
+  commerce-db: { internal: true }
+  payment-db: { internal: true }
+  local-apis: {}
+volumes:
+  commerce-data: {}
+  payment-data: {}

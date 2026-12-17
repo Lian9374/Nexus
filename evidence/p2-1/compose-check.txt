@@ -1,0 +1,5 @@
+Docker Compose v2.40.3-desktop.1
+docker compose -f compose.commerce.yml config --quiet: exit 0
+Services: commerce-postgres, commerce-backend, payment-postgres, payment-sandbox
+Docker engine startup: local Docker Desktop Linux daemon was unavailable.
+Native Java + PostgreSQL acceptance: passed.

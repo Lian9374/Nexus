@@ -1,0 +1,5 @@
+mvn -o -B -f applications/commerce/pom.xml package
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.119 s -- in dev.nexus.commerce.RefundRulesTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  17.340 s

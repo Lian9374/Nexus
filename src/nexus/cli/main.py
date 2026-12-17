@@ -7,7 +7,7 @@ import re
 import signal
 import sqlite3
 import sys
-from contextlib import contextmanager
+from contextlib import AsyncExitStack, contextmanager
 from dataclasses import asdict
 from pathlib import Path
 from typing import Iterator
@@ -30,6 +30,7 @@ from nexus.runtime.demo import summary
 from nexus.runtime.engine import AgentRuntime
 from nexus.runtime.metrics import metrics
 from nexus.runtime.policy import Outcome, RunRequest, RunResult, TrustedActor
+from nexus.tools.commerce import commerce_registry
 
 from .render import Renderer, encode, safe
 
@@ -79,7 +80,10 @@ async def turn(
         AGENT,
         text,
         TrustedActor(
-            store.actor, store.tenant, frozenset(TOOLS), domains=frozenset({"synthetic-commerce"})
+            store.actor,
+            store.tenant,
+            frozenset(TOOLS),
+            domains=frozenset({"synthetic-commerce", "commerce"}),
         ),
     )
     store.reserve(run_id, session_id, AGENT)
@@ -258,8 +262,20 @@ async def execute(store: SQLiteStore, args: argparse.Namespace, launch: Launch) 
     level = launch.settings.log_level
     if args.command == "chat" or (args.command == "run" and not args.json):
         print(safe(f"Provider: {name}, model: {model}"), file=sys.stderr)
-    async with configured_gateway(launch, provider) as gateway:
-        runtime = compose(store, gateway, live=provider is not None, launch=launch)
+    async with AsyncExitStack() as stack:
+        registry = (
+            await stack.enter_async_context(
+                commerce_registry(args.commerce_url, store.actor, store.tenant)
+            )
+            if args.commerce_url
+            else None
+        )
+        gateway = await stack.enter_async_context(
+            configured_gateway(launch, provider, commerce=registry is not None)
+        )
+        runtime = compose(
+            store, gateway, live=provider is not None, launch=launch, registry=registry
+        )
         if args.command == "chat":
             return await repl(
                 store, runtime, args.session, provider=name, model=model, log_level=level
@@ -284,6 +300,7 @@ def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(prog="nexus", description=__doc__)
     cli.add_argument("--config", type=Path, help="validated TOML configuration")
     cli.add_argument("--db", type=Path)
+    cli.add_argument("--commerce-url", help="opt in to Commerce HTTP read tools")
     cli.add_argument("--model")
     cli.add_argument("--provider", choices=("scripted", "anthropic", "chat"))
     commands = cli.add_subparsers(dest="command", required=True)
@@ -329,7 +346,8 @@ def main() -> None:
                 if value is not None
             }
             launch = load_launch(args.config, explicit=explicit)
-            with SQLiteStore(launch.database, "local", getpass.getuser()) as store:
+            scope = ("demo", "alice") if args.commerce_url else ("local", getpass.getuser())
+            with SQLiteStore(launch.database, *scope) as store:
                 code = asyncio.run(execute(store, args, launch))
     except GatewayError as error:
         print(safe(error.info.code), file=sys.stderr)

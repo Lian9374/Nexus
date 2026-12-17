@@ -1,5 +1,6 @@
 """Fixed-target HTTP tools with explicit numeric destination pinning."""
 
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from ipaddress import ip_address
@@ -28,6 +29,9 @@ class HttpPolicy:
     read_timeout: float = 3
     response_bytes: int = 32_768
     connections: int = 4
+    allow_test_loopback_credentials: bool = False
+    send_trace_context: bool = False
+    error_codes: frozenset[str] = frozenset()
 
 
 type ReceiptVerifier = Callable[[JsonValue, ToolExecutionContext], Awaitable[ToolOutcome]]
@@ -73,7 +77,7 @@ class HTTPTool:
             or policy.method not in {"GET", "POST", "PUT", "PATCH", "DELETE"}
             or (policy.method != "GET" and effect is EffectClass.READ_ONLY)
             or (policy.method == "GET" and policy.body_keys)
-            or (loopback and credential is not None)
+            or (loopback and credential is not None and not policy.allow_test_loopback_credentials)
             or policy.response_bytes <= 0
             or policy.connections <= 0
         ):
@@ -123,18 +127,25 @@ class HTTPTool:
                 raise ToolFault("TOOL_HTTP_QUERY_TYPE", ToolStatus.INVALID_ARGUMENTS)
             params[name] = str(value)
         body = {key: arguments[key] for key in self.policy.body_keys if key in arguments}
+        headers = dict(self._headers)
+        if self.policy.send_trace_context:
+            if re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", context.run.run_id):
+                headers["x-nexus-run-id"] = context.run.run_id
+            if context.run.trace is not None:
+                headers["x-nexus-trace-id"] = context.run.trace.trace_id
         try:
             async with self._client.stream(
                 self.policy.method,
                 self._url,
-                headers=self._headers,
+                headers=headers,
                 params=params,
                 json=body if self.policy.body_keys else None,
                 extensions={"sni_hostname": self._sni},
             ) as response:
                 if 300 <= response.status_code < 400:
                     raise ToolFault("TOOL_HTTP_REDIRECT_DENIED")
-                if not 200 <= response.status_code < 300:
+                failed = not 200 <= response.status_code < 300
+                if failed and not self.policy.error_codes:
                     raise ToolFault(
                         f"TOOL_HTTP_STATUS_{response.status_code}",
                         retry=response.status_code in {429, 500, 502, 503, 504},
@@ -146,6 +157,23 @@ class HTTPTool:
                     if len(raw) + len(chunk) > self.policy.response_bytes:
                         raise ToolFault("TOOL_HTTP_RESPONSE_LIMIT")
                     raw.extend(chunk)
+                if failed:
+                    code = f"TOOL_HTTP_STATUS_{response.status_code}"
+                    try:
+                        error = parse_json(bytes(raw))
+                        if isinstance(error, dict):
+                            supplied = error.get("code")
+                            if isinstance(supplied, str) and supplied in self.policy.error_codes:
+                                code = supplied
+                    except (ValueError, RecursionError):
+                        pass
+                    raise ToolFault(
+                        code,
+                        ToolStatus.DENIED
+                        if response.status_code in {401, 403}
+                        else ToolStatus.FAILED,
+                        retry=response.status_code in {429, 500, 502, 503, 504},
+                    )
             if not raw:
                 value = None
             else:

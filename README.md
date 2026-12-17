@@ -12,6 +12,8 @@ Nexus 是用于研究和验证 Agent 运行时的 Python 工程。当前实现�
 | [bench](bench/README.md) | P0 基准案例、数据契约及结果汇总 |
 | [evidence](evidence/README.md) | 回归、联调、性能与故障实验原始记录 |
 | [research-lab](research-lab/README.md) | P0 本地研究实验与证据复核脚本 |
+| [applications](applications/README.md) | Commerce 与独立 Payment Sandbox |
+| [contracts](contracts/README.md) | 服务 OpenAPI 契约 |
 
 当前版本为 **Nexus Harness v0.1.0**。Nexus CLI 可保存并继续会话、显示工具执行、检查运行状态与离线重放诊断轨迹。 [总体架构](docs/architecture/NEXUS_HARNESS_V0_1_ARCHITECTURE.md) · [发布验收](docs/phase-reports/P1_6_FINAL_REPORT.md) · [变更记录](CHANGELOG.md)
 
@@ -30,6 +32,12 @@ python -m venv .venv-foundation
 SQLite 在首次运行时初始化。默认使用离线演示模型且不需要密钥。使用真实模型时，将 [.env.example](.env.example) 中的必要变量设置到当前进程，再通过 `--provider anthropic` 或 `--provider chat` 显式选择。CLI 会报告实际 Provider 和 Model。
 
 使用 `runs SESSION_ID` 查找运行，`status RUN_ID` 查看检查点，`export RUN_ID trace.jsonl` 导出轨迹，`replay trace.jsonl` 离线校验。配置优先级、价格预留和工件导出见 [CLI 指南](src/nexus/cli/README.md)。
+
+## P2.1 Commerce
+
+配置本地合成凭据后，可用 `docker compose --env-file .env.commerce-local -f compose.commerce.yml up -d --build` 启动 Commerce、支付沙箱及其独立 PostgreSQL 数据库。也可直接用 Java 21 和本地 PostgreSQL 跑同一套验收。Harness 通过 `--commerce-url http://127.0.0.1:18080` 使用已授权的只读 HTTP 工具。
+
+[启动和测试](applications/commerce/README.md) · [阶段验收](docs/phase-reports/P2_1_FINAL_REPORT.md)
 
 ## P0 研究与实验
 

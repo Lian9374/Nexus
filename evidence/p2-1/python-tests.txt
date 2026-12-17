@@ -1,0 +1,15 @@
+python -m pytest -q
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 82%]
+...............................................                          [100%]
+263 passed in 36.03s
+python -m mypy
+Success: no issues found in 66 source files
+python -m ruff check src tests
+All checks passed!
+python -m ruff format --check src tests
+84 files already formatted
+python -m pip check
+No broken requirements found.
+python -m compileall -q src

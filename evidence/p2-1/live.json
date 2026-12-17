@@ -1,0 +1,9 @@
+{
+  "provider": "anthropic",
+  "model": "deepseek-v4-flash",
+  "model_calls": 3,
+  "tool_calls": 7,
+  "reason": "model_final_response",
+  "final": "- **Eligible amount:** CNY 299.00  \n- **Policy:** POLICY-V1 — “Synthetic returns after warehouse acceptance”; 30-day window, partial returns allowed, cap CNY 100,000.00.",
+  "error_code": null
+}

@@ -1,0 +1,4 @@
+INSERT INTO payments VALUES
+ ('demo','PAY-1024','ORD-1024',69900,0,'CNY','PAID'),
+ ('demo','PAY-RACE','ORD-PAY-RACE',10000,0,'CNY','PAID'),
+ ('other','PAY-1024','ORD-1024',4200,0,'CNY','PAID');

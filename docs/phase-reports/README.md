@@ -20,4 +20,6 @@
 - [P1.5 最终阶段报告](P1_5_FINAL_REPORT.md)
 - [P1.6 发布验收](P1_6_FINAL_REPORT.md)
 - [P2 Commerce 接续](P2_HANDOFF.md)
+- [P2.1 Commerce 验收](P2_1_FINAL_REPORT.md)
+- [P2.2 事务执行接续](P2_2_HANDOFF.md)
 - [P1_IMPLEMENTATION_PLAN.md](P1_IMPLEMENTATION_PLAN.md)
