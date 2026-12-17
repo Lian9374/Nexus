@@ -45,6 +45,12 @@ SQLite 在首次运行时初始化。默认使用离线演示模型且不需要�
 
 [本地演示](applications/commerce/README.md) · [事务架构](docs/architecture/TRANSACTION_ENGINE_V0_1.md) · [阶段验收](docs/phase-reports/P2_2_FINAL_REPORT.md)
 
+## P2.3 Commerce Agent
+
+`nexus --commerce-url http://127.0.0.1:18080 commerce` 启动售后交互。Agent 调查订单并生成待审批方案。人工用独立命令批准，再通过 `/resume-case` 重新读取授权并继续。工单和退款状态由独立业务记录验证。
+
+[启动与演示](applications/commerce/README.md) · [Agent 架构](docs/architecture/COMMERCE_AGENT_V0_1.md) · [阶段验收](docs/phase-reports/P2_3_FINAL_REPORT.md)
+
 ## P0 研究与实验
 
 [阶段报告](docs/phase-reports/P0_FINAL_REPORT.md) · [逐项退出矩阵](docs/phase-reports/P0_EXIT_GATE_CHECKLIST.md) · [实验报告](docs/evaluation/BASELINE_EXPERIMENT_REPORT.md) · [证据索引](evidence/EVIDENCE_REGISTRY.csv)

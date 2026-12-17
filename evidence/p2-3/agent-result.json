@@ -1,0 +1,75 @@
+{
+  "sandbox_only": true,
+  "checks": {
+    "E2E-01": {
+      "run_id": "run-f35b936b1e8f42a089cdc8334e104f37",
+      "session_id": "session-3545ae5ab00f444aaebdbc51ebdbe049",
+      "outcome": "verified",
+      "reason": "task_completed",
+      "tool_calls": 5,
+      "model_calls": 4
+    },
+    "E2E-04": "PASS",
+    "E2E-05": "PASS",
+    "E2E-06": "PASS",
+    "E2E-07": "PASS",
+    "E2E-08": "PASS",
+    "E2E-11": "PASS",
+    "E2E-02": {
+      "id": "case-96de64f9-a8a2-45cc-b68b-b258f2ecdfc3",
+      "order_id": "ORD-1024",
+      "item_id": "ITEM-001",
+      "status": "REFUND_COMPLETED",
+      "approval_id": "69fb1f58-247f-46e9-bb50-f33699dc2099",
+      "proposal_id": "ff56c0ac-3909-4884-aeb0-0946ede2dc93",
+      "intent_id": "intent-bf8327cb-ec88-4a30-bf58-286d0d466a9b",
+      "effect_id": "effect-68c567d7-ee76-42bd-a841-2bc14f811c08",
+      "effect_status": "COMMITTED",
+      "external_refund_id": "e6d873a7-133e-430c-a4a6-76886d759219",
+      "amount_minor": 29900,
+      "currency": "CNY"
+    },
+    "E2E-03": {
+      "investigation": {
+        "run_id": "run-8e58e57bbaae465d8d85c58ac5690c64",
+        "session_id": "session-8c7d753e7d084da5a33fa6765b11cc04",
+        "outcome": "waiting",
+        "reason": "approval_required",
+        "tool_calls": 6,
+        "model_calls": 4
+      },
+      "execution": {
+        "run_id": "run-2b7604547cf94deabe4b22dca70a5fb5",
+        "session_id": "session-8c7d753e7d084da5a33fa6765b11cc04",
+        "outcome": "verified",
+        "reason": "task_completed",
+        "tool_calls": 1,
+        "model_calls": 2
+      }
+    },
+    "E2E-09": "PASS",
+    "E2E-10": {
+      "id": "case-43b24eba-5698-4401-9420-10abac15c04c",
+      "order_id": "ORD-PENDING",
+      "item_id": "ITEM-001",
+      "status": "MANUAL_REVIEW_REQUIRED",
+      "approval_id": "747e2dd1-1f46-441b-90f7-ec0e989c2ce3",
+      "proposal_id": "af3f6638-ae95-4cc2-8b9d-7791dd7b0d9c",
+      "intent_id": "intent-71aec207-df8e-4cd9-b149-35371da1f0cf",
+      "effect_id": "effect-241fe933-8713-4a65-bfee-b32a15bdf88d",
+      "effect_status": "UNKNOWN",
+      "external_refund_id": null,
+      "amount_minor": 8500,
+      "currency": "CNY"
+    }
+  },
+  "flagship_oracle": {
+    "provider_refund_count": 1,
+    "provider_amount_minor": 29900,
+    "local_item_refunds": {
+      "ITEM-001": 29900,
+      "ITEM-002": 0
+    }
+  },
+  "status": "PASS"
+}

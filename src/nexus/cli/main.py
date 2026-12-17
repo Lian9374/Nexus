@@ -23,17 +23,26 @@ from nexus.bootstrap.local import (
     provider_config,
 )
 from nexus.core.events import Event
+from nexus.core.messages import ToolResultBlock
 from nexus.core.tools import EffectClass
-from nexus.core.wire import RunContext
+from nexus.core.wire import JsonObject, RunContext
+from nexus.integrations.commerce_agent import (
+    AGENT_ID,
+    CommerceVerifier,
+    configuration,
+    context_facts,
+)
 from nexus.integrations.transactions import PLAN_WRITES, READ_FIELDS, TOOL_NAMES, transaction_tools
 from nexus.model.errors import GatewayError
 from nexus.persistence.sqlite import SQLiteStore
 from nexus.runtime.demo import summary
 from nexus.runtime.engine import AgentRuntime
 from nexus.runtime.metrics import metrics
-from nexus.runtime.policy import Outcome, RunRequest, RunResult, TrustedActor
+from nexus.runtime.policy import AgentConfig, Outcome, RunRequest, RunResult, TrustedActor
 from nexus.tools.commerce import commerce_registry
 
+from .commerce import INTENT_ID, Cases, show_case
+from .commerce import repl as commerce_repl
 from .render import Renderer, encode, safe
 
 HELP = (
@@ -73,23 +82,26 @@ async def turn(
     log_level: str = "INFO",
     transactions: bool = False,
     intent_ref: str | None = None,
+    agent: str = AGENT,
+    allowed_tools: frozenset[str] | None = None,
+    run_id: str | None = None,
 ) -> RunResult:
     if not text.strip():
         raise ValueError("Input cannot be empty")
     if len(text.encode("utf8")) > 16_000:
         raise ValueError("Input exceeds the local input limit")
-    run_id = "run-" + uuid4().hex
+    run_id = run_id or "run-" + uuid4().hex
     permitted = TOOLS - TOOL_NAMES
     if transactions:
         permitted |= READ_FIELDS.keys() | ({"execute_refund"} if intent_ref else PLAN_WRITES)
     request = RunRequest(
         RunContext(session_id=session_id, run_id=run_id),
-        AGENT,
+        agent,
         text,
         TrustedActor(
             store.actor,
             store.tenant,
-            frozenset(permitted),
+            frozenset(permitted) if allowed_tools is None else allowed_tools,
             domains=frozenset({"synthetic-commerce", "commerce", "transaction"}),
             effects=frozenset(
                 {EffectClass.READ_ONLY, EffectClass.WRITE}
@@ -99,7 +111,7 @@ async def turn(
         ),
         trusted_intent_ref=intent_ref,
     )
-    store.reserve(run_id, session_id, AGENT)
+    store.reserve(run_id, session_id, agent)
     renderer = Renderer(as_json, provider=provider, model=model, log_level=log_level)
     result = None
     with interrupt(runtime, request):
@@ -121,9 +133,9 @@ async def turn(
     return result
 
 
-def create(store: SQLiteStore, title: str = "Nexus session") -> str:
+def create(store: SQLiteStore, title: str = "Nexus session", *, agent: str = AGENT) -> str:
     session_id = "session-" + uuid4().hex
-    store.create(session_id, title=title, agent=AGENT)
+    store.create(session_id, title=title, agent=agent)
     return session_id
 
 
@@ -223,6 +235,119 @@ def replay(path: Path) -> dict[str, object]:
     return {"events": count, "run_id": previous.run_id, "last_event": previous.type.value}
 
 
+async def commerce_chat(
+    store: SQLiteStore, origin: str, session_id: str | None, launch: Launch
+) -> int:
+    provider = provider_config(launch)
+    name = launch.settings.model_provider
+    model = provider.options.models[provider.alias] if provider else "fixture"
+    cases = Cases(origin)
+    print(safe(f"Provider: {name}, model: {model}"), file=sys.stderr)
+    async with AsyncExitStack() as stack:
+        await stack.enter_async_context(cases.client)
+        registry = await stack.enter_async_context(
+            commerce_registry(origin, store.actor, store.tenant)
+        )
+        await stack.enter_async_context(
+            transaction_tools(registry, origin, store.actor, store.tenant, cases=True)
+        )
+        gateway = await stack.enter_async_context(
+            configured_gateway(launch, provider, commerce_agent=True)
+        )
+
+        async def converse(session: str | None, text: str, case: JsonObject, resume: bool) -> str:
+            current = session or create(store, "Commerce", agent=AGENT_ID)
+            run_id = "run-" + uuid4().hex
+            intent: str | None = None
+            if case and resume:
+                selected = str(case["id"])
+                authorized = await cases.request(f"/cases/{selected}/intent", {})
+                identifier = authorized.get("id")
+                if not isinstance(identifier, str) or not INTENT_ID.fullmatch(identifier):
+                    raise RuntimeError("INVALID_COMMERCE_INTENT")
+                case = await cases.get(selected)
+                if case.get("status") != "AUTHORIZED" or case.get("intent_id") != identifier:
+                    raise RuntimeError("CASE_NOT_AUTHORIZED")
+                intent = identifier
+                text = "/execute " + intent
+            if case:
+                await cases.request(
+                    f"/cases/{case['id']}/runs", {"session_ref": current, "run_ref": run_id}
+                )
+            limits = configuration(AgentConfig(AGENT_ID, model), intent=intent, case=case)
+            verifier = CommerceVerifier(intent)
+            runtime = compose(
+                store,
+                gateway,
+                live=provider is not None,
+                launch=launch,
+                registry=registry,
+                transactions=True,
+                intent_ref=intent,
+                commerce_verifier=verifier,
+                case=case,
+                facts=context_facts(store.actor, store.tenant, case, intent),
+            )
+            result = await turn(
+                store,
+                runtime,
+                current,
+                text,
+                as_json=False,
+                provider=name,
+                model=model,
+                log_level=launch.settings.log_level,
+                transactions=True,
+                intent_ref=intent,
+                agent=AGENT_ID,
+                allowed_tools=limits.allowed_tools,
+                run_id=run_id,
+            )
+            if not case:
+                persisted = store.get(store.tenant, current)
+                if persisted:
+                    for message in persisted.messages:
+                        if message.run_id != run_id:
+                            continue
+                        for block in message.blocks:
+                            if (
+                                isinstance(block, ToolResultBlock)
+                                and block.result.tool_name == "create_refund_proposal"
+                            ):
+                                value = block.result.content.get("id")
+                                if isinstance(value, str) and value.startswith("case-"):
+                                    verifier.case_ids.add(value)
+            for identity in sorted(verifier.case_ids):
+                show_case(await cases.get(identity))
+            if verifier.quote is not None:
+                fields = (
+                    "order_id",
+                    "order_item_id",
+                    "refund_amount_minor",
+                    "currency",
+                    "policy_version",
+                )
+                print(
+                    "QUOTE_VERIFIED", encode({field: verifier.quote.get(field) for field in fields})
+                )
+            print(
+                "COMMERCE_RUN",
+                encode(
+                    {
+                        "run_id": run_id,
+                        "session_id": current,
+                        "outcome": result.outcome.value,
+                        "reason": result.reason.value,
+                        "tool_calls": result.tool_calls,
+                        "model_calls": result.model_calls,
+                    }
+                ),
+            )
+            return current
+
+        return await commerce_repl(store, cases, session_id, converse)
+
+
 async def execute(store: SQLiteStore, args: argparse.Namespace, launch: Launch) -> int:
     if args.command == "sessions":
         list_sessions(store, as_json=args.json)
@@ -269,6 +394,10 @@ async def execute(store: SQLiteStore, args: argparse.Namespace, launch: Launch) 
             stream.write(data)
         print(safe(str(target)))
         return 0
+    if args.command == "commerce":
+        if not args.commerce_url or args.transactions:
+            raise ValueError("Use --commerce-url with the commerce command")
+        return await commerce_chat(store, args.commerce_url, args.session, launch)
     provider = provider_config(launch)
     name = launch.settings.model_provider
     model = provider.options.models[provider.alias] if provider else "fixture"
@@ -344,6 +473,9 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--session")
     run.add_argument("--execute-intent", help="bind one trusted approved intent to this run")
     run.add_argument("--json", action="store_true")
+    commands.add_parser("commerce", help="Commerce Agent and human approvals").add_argument(
+        "--session"
+    )
     chat = commands.add_parser("chat")
     chat.add_argument("--session")
     commands.add_parser("sessions").add_argument("--json", action="store_true")

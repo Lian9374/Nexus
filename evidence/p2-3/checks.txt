@@ -1,0 +1,9 @@
+267 passed in 37.18s
+Success: no issues found in 72 source files
+All checks passed!
+95 files already formatted
+No broken requirements found.
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.123 s -- in dev.nexus.commerce.RefundRulesTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+Compose configuration: PASS (docker compose config --quiet, synthetic values)

@@ -31,6 +31,7 @@ class HttpPolicy:
     connections: int = 4
     allow_test_loopback_credentials: bool = False
     send_trace_context: bool = False
+    send_session_context: bool = False
     error_codes: frozenset[str] = frozenset()
 
 
@@ -131,6 +132,8 @@ class HTTPTool:
         if self.policy.send_trace_context:
             if re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", context.run.run_id):
                 headers["x-nexus-run-id"] = context.run.run_id
+                if self.policy.send_session_context:
+                    headers["x-nexus-session-id"] = context.run.session_id
             if context.run.trace is not None:
                 headers["x-nexus-trace-id"] = context.run.trace.trace_id
             for key, value in (

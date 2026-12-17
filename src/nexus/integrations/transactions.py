@@ -130,6 +130,8 @@ async def transaction_tools(
     origin: str,
     actor: str,
     tenant: str,
+    *,
+    cases: bool = False,
 ) -> AsyncIterator[None]:
     token = os.environ.get("NEXUS_TRANSACTION_AGENT_TOKEN")
     if not token:
@@ -145,6 +147,8 @@ async def transaction_tools(
             writable = name in WRITE_FIELDS
             effect = EffectClass.WRITE if writable else EffectClass.READ_ONLY
             endpoint = f"{origin}/api/v1/transaction-tools/{name}"
+            if cases and name == "create_refund_proposal":
+                endpoint = f"{origin}/api/v1/cases"
             tool = await stack.enter_async_context(
                 HTTPTool(
                     HttpPolicy(
@@ -157,7 +161,19 @@ async def transaction_tools(
                         allow_test_loopback=local,
                         allow_test_loopback_credentials=local,
                         send_trace_context=True,
+                        send_session_context=cases and name == "create_refund_proposal",
                         read_timeout=8,
+                        error_codes=frozenset(
+                            {
+                                "ACCESS_DENIED",
+                                "CASE_ORDER_EFFECT_ACTIVE",
+                                "CASE_PROPOSAL_CHANGED",
+                                "ORDER_NOT_FOUND",
+                                "ITEM_NOT_FOUND",
+                                "WAREHOUSE_NOT_ACCEPTED",
+                                "APPROVAL_REQUIRED",
+                            }
+                        ),
                     ),
                     effect=effect,
                     credential=SecretStr(token),
@@ -171,7 +187,14 @@ async def transaction_tools(
             registry.register(
                 ToolDefinition(
                     name=name,
-                    description=name.replace("_", " "),
+                    description={
+                        "create_refund_proposal": "Prepare a pending proposal for an explicitly requested refund. Does not approve or pay.",
+                        "create_refund_intent": "Register the stable intent for an already approved proposal. Does not pay.",
+                        "execute_refund": "Execute the exact intent bound to this run. Requires independent approval. Never retry unknown effects.",
+                        "query_refund_proposal": "Read a proposal and its approval reference by proposal ID.",
+                        "query_refund_status": "Read ledger effects and known payment status for an intent.",
+                        "query_transaction_effect": "Read an effect and its evidence by effect ID.",
+                    }[name],
                     input_schema={
                         "type": "object",
                         "properties": {

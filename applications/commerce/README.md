@@ -43,3 +43,27 @@ Compose 模式下将 `NEXUS_TRANSACTION_PAYMENT_ORIGIN` 指向 `http://payment-s
 也可在现有沙箱中，使用统一 CLI 入口及 `--commerce-url http://127.0.0.1:18080 --transactions`。首先执行 `run "/propose ORD-1024"`。通过独立的人工身份调用 `POST /api/v1/approvals/APPROVAL_ID/approve` 后，运行 `run "/intent PROPOSAL_ID"`。最后执行 `run "/execute INTENT_ID" --execute-intent INTENT_ID --json`。
 
 [Transaction API](../../docs/contracts/TRANSACTION_API_CONTRACT.md) · [P2.3 交接](../../docs/phase-reports/P2_3_HANDOFF.md)
+
+## P2.3 Commerce Agent 与人工审批
+
+按前面的 Compose 步骤启动服务。设置用于 Compose 的回环支付地址和事务 Token，并将 `NEXUS_COMMERCE_TOKEN`、`NEXUS_TRANSACTION_AGENT_TOKEN`、`NEXUS_ALICE_TOKEN` 通过安全环境变量注入 CLI。支付 Token 仅由后端持有。检查 `Invoke-RestMethod http://127.0.0.1:18080/health` 和 `Invoke-RestMethod http://127.0.0.1:18081/health`。
+
+```powershell
+.venv-foundation/Scripts/python.exe -m nexus.cli --db .venv-foundation/commerce-agent.sqlite --provider scripted --commerce-url http://127.0.0.1:18080 commerce
+```
+
+1. 输入「帮我看看 ORD-1024 中的耳机能不能退款，如果可以，帮我办理退款。」从工单输出记下 Case ID 与 Approval ID。
+2. 输入 `/approve APPROVAL_ID` 或 `/reject APPROVAL_ID`。审批命令使用独立的客户身份。使用 `/approvals` 查看待审批项。
+3. 输入 `/resume-case CASE_ID`。也可关闭后重开，选用 `commerce --session SESSION_ID` 保留同一 SQLite 会话。按工单继续将重新读取后端并启动新 Run。
+4. 查看回执、工单状态及 `/trace RUN_ID`。执行中按 Ctrl+C 会请求当前 Run 取消；若外部结果未知，使用 `/case CASE_ID` 或后端 timeline 检查。
+
+`scripted` 明确使用离线测试模型。真实配置沿用 [.env.example](../../.env.example)，用 `--provider anthropic` 或 `--provider chat` 选择现有适配器。设置 `NEXUS_MODEL_NATIVE_ID`、`NEXUS_MODEL_BASE_URL`、`NEXUS_MODEL_API_KEY` 或相应的 Provider 变量，密钥由安全环境注入。连接失败会显式报告；模型切换继续使用同一业务数据库和 Effect 状态。
+
+每次使用新的输出目录执行可重复验收。脚本启动本地独立数据库和两个 Java 服务，保存报告及业务轨迹。已有 Anthropic-compatible 配置时可以加 `--live`。只运行真实模型场景时，使用 `--agent --live-only`。
+
+```powershell
+mvn -B -f applications/commerce/pom.xml package
+.venv-foundation/Scripts/python.exe applications/commerce/smoke.py --postgres-bin 'C:/Program Files/PostgreSQL/16/bin' --output .venv-foundation/p23-agent-run --agent
+```
+
+[工单接口](../../docs/contracts/COMMERCE_CASE_CONTRACT.md) · [Commerce Agent 架构](../../docs/architecture/COMMERCE_AGENT_V0_1.md)

@@ -15,6 +15,7 @@
 - [P1.6 v0.1 发布验证](p1-6/README.md)
 - [P2.1 Commerce 验收](p2-1/README.md)
 - [P2.2 事务执行验收](p2-2/README.md)
+- [P2.3 人机协同验收](p2-3/README.md)
 
 ## 文件索引
 

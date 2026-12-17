@@ -326,7 +326,7 @@ class Commerce {
         }
         if("REVOKED".equals(decision))
             db.update("UPDATE approvals SET revoked_at=now() WHERE tenant=? AND id=?",a.tenant(),id);
-        db.update("UPDATE approvals SET status=?,actor_id=? WHERE tenant=? AND id=?",decision,a.id(),a.tenant(),id);
+        db.update("UPDATE approvals SET status=?,actor_id=?,decided_at=now() WHERE tenant=? AND id=?",decision,a.id(),a.tenant(),id);
         db.update("UPDATE proposals SET status=? WHERE tenant=? AND id=?",decision,a.tenant(),p.get("id"));
         return approval(a,id);
     }

@@ -48,6 +48,7 @@ services:
     networks: [commerce-db, local-apis]
     depends_on:
       commerce-postgres: { condition: service_healthy }
+      payment-sandbox: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
       interval: 4s

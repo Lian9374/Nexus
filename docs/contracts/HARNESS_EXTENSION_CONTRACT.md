@@ -8,7 +8,7 @@
 | ExecutionMiddleware | ToolHooks 可实现 before、around、after、error 与 cancelled，around 只调用 continuation 一次 |
 | SessionStore / EventSink | nexus.contracts 的持久化接口，参考 SQLiteStore 和内存适配 |
 | ContextBuilder / Contributor | 注入 ContextBuilder 或其扩展；v0.1 以 Builder 为贡献者接入点，额外事实应以不可信内容角色进入模型上下文 |
-| CompletionVerifier / Runtime | nexus.runtime.policy.Verifier，AgentRuntime 的 run、stream、cancel 与 get_status |
+| CompletionVerifier / Runtime | nexus.runtime.policy.Verifier，AgentRuntime 的 run、stream、cancel 与 get_status。应用可注入 after_tools，在已持久记录的工具批次后按业务证据结束或暂停本轮 |
 
 以下片段复用现有类型，适配器或工具函数由接入方实现。
 

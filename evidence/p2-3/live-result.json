@@ -1,0 +1,177 @@
+{
+  "status": "PASS",
+  "replanning": {
+    "run_id": "run-cc209bd8710f4dd0ae75f9abed839845",
+    "session_id": "session-6a6e0143c86949b4aff90cfdc7d17172",
+    "outcome": "unverified",
+    "reason": "model_final_response",
+    "tool_calls": 2,
+    "model_calls": 3
+  },
+  "replanning_trace": {
+    "error_code": null,
+    "tools": [
+      {
+        "name": "query_order",
+        "event": "tool_failed"
+      },
+      {
+        "name": "list_customer_orders",
+        "event": "tool_completed"
+      }
+    ],
+    "sse_text_deltas": 149,
+    "input_tokens": 6214,
+    "output_tokens": 225,
+    "replanning_turns": 1
+  },
+  "provider": "anthropic",
+  "model": "deepseek-v4-flash",
+  "investigation": {
+    "run_id": "run-664474147eab4b1f84e0b74fa23d039a",
+    "session_id": "session-d9dda404564e4d0cba1392a5111041a0",
+    "outcome": "waiting",
+    "reason": "approval_required",
+    "tool_calls": 9,
+    "model_calls": 4
+  },
+  "execution": {
+    "run_id": "run-6145f16b4dc24eb2ab370413443b0d30",
+    "session_id": "session-41ae6d0d29bd40cd98d4085f13afcb29",
+    "outcome": "verified",
+    "reason": "task_completed",
+    "tool_calls": 10,
+    "model_calls": 5
+  },
+  "receipt": {
+    "id": "case-ec2dfd37-e7e5-46e7-adbd-060ad777d14f",
+    "order_id": "ORD-LIVE",
+    "item_id": "ITEM-001",
+    "status": "REFUND_COMPLETED",
+    "approval_id": "26cf5904-dd51-4077-86ef-8284b97f5837",
+    "proposal_id": "fd39dbc7-7bdc-426c-8fc2-1dccc9c481e5",
+    "intent_id": "intent-66b02533-2921-4eb0-8bde-22fb61c10eb8",
+    "effect_id": "effect-d7cb6b6a-ca2b-411b-918b-25a043998936",
+    "effect_status": "COMMITTED",
+    "external_refund_id": "59eca21b-d050-477c-b8cc-672507ead045",
+    "amount_minor": 12500,
+    "currency": "CNY"
+  },
+  "investigation_trace": {
+    "error_code": null,
+    "tools": [
+      {
+        "name": "list_customer_orders",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_order",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_return_request",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_order_items",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_refund_history",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_warehouse_receipt",
+        "event": "tool_completed"
+      },
+      {
+        "name": "get_return_policy",
+        "event": "tool_completed"
+      },
+      {
+        "name": "calculate_refund",
+        "event": "tool_completed"
+      },
+      {
+        "name": "create_refund_proposal",
+        "event": "tool_completed"
+      }
+    ],
+    "sse_text_deltas": 71,
+    "input_tokens": 11292,
+    "output_tokens": 608,
+    "replanning_turns": 0
+  },
+  "execution_trace": {
+    "error_code": null,
+    "tools": [
+      {
+        "name": "query_order",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_refund_proposal",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_return_request",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_approval_status",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_warehouse_receipt",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_refund_status",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_refund_history",
+        "event": "tool_completed"
+      },
+      {
+        "name": "execute_refund",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_transaction_effect",
+        "event": "tool_completed"
+      },
+      {
+        "name": "query_refund_status",
+        "event": "tool_completed"
+      }
+    ],
+    "sse_text_deltas": 238,
+    "input_tokens": 16622,
+    "output_tokens": 899,
+    "replanning_turns": 0
+  },
+  "connectivity": {
+    "model_calls": 1,
+    "tool_calls": 0,
+    "sse_text_deltas": 19,
+    "input_tokens": 684,
+    "output_tokens": 44
+  },
+  "independent_payment_oracle": {
+    "refund_rows": 1,
+    "amount_minor": 12500,
+    "currency": "CNY"
+  },
+  "initial_attempts": [
+    {
+      "result": "CONNECTION_ERROR",
+      "stage": "sandbox network"
+    },
+    {
+      "result": "context_limit_exceeded",
+      "stage": "live investigation",
+      "correction": "increased the Commerce context estimate limit from 16000 to 32000"
+    }
+  ]
+}

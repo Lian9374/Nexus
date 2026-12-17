@@ -65,6 +65,7 @@ class RuntimeDependencies:
     verifier: Verifier = field(default_factory=GeneralVerifier)
     progress_factory: Callable[[int, int], ProgressDetector] = Progress
     rates: Mapping[str, Rates] = field(default_factory=dict)
+    after_tools: Callable[[tuple[ToolResult, ...]], Completion | None] | None = None
 
 
 @dataclass
@@ -539,6 +540,18 @@ class AgentRuntime:
             for result in batch.results
         ):
             raise RuntimeStop(Reason.MAX_TOOL_ATTEMPTS)
+        if self.deps.after_tools and (decision := self.deps.after_tools(tuple(active.results))):
+            self._emit(
+                active,
+                EventType.RUNTIME_COMPLETION_EVALUATED,
+                {
+                    "decision": decision.decision.value,
+                    "reason": decision.reason.value,
+                    "evidence_count": len(decision.evidence_refs),
+                    "can_continue": False,
+                },
+            )
+            return decision
         budget.check_time()
         reason = active.progress.observe(calls, batch.results)
         self._emit(

@@ -12,7 +12,7 @@ def transaction_plan(request: ModelRequest) -> Script:
         b.text
         for m in request.messages
         if m.role is Role.USER and m.run_id == request.context.run_id
-        for b in m.blocks
+        for b in m.blocks[:1]
         if isinstance(b, TextBlock)
     )
     command, _, target = prompt.strip().partition(" ")

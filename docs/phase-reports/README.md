@@ -24,4 +24,6 @@
 - [P2.2 事务执行接续](P2_2_HANDOFF.md)
 - [P2.2 最终验收](P2_2_FINAL_REPORT.md)
 - [P2.3 接续](P2_3_HANDOFF.md)
+- [P2.3 验收](P2_3_FINAL_REPORT.md)
+- [P3 接续](P3_HANDOFF.md)
 - [P1_IMPLEMENTATION_PLAN.md](P1_IMPLEMENTATION_PLAN.md)

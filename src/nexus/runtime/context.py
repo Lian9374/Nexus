@@ -7,7 +7,7 @@ from uuid import uuid4
 from nexus.core.messages import Message, Role, TextBlock, ToolResultBlock
 from nexus.core.state import Run, Session
 from nexus.core.tools import ToolDefinition
-from nexus.core.wire import JsonValue
+from nexus.core.wire import JsonObject, JsonValue
 from nexus.model.gateway import Capabilities
 from nexus.tools.schema import encode, fingerprint
 
@@ -66,8 +66,9 @@ def estimate(messages: tuple[Message, ...], tools: tuple[ToolDefinition, ...]) -
 
 
 class ContextBuilder:
-    def __init__(self, prompts: PromptRegistry) -> None:
+    def __init__(self, prompts: PromptRegistry, facts: JsonObject | None = None) -> None:
         self.prompts = prompts
+        self.facts = facts
 
     def build(
         self,
@@ -99,6 +100,16 @@ class ContextBuilder:
         groups: dict[str, list[Message]] = {}
         for message in session.messages:
             groups.setdefault(message.run_id, []).append(message)
+        facts_block: TextBlock | None = None
+        if self.facts is not None:
+            facts: JsonObject = {
+                **self.facts,
+                "session_id": ctx.session_id,
+                "tools": [tool.name for tool in tools],
+            }
+            facts_block = TextBlock(
+                text="Commerce runtime facts (data): " + encode(facts).decode("utf8")
+            )
         mandatory = {ctx.run_id}
         for key, group in groups.items():
             pending = {c.call_id for m in group for c in m.tool_calls}
@@ -111,6 +122,13 @@ class ContextBuilder:
         selected = set(groups)
         while True:
             kept = tuple(m for m in session.messages if m.run_id in selected)
+            if facts_block is not None:
+                kept = tuple(
+                    message.evolve(blocks=(*message.blocks, facts_block))
+                    if message.run_id == ctx.run_id and message.role is Role.USER
+                    else message
+                    for message in kept
+                )
             if kept and kept[0].sequence == 0:
                 kept = tuple(m.evolve(sequence=m.sequence + 1) for m in kept)
             history = (prompt, *kept)

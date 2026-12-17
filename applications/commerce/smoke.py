@@ -22,13 +22,20 @@ def main():
     parser.add_argument("--database-port", type=int, default=55472)
     parser.add_argument("--commerce-port", type=int, default=18082)
     parser.add_argument("--payment-port", type=int, default=18083)
-    parser.add_argument("--transactions", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--transactions", action="store_true")
+    modes.add_argument("--agent", action="store_true")
     parser.add_argument(
         "--live",
         action="store_true",
         help="Run one bounded test on the configured Anthropic-compatible model",
     )
+    parser.add_argument(
+        "--live-only", action="store_true", help="Run only the Commerce Agent live scenarios"
+    )
     args = parser.parse_args()
+    if args.live_only and not args.agent:
+        parser.error("--live-only requires --agent")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     suffix = ".exe" if os.name == "nt" else ""
@@ -177,13 +184,14 @@ def main():
                 "NEXUS_PORT": str(port),
                 "NEXUS_DB_URL": f"jdbc:postgresql://127.0.0.1:{args.database_port}/{mode}_fixture",
                 "NEXUS_DB_USER": "postgres",
+                "SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE": "5",
                 "NEXUS_DB_PASSWORD": "",
                 "NEXUS_BIND": "127.0.0.1",
                 "NEXUS_PAYMENT_LOOKUP_ORIGIN": f"http://127.0.0.1:{p}",
                 "NEXUS_PAYMENT_FAULTS": "true",
             }
             env.update({f"NEXUS_{k}_TOKEN": v for k, v in secrets_by_role.items()})
-            if args.transactions:
+            if args.transactions or args.agent:
                 env["NEXUS_TRANSACTION_PAYMENT_ORIGIN"] = f"http://127.0.0.1:{p}"
                 env["NEXUS_TRANSACTION_TEST_LOST_ORDER"] = "ORD-PENDING"
             server = child(mode, ["java", "-jar", str(jar)], env)
@@ -191,6 +199,21 @@ def main():
             wait(lambda port=port: required(port, "/health")[1]["status"] == "UP", server)
 
         api = "/api/v1"
+        if args.agent:
+            from agent_smoke import run_agent_suite
+
+            run_agent_suite(
+                ROOT,
+                output,
+                c,
+                p,
+                required,
+                psql,
+                secrets_by_role,
+                live=args.live,
+                live_only=args.live_only,
+            )
+            return
         if args.transactions:
             from transaction_smoke import run_suite
 

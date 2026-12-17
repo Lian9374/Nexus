@@ -13,12 +13,19 @@ from nexus.core.budget import BudgetLimit
 from nexus.core.messages import Role, TextBlock
 from nexus.core.model import ModelRequest
 from nexus.core.wire import JsonObject
+from nexus.integrations.commerce_agent import (
+    PROMPT,
+    PROMPT_VERSION,
+    CommerceVerifier,
+    configuration,
+)
 from nexus.integrations.transactions import TOOL_NAMES, TransactionMiddleware, TransactionVerifier
 from nexus.model.config import ProviderSettings, compose_gateway, load_provider
 from nexus.model.gateway import ModelGateway, RetryPolicy
 from nexus.model.transport import HttpTransport
 from nexus.model.usage import Rates
 from nexus.persistence.sqlite import SQLiteStore
+from nexus.runtime.commerce_agent_fixture import commerce_agent_plan
 from nexus.runtime.commerce_fixture import commerce_http_plan
 from nexus.runtime.context import ContextBuilder, PromptRegistry
 from nexus.runtime.demo import (
@@ -150,9 +157,12 @@ async def configured_gateway(
     *,
     commerce: bool = False,
     transactions: bool = False,
+    commerce_agent: bool = False,
 ) -> AsyncIterator[ModelGateway]:
     if provider is None:
-        if commerce:
+        if commerce_agent:
+            yield gateway_for(FixtureModel(commerce_agent_plan))
+        elif commerce:
             yield gateway_for(
                 FixtureModel(transaction_plan if transactions else commerce_http_plan)
             )
@@ -173,6 +183,9 @@ def compose(
     registry: ToolRegistry | None = None,
     transactions: bool = False,
     intent_ref: str | None = None,
+    commerce_verifier: CommerceVerifier | None = None,
+    case: JsonObject | None = None,
+    facts: JsonObject | None = None,
 ) -> AgentRuntime:
     launch = launch or Launch()
     settings = launch.settings
@@ -190,7 +203,9 @@ def compose(
         normalizer=ResultNormalizer(artifacts=store),
     )
     prompts = PromptRegistry()
-    if transactions:
+    if commerce_verifier:
+        prompts.register_domain(PROMPT_VERSION, PROMPT)
+    elif transactions:
         prompts.register_domain(
             "commerce-transaction-0.1",
             "Use the authoritative Commerce quote. Let the user approve through the independent UI or API. "
@@ -209,6 +224,8 @@ def compose(
         request_timeout=settings.model_timeout_seconds,
         cost_limit_microusd=settings.cost_limit_microusd,
     )
+    if commerce_verifier:
+        config = configuration(config, intent=intent_ref, case=case or {})
     prices = {model_id: launch.rates} if launch.rates else {}
     return AgentRuntime(
         RuntimeDependencies(
@@ -216,11 +233,15 @@ def compose(
             dispatcher,
             store,
             store,
-            ContextBuilder(prompts),
-            verifier=TransactionVerifier(intent_ref)
-            if transactions and intent_ref
-            else GeneralVerifier(),
+            ContextBuilder(prompts, facts),
+            verifier=commerce_verifier
+            or (
+                TransactionVerifier(intent_ref)
+                if transactions and intent_ref
+                else GeneralVerifier()
+            ),
             rates=prices,
+            after_tools=commerce_verifier.after_tools if commerce_verifier else None,
         ),
         (config,),
     )
