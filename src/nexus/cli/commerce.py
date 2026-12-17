@@ -92,6 +92,7 @@ def show_case(case: JsonObject) -> None:
         "AWAITING_APPROVAL": "等待人工审批",
         "AUTHORIZED": "已授权",
         "EXECUTING": "执行中",
+        "FINALIZATION_PENDING": "外部已确认，待本地结账",
         "REFUND_COMPLETED": "模拟退款已完成",
         "MANUAL_REVIEW_REQUIRED": "需要人工处理",
         "PROPOSAL_CHANGED": "方案已失效",

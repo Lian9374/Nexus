@@ -51,6 +51,8 @@ def context_facts(actor: str, tenant: str, case: JsonObject, intent: str | None)
         "approval_status",
         "effect_id",
         "effect_status",
+        "external_effect_certainty",
+        "local_finalization_state",
         "order_effect_active",
         "amount_minor",
         "currency",

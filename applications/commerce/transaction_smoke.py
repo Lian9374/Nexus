@@ -184,7 +184,7 @@ def run_suite(root, output, commerce_port, payment_port, required, psql, tokens,
             + effect
             + "'",
         )
-        == "PREPARED,EXECUTING,COMMITTED,REPLAY_BLOCKED"
+        == "PREPARED,EXECUTING,EXTERNAL_CONFIRMED,COMMITTED,REPLAY_BLOCKED"
     )
     assert (
         psql(
@@ -227,15 +227,22 @@ def run_suite(root, output, commerce_port, payment_port, required, psql, tokens,
     uncertain = propose("ORD-PENDING")
     approve(uncertain)
     u_id = intent(uncertain)["id"]
+    alternative = propose("ORD-PENDING")
+    approve(alternative)
+    alt_id = intent(alternative)["id"]
     unresolved, unresolved_tools = cli("/execute " + u_id, attached=u_id)
     assert unresolved["reason"] == "external_outcome_unknown"
     assert unresolved_tools[-1]["content"]["status"] == "UNKNOWN"
     assert execute(u_id)["status"] == "UNKNOWN" and pay_count("PAY-PENDING") == 1
-    alternative = propose("ORD-PENDING")
-    approve(alternative)
-    alt_id = intent(alternative)["id"]
     assert (
-        execute(alt_id, 409)["code"] == "EXTERNAL_OUTCOME_UNKNOWN" and pay_count("PAY-PENDING") == 1
+        commerce(
+            "/refund-proposals", body={"orderId": "ORD-PENDING", "sku": "headphones"}, code=422
+        )["code"]
+        == "REFUND_AMOUNT_EXCEEDED"
+    )
+    assert (
+        execute(alt_id, 409)["code"] in {"EXTERNAL_OUTCOME_UNKNOWN", "APPROVAL_MISMATCH"}
+        and pay_count("PAY-PENDING") == 1
     )
 
     new_return = commerce(
@@ -275,12 +282,16 @@ def run_suite(root, output, commerce_port, payment_port, required, psql, tokens,
     )
     local_failure = execute(local_intent)
     assert (
-        local_failure["status"] == "UNKNOWN"
-        and local_failure["error_code"] == "LOCAL_SETTLEMENT_FAILED"
+        local_failure["status"] == "FINALIZATION_PENDING"
+        and local_failure["external_effect_certainty"] == "EFFECT_CONFIRMED"
+        and local_failure["error_code"] == "LOCAL_FINALIZATION_FAILED"
     )
-    assert execute(local_intent)["status"] == "UNKNOWN" and pay_count("PAY-NORETURN") == 1
+    assert pay_count("PAY-NORETURN") == 1
     assert commerce("/orders/ORD-NORETURN/refunds")["payments"] == []
     psql("commerce_fixture", "DROP TRIGGER stop_history ON refund_history")
+    recovered = execute(local_intent)
+    assert recovered["status"] == "COMMITTED" and pay_count("PAY-NORETURN") == 1
+    assert len(commerce("/orders/ORD-NORETURN/refunds")["payments"]) == 1
 
     context = succeeded["run"]["context"]
     subprocess.check_call(
@@ -305,8 +316,8 @@ def run_suite(root, output, commerce_port, payment_port, required, psql, tokens,
         "alternate_intent_after_unknown": "BLOCKED",
         "metrics": commerce("/transaction-metrics", "ADMIN"),
     }
-    assert report["metrics"]["committed"] == 2 and report["metrics"]["unknown"] == 2
-    assert report["metrics"]["approval_rejections"] >= 3 and report["metrics"]["replay_blocks"] >= 3
+    assert report["metrics"]["committed"] == 3 and report["metrics"]["unknown"] == 1
+    assert report["metrics"]["approval_rejections"] >= 3 and report["metrics"]["replay_blocks"] >= 2
     if live:
         try:
             inquiry, tools = cli(

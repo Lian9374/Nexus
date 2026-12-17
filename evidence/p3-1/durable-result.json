@@ -1,0 +1,77 @@
+{
+  "status": "PASS",
+  "sandbox_only": true,
+  "checks": {
+    "provider_capabilities": {
+      "provider_id": "payment-sandbox",
+      "supports_idempotency_key": true,
+      "supports_lookup_by_reference": true,
+      "supports_lookup_by_idempotency_key": false,
+      "idempotency_retention": "PERSISTENT_DB",
+      "lookup_consistency": "STRONG_READ_AFTER_WRITE",
+      "supports_cancellation": false,
+      "supports_compensation": false,
+      "capability_version": "v1"
+    },
+    "durable_pipeline_normal": {
+      "effect_id": "effect-33cd626b-98f1-47c1-96c2-57a076ace47c",
+      "external_refund_id": "842a95c8-4386-47f8-bb1a-169352a3e1a8",
+      "attempt_count": 1,
+      "payment_rows": 1
+    },
+    "execution_ownership_concurrency": {
+      "effect_id": "effect-44b46332-a581-4325-89b1-226ca06aa086",
+      "payment_rows": 1,
+      "statuses": [
+        "EXECUTING",
+        "COMMITTED"
+      ]
+    },
+    "unknown_reservation_held": {
+      "effect_id": "effect-36b2d01f-c94e-4b4a-aaa4-fb4bfb5e61a5",
+      "reserved_minor": 8500,
+      "reservation_state": "HELD_FOR_RECONCILIATION",
+      "payment_rows": 1
+    },
+    "scenario_a_real_crash_before_outcome": {
+      "order_id": "ORD-1024",
+      "intent_id": "intent-95c5302f-41c6-4c51-bca3-c3c35e6f9544",
+      "effect_id": "effect-f7f528dd-2c76-4578-bad5-21bf46401d01",
+      "jvm_exit_code": 99,
+      "pre_restart_state": "EXECUTING",
+      "post_recovery_state": "UNKNOWN",
+      "reserved_minor": 29900,
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 29900
+    },
+    "scenario_b_real_crash_before_local_finalization": {
+      "order_id": "ORD-NORETURN",
+      "intent_id": "intent-8b820c46-22e7-46e3-9cfa-2231317399b4",
+      "effect_id": "effect-a4ca8628-399f-43ee-b4b1-d18d9f818015",
+      "external_refund_id": "3cc0e7d8-feb7-4ed0-a4a4-91c4b3be33e3",
+      "jvm_exit_code": 99,
+      "pre_restart_state": "EXTERNAL_CONFIRMED",
+      "post_recovery_state": "COMMITTED",
+      "confirmed_refunded_minor": 6000,
+      "reserved_minor": 0,
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 6000
+    }
+  },
+  "metrics": {
+    "admitted": 5,
+    "committed": 3,
+    "unknown": 2,
+    "in_progress": 0,
+    "unfinished_effects": 2,
+    "pending_finalization": 0,
+    "settled_duration_ms": 16889.196,
+    "intents": 5,
+    "approval_rejections": 0,
+    "replay_blocks": 5,
+    "ownership_conflicts": 0,
+    "local_finalization_failures": 0,
+    "local_finalization_recoveries": 1,
+    "active_reservations": 2
+  }
+}

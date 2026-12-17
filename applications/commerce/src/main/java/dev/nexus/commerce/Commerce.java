@@ -55,17 +55,22 @@ class Commerce {
     }
     List<Map<String,Object>> items(Identity.Actor a,String id) {
         order(a,id);
-        return db.queryForList("SELECT *,refundable_minor-refunded_minor AS remaining_minor FROM order_items WHERE tenant=? AND order_id=? ORDER BY id",a.tenant(),id);
+        return db.queryForList("SELECT *,refundable_minor-refunded_minor-reserved_minor AS remaining_minor FROM order_items WHERE tenant=? AND order_id=? ORDER BY id",a.tenant(),id);
     }
     List<Map<String,Object>> history(Identity.Actor a,String id) {
         var order=order(a,id);
         var records=db.queryForList("SELECT * FROM refund_history WHERE tenant=? AND order_id=? ORDER BY created_at,id",a.tenant(),id);
         long refunded=orderRefunded(a.tenant(),id);
-        return List.of(Map.of("payments",records,"refunded_minor",refunded,
-            "remaining_minor",number(order,"total_minor")-refunded,"currency",order.get("currency")));
+        long reserved=orderReserved(a.tenant(),id);
+        return List.of(Map.of("payments",records,"refunded_minor",refunded,"reserved_minor",reserved,
+            "remaining_minor",number(order,"total_minor")-refunded-reserved,"currency",order.get("currency")));
     }
     private long orderRefunded(String tenant,String id) {
         Long result=db.queryForObject("SELECT COALESCE(SUM(refunded_minor),0)::bigint FROM order_items WHERE tenant=? AND order_id=?",Long.class,tenant,id);
+        return Objects.requireNonNull(result);
+    }
+    private long orderReserved(String tenant,String id) {
+        Long result=db.queryForObject("SELECT COALESCE(SUM(reserved_minor),0)::bigint FROM order_items WHERE tenant=? AND order_id=?",Long.class,tenant,id);
         return Objects.requireNonNull(result);
     }
     List<Map<String,Object>> returns(Identity.Actor a,String id) {
@@ -221,8 +226,8 @@ class Commerce {
                 || (!Boolean.TRUE.equals(policy.get("partial_allowed")) && quantity!=number(item,"quantity")))
                 reasons.add("POLICY_NOT_APPLICABLE");
             if(reasons.isEmpty() && quantity>0) {
-                long line=number(item,"refundable_minor")-number(item,"refunded_minor");
-                long total=number(order,"total_minor")-orderRefunded(a.tenant(),input.orderId());
+                long line=number(item,"refundable_minor")-number(item,"refunded_minor")-number(item,"reserved_minor");
+                long total=number(order,"total_minor")-orderRefunded(a.tenant(),input.orderId())-orderReserved(a.tenant(),input.orderId());
                 long gross=RefundRules.prorate(number(item,"paid_minor"),quantity,(int)number(item,"quantity"));
                 amount=Math.min(Math.min(gross,number(policy,"cap_minor")),Math.min(line,total));
                 if(amount<=0) { amount=0; reasons.add("REFUND_AMOUNT_EXCEEDED"); }
@@ -334,7 +339,9 @@ class Commerce {
     private void ensureNotDispatched(String tenant,String proposal) {
         if(!db.queryForList("""
             SELECT 1 FROM business_intents i JOIN transaction_effects e ON e.tenant=i.tenant AND e.intent_id=i.id
-            WHERE i.tenant=? AND i.proposal_id=? AND e.status IN ('EXECUTING','UNKNOWN','COMMITTED')
+            WHERE i.tenant=? AND i.proposal_id=? AND e.status IN (
+                'EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED','COMMITTED'
+            )
             """,tenant,proposal).isEmpty()) throw ApiError.conflict("APPROVAL_EXECUTION_STARTED");
     }
 }

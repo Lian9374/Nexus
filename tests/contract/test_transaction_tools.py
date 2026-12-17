@@ -99,3 +99,89 @@ def test_receipt_requires_exact_trusted_intent_and_preserves_unknown():
         asyncio.run(verify_transaction({**result, "intent_id": "intent-two"}, ctx))
     with pytest.raises(ToolFault, match="INVALID_TRANSACTION_RECEIPT"):
         asyncio.run(verify_transaction({**result, "status": "COMMITTED"}, ctx))
+
+
+def test_durable_states_preserve_fence_until_local_finalization_completes():
+    ctx = ToolExecutionContext(
+        actor_ref="alice",
+        tenant_ref="demo",
+        run=RunContext(session_id="session", run_id="r"),
+        call_id="call",
+        cancellation=CancellationContext(token_ref="cancel"),
+        intent_ref="intent-one",
+    )
+    base = {
+        "intent_id": "intent-one",
+        "effect_id": "effect-one",
+        "retry_allowed": False,
+        "amount_minor": 29900,
+        "currency": "CNY",
+    }
+    for pending_state in ("EXTERNAL_CONFIRMED", "FINALIZING", "FINALIZATION_PENDING"):
+        outcome = asyncio.run(
+            verify_transaction(
+                {
+                    **base,
+                    "status": pending_state,
+                    "external_effect_certainty": "EFFECT_CONFIRMED",
+                    "local_finalization_state": "PENDING",
+                    "external_refund_id": "00000000-0000-4000-8000-000000000001",
+                },
+                ctx,
+            )
+        )
+        assert outcome.certainty is EffectCertainty.UNKNOWN
+        assert outcome.evidence_ref == "effect-one"
+
+    recon = asyncio.run(
+        verify_transaction(
+            {
+                **base,
+                "status": "RECONCILIATION_REQUIRED",
+                "external_effect_certainty": "UNKNOWN",
+            },
+            ctx,
+        )
+    )
+    assert recon.certainty is EffectCertainty.UNKNOWN
+
+    no_effect = asyncio.run(
+        verify_transaction(
+            {
+                **base,
+                "status": "NO_EFFECT_CONFIRMED",
+                "external_effect_certainty": "NO_EFFECT_CONFIRMED",
+            },
+            ctx,
+        )
+    )
+    assert no_effect.certainty is EffectCertainty.NONE
+
+    with pytest.raises(ToolFault, match="INVALID_TRANSACTION_RECEIPT"):
+        asyncio.run(
+            verify_transaction(
+                {
+                    **base,
+                    "status": "COMMITTED",
+                    "external_effect_certainty": "EFFECT_CONFIRMED",
+                    "local_finalization_state": "PENDING",
+                    "external_refund_id": "00000000-0000-4000-8000-000000000001",
+                },
+                ctx,
+            )
+        )
+
+    committed = asyncio.run(
+        verify_transaction(
+            {
+                **base,
+                "status": "COMMITTED",
+                "external_effect_certainty": "EFFECT_CONFIRMED",
+                "local_finalization_state": "COMPLETED",
+                "external_refund_id": "00000000-0000-4000-8000-000000000001",
+            },
+            ctx,
+        )
+    )
+    assert committed.certainty is EffectCertainty.CONFIRMED
+    assert committed.external_transaction_id == "00000000-0000-4000-8000-000000000001"

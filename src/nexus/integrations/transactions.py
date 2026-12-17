@@ -32,6 +32,7 @@ WRITE_FIELDS = {
 }
 READ_FIELDS = {
     "query_refund_proposal": ("proposal_id",),
+    "query_refund_intent": ("intent_id",),
     "query_refund_status": ("intent_id",),
     "query_transaction_effect": ("effect_id",),
 }
@@ -99,15 +100,25 @@ async def verify_transaction(value: JsonValue, ctx: ToolExecutionContext) -> Too
     if not isinstance(effect, str) or not effect.startswith("effect-"):
         raise ToolFault("INVALID_TRANSACTION_RECEIPT")
     certainty = value.get("external_effect_certainty")
-    if status in {"UNKNOWN", "EXECUTING"} and certainty == "UNKNOWN":
-        return ToolOutcome(value, EffectCertainty.UNKNOWN, effect)
-    if status == "FAILED" and certainty == "NO_EFFECT_CONFIRMED":
+    if status == "PREPARED" and certainty == "NOT_ATTEMPTED":
         return ToolOutcome(value, evidence_ref=effect)
+    if status in {"UNKNOWN", "EXECUTING", "RECONCILIATION_REQUIRED"} and certainty == "UNKNOWN":
+        return ToolOutcome(value, EffectCertainty.UNKNOWN, effect)
     external = value.get("external_refund_id")
+    if (
+        status in {"EXTERNAL_CONFIRMED", "FINALIZING", "FINALIZATION_PENDING"}
+        and certainty == "EFFECT_CONFIRMED"
+        and isinstance(external, str)
+    ):
+        return ToolOutcome(value, EffectCertainty.UNKNOWN, effect, external)
+    if status in {"FAILED", "NO_EFFECT_CONFIRMED"} and certainty == "NO_EFFECT_CONFIRMED":
+        return ToolOutcome(value, evidence_ref=effect)
     amount = value.get("amount_minor")
+    local_state = value.get("local_finalization_state")
     if (
         status == "COMMITTED"
         and certainty == "EFFECT_CONFIRMED"
+        and (local_state is None or local_state == "COMPLETED")
         and isinstance(external, str)
         and type(amount) is int
         and amount > 0
@@ -192,6 +203,7 @@ async def transaction_tools(
                         "create_refund_intent": "Register the stable intent for an already approved proposal. Does not pay.",
                         "execute_refund": "Execute the exact intent bound to this run. Requires independent approval. Never retry unknown effects.",
                         "query_refund_proposal": "Read a proposal and its approval reference by proposal ID.",
+                        "query_refund_intent": "Read a business intent and its current authorization status by intent ID.",
                         "query_refund_status": "Read ledger effects and known payment status for an intent.",
                         "query_transaction_effect": "Read an effect and its evidence by effect ID.",
                     }[name],

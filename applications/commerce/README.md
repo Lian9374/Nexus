@@ -67,3 +67,22 @@ mvn -B -f applications/commerce/pom.xml package
 ```
 
 [工单接口](../../docs/contracts/COMMERCE_CASE_CONTRACT.md) · [Commerce Agent 架构](../../docs/architecture/COMMERCE_AGENT_V0_1.md)
+
+## P3.1 Durable Transaction Execution 与崩溃恢复验证
+
+验证持久化事务状态机、Execution Attempt、Execution Ownership、Resource Reservation、Provider Capability Contract 及 Scenario A / B 真实 JVM 崩溃重启恢复：
+
+```powershell
+mvn -B -f applications/commerce/pom.xml package
+.venv-foundation/Scripts/python.exe applications/commerce/smoke.py --postgres-bin 'C:/Program Files/PostgreSQL/16/bin' --output .venv-foundation/p31-durable-run --durable
+```
+
+新增受控检查与恢复端点：
+- `GET /api/v1/effects/{id}/attempts`：查询 Effect 的执行尝试记录。
+- `GET /api/v1/effects/{id}/inspection`：返回 Recovery Classification 与允许的下一步动作。
+- `GET /api/v1/recovery/effects`：列出租户下所有未终结 Effect。
+- `POST /api/v1/effects/{id}/recover`：执行受控恢复（`EXTERNAL_CONFIRMED`/`FINALIZATION_PENDING` 走幂等本地结账；`EXECUTING` 保守转为 `UNKNOWN`，绝不自动重试支付）。
+- `GET /api/v1/orders/{id}/balance`：查询订单与商品的已付、已退、预留与可用退款余额。
+- `GET /api/v1/providers/{id}/capabilities`：查询外部支付供应商能力契约。
+
+[持久化事务架构](../../docs/architecture/DURABLE_TRANSACTION_EXECUTION.md) · [供应商能力契约](../../docs/contracts/PROVIDER_CAPABILITY_CONTRACT.md)

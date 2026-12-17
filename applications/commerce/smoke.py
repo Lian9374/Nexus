@@ -25,6 +25,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--transactions", action="store_true")
     modes.add_argument("--agent", action="store_true")
+    modes.add_argument("--durable", action="store_true")
     parser.add_argument(
         "--live",
         action="store_true",
@@ -177,6 +178,8 @@ def main():
         psql("postgres", "CREATE DATABASE payment_fixture")
         jar = ROOT / "applications/commerce/target/commerce-services-0.1.0.jar"
         c, p = args.commerce_port, args.payment_port
+        commerce_env = None
+        commerce_proc_idx = None
         for mode, port in (("payment", p), ("commerce", c)):
             env = {
                 **os.environ,
@@ -191,14 +194,36 @@ def main():
                 "NEXUS_PAYMENT_FAULTS": "true",
             }
             env.update({f"NEXUS_{k}_TOKEN": v for k, v in secrets_by_role.items()})
-            if args.transactions or args.agent:
+            if args.transactions or args.agent or args.durable:
                 env["NEXUS_TRANSACTION_PAYMENT_ORIGIN"] = f"http://127.0.0.1:{p}"
-                env["NEXUS_TRANSACTION_TEST_LOST_ORDER"] = "ORD-PENDING"
+                if not args.durable:
+                    env["NEXUS_TRANSACTION_TEST_LOST_ORDER"] = "ORD-PENDING"
+            if args.durable and mode == "commerce":
+                env["NEXUS_TRANSACTION_FAULTS"] = "true"
+            if mode == "commerce":
+                commerce_env = env
+                commerce_proc_idx = len(processes)
             server = child(mode, ["java", "-jar", str(jar)], env)
             processes.append(server)
             wait(lambda port=port: required(port, "/health")[1]["status"] == "UP", server)
 
+        restart_counter = [0]
+
+        def restart_commerce():
+            old = processes[commerce_proc_idx]
+            exit_code = old.wait(timeout=15)
+            restart_counter[0] += 1
+            restarted = child(f"commerce-restart-{restart_counter[0]}", ["java", "-jar", str(jar)], commerce_env)
+            processes[commerce_proc_idx] = restarted
+            wait(lambda: required(c, "/health")[1]["status"] == "UP", restarted)
+            return exit_code
+
         api = "/api/v1"
+        if args.durable:
+            from durable_smoke import run_durable_suite
+
+            run_durable_suite(ROOT, output, c, p, required, psql, secrets_by_role, restart_commerce)
+            return
         if args.agent:
             from agent_smoke import run_agent_suite
 

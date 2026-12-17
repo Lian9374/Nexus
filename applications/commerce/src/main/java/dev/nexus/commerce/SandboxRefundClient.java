@@ -19,14 +19,16 @@ final class SandboxRefundClient {
     private static final Set<String> NO_EFFECT=Set.of("REFUND_AMOUNT_EXCEEDED","INVALID_PAYMENT_STATE",
         "INVALID_CURRENCY","PAYMENT_NOT_FOUND");
     private final ObjectMapper json;
+    private final ProviderCapabilities providerCapabilities;
     private final String origin;
     private final String token;
     private final String faultOrder;
     private final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
         .followRedirects(HttpClient.Redirect.NEVER).build();
 
-    SandboxRefundClient(Environment env,ObjectMapper json) {
+    SandboxRefundClient(Environment env,ObjectMapper json,ProviderCapabilities providerCapabilities) {
         this.json=json;
+        this.providerCapabilities=providerCapabilities;
         this.origin=env.getProperty("NEXUS_TRANSACTION_PAYMENT_ORIGIN","");
         this.token=env.getProperty("NEXUS_TRANSACTION_PAYMENT_TOKEN","");
         this.faultOrder=env.getProperty("NEXUS_TRANSACTION_TEST_LOST_ORDER","");
@@ -40,8 +42,13 @@ final class SandboxRefundClient {
         }
     }
     boolean configured() { return !origin.isEmpty(); }
+    ProviderCapabilities.Contract capabilities() { return providerCapabilities.get(ProviderCapabilities.PAYMENT_SANDBOX_ID); }
 
     Receipt refund(RefundTransactions.Claim claim) {
+        return refund(claim,false);
+    }
+
+    Receipt refund(RefundTransactions.Claim claim,boolean injectAfterCommit) {
         if(!claim.payment().matches("[A-Za-z0-9_-]{1,80}"))
             return new Receipt(null,"INVALID_PAYMENT_REFERENCE",true);
         if(!matchesPayment(claim)) return new Receipt(null,"PAYMENT_VALIDATION_FAILED",true);
@@ -49,7 +56,7 @@ final class SandboxRefundClient {
             var request=HttpRequest.newBuilder(URI.create(origin+"/api/v1/payments/"+claim.payment()+"/refunds"))
                 .timeout(Duration.ofSeconds(5)).header("Authorization","Bearer "+token)
                 .header("Content-Type","application/json").header("Idempotency-Key",claim.key());
-            if(claim.order().equals(faultOrder)) request.header("X-Fixture-Fault","after_commit");
+            if(injectAfterCommit || claim.order().equals(faultOrder)) request.header("X-Fixture-Fault","after_commit");
             var body=Map.of("amountMinor",claim.amount(),"currency",claim.currency(),"merchantReference",claim.merchant());
             var response=client.send(request.POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(body))).build(),
                 HttpResponse.BodyHandlers.ofInputStream());

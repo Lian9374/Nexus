@@ -34,7 +34,7 @@ class CommerceCases {
             actor.tenant(),form.orderId());
         if(!db.queryForList("""
             SELECT id FROM transaction_effects WHERE tenant=? AND order_id=?
-            AND status IN ('PREPARED','EXECUTING','UNKNOWN')
+            AND status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED')
             """,actor.tenant(),form.orderId()).isEmpty()) throw ApiError.conflict("CASE_ORDER_EFFECT_ACTIVE");
         var quote=commerce.quote(actor,form);
         if(!quote.eligible()) throw ApiError.bad(quote.reasons().isEmpty()?"APPROVAL_REQUIRED":quote.reasons().getFirst());
@@ -90,10 +90,11 @@ class CommerceCases {
             SELECT c.id,c.customer_id,c.order_id,c.proposal_id,c.created_at,p.return_id,p.item_id,p.version,
                    p.amount_minor,p.currency,p.quantity,p.expires_at,p.status AS proposal_status,
                    p.evidence::text AS evidence_json,a.id AS approval_id,t.id AS intent_id,t.status AS intent_status,
-                   e.id AS effect_id,e.status AS effect_status,e.external_refund_id,e.error_code,
+                   e.id AS effect_id,e.status AS effect_status,e.certainty AS external_effect_certainty,
+                   e.local_finalization_state,e.external_refund_id,e.error_code,
                    it.product_name AS item_name,r.reason,o.version AS order_version,o.status AS order_status,
                    EXISTS(SELECT 1 FROM transaction_effects x WHERE x.tenant=c.tenant AND x.order_id=c.order_id
-                       AND x.status IN ('PREPARED','EXECUTING','UNKNOWN')) AS order_effect_active
+                       AND x.status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED')) AS order_effect_active
             FROM after_sales_cases c
             JOIN orders o ON o.tenant=c.tenant AND o.id=c.order_id AND o.customer_id=c.customer_id
             JOIN proposals p ON p.tenant=c.tenant AND p.id=c.proposal_id AND p.order_id=c.order_id
@@ -109,8 +110,9 @@ class CommerceCases {
         Object status=switch(str(row,"effect_status")) {
             case "COMMITTED" -> "REFUND_COMPLETED";
             case "PREPARED","EXECUTING" -> "EXECUTING";
-            case "UNKNOWN" -> "MANUAL_REVIEW_REQUIRED";
-            case "FAILED" -> "FAILED";
+            case "EXTERNAL_CONFIRMED","FINALIZING","FINALIZATION_PENDING" -> "FINALIZATION_PENDING";
+            case "UNKNOWN","RECONCILIATION_REQUIRED" -> "MANUAL_REVIEW_REQUIRED";
+            case "FAILED","NO_EFFECT_CONFIRMED" -> "FAILED";
             default -> {
                 if("CANCELLED".equals(row.get("intent_status"))) yield "CANCELLED";
                 yield switch(str(approval,"status")) {
