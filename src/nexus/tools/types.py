@@ -72,3 +72,4 @@ class ExecutionPolicy:
     approval: bool = False
     domain: str | None = None
     tenants: frozenset[str] = field(default_factory=frozenset)
+    trusted_intent_required: bool = False

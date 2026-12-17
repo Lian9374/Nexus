@@ -237,7 +237,7 @@ class Commerce {
         try { return json.writeValueAsString(value); }
         catch(JsonProcessingException failure) { throw new IllegalStateException("Cannot encode proposal",failure); }
     }
-    private String fingerprint(String tenant,String customer,long version,Quote quote) {
+    String fingerprint(String tenant,String customer,long version,Quote quote) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(
                 json(List.of(tenant,customer,version,quote)).getBytes(StandardCharsets.UTF_8)));
@@ -247,10 +247,12 @@ class Commerce {
 
     @Transactional(isolation=Isolation.REPEATABLE_READ)
     public Map<String,Object> propose(Identity.Actor a,Api.QuoteForm input,String predecessor) {
-        interactive(a);
+        if(!a.transaction()) interactive(a);
         long version=1;
         if(predecessor!=null) {
+            interactive(a);
             var old=lockedProposal(a,predecessor);
+            ensureNotDispatched(a.tenant(),predecessor);
             if(!input.orderId().equals(old.get("order_id")) || "SUPERSEDED".equals(old.get("status")))
                 throw ApiError.conflict("PROPOSAL_CHANGED");
             version=number(old,"version")+1;
@@ -271,7 +273,7 @@ class Commerce {
             a.tenant(),approval,id,expiry);
         return proposal(a,id);
     }
-    private Map<String,Object> lockedProposal(Identity.Actor a,String id) {
+    Map<String,Object> lockedProposal(Identity.Actor a,String id) {
         var p=one("PROPOSAL_NOT_FOUND","SELECT * FROM proposals WHERE tenant=? AND id=? FOR UPDATE",a.tenant(),id);
         owner(a,str(p,"customer_id"));
         return p;
@@ -294,7 +296,7 @@ class Commerce {
         if((Instant.now().isAfter(instant(r,"expires_at")) || "EXPIRED".equals(p.get("status")))
             && Set.of("PENDING","APPROVED").contains(str(r,"status"))) r.put("status","EXPIRED");
         boolean usable=false;
-        if("APPROVED".equals(r.get("status"))) {
+        if("APPROVED".equals(r.get("status")) && r.get("consumed_at")==null) {
             Quote q=quote(a,new Api.QuoteForm(str(p,"order_id"),null,str(p,"item_id"),
                 str(p,"return_id"),(int)number(p,"quantity")));
             usable=q.eligible() && fingerprint(a.tenant(),str(p,"customer_id"),number(p,"version"),q)
@@ -309,6 +311,7 @@ class Commerce {
         Identity.requireRole(a,CUSTOMER,ADMIN);
         var initial=approval(a,id);
         var p=lockedProposal(a,str(initial,"proposal_id"));
+        ensureNotDispatched(a.tenant(),str(p,"id"));
         var row=one("APPROVAL_NOT_FOUND","SELECT * FROM approvals WHERE tenant=? AND id=? FOR UPDATE",a.tenant(),id);
         if("REVOKED".equals(row.get("status")) || "SUPERSEDED".equals(p.get("status"))) throw ApiError.conflict("APPROVAL_REVOKED");
         if(!Instant.now().isBefore(instant(row,"expires_at"))) throw ApiError.conflict("APPROVAL_EXPIRED");
@@ -326,5 +329,12 @@ class Commerce {
         db.update("UPDATE approvals SET status=?,actor_id=? WHERE tenant=? AND id=?",decision,a.id(),a.tenant(),id);
         db.update("UPDATE proposals SET status=? WHERE tenant=? AND id=?",decision,a.tenant(),p.get("id"));
         return approval(a,id);
+    }
+
+    private void ensureNotDispatched(String tenant,String proposal) {
+        if(!db.queryForList("""
+            SELECT 1 FROM business_intents i JOIN transaction_effects e ON e.tenant=i.tenant AND e.intent_id=i.id
+            WHERE i.tenant=? AND i.proposal_id=? AND e.status IN ('EXECUTING','UNKNOWN','COMMITTED')
+            """,tenant,proposal).isEmpty()) throw ApiError.conflict("APPROVAL_EXECUTION_STARTED");
     }
 }

@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--database-port", type=int, default=55472)
     parser.add_argument("--commerce-port", type=int, default=18082)
     parser.add_argument("--payment-port", type=int, default=18083)
+    parser.add_argument("--transactions", action="store_true")
     parser.add_argument(
         "--live",
         action="store_true",
@@ -42,6 +43,8 @@ def main():
             "HARNESS",
             "PAYMENT",
             "PAYMENT_LOOKUP",
+            "TRANSACTION_AGENT",
+            "TRANSACTION_PAYMENT",
         )
     }
     pgdir = output / "postgres"
@@ -180,11 +183,19 @@ def main():
                 "NEXUS_PAYMENT_FAULTS": "true",
             }
             env.update({f"NEXUS_{k}_TOKEN": v for k, v in secrets_by_role.items()})
+            if args.transactions:
+                env["NEXUS_TRANSACTION_PAYMENT_ORIGIN"] = f"http://127.0.0.1:{p}"
+                env["NEXUS_TRANSACTION_TEST_LOST_ORDER"] = "ORD-PENDING"
             server = child(mode, ["java", "-jar", str(jar)], env)
             processes.append(server)
             wait(lambda port=port: required(port, "/health")[1]["status"] == "UP", server)
 
         api = "/api/v1"
+        if args.transactions:
+            from transaction_smoke import run_suite
+
+            run_suite(ROOT, output, c, p, required, psql, secrets_by_role, live=args.live)
+            return
 
         def commerce(path, role="ALICE", body=None, code=200):
             return required(c, api + path, role, body, code)[1]

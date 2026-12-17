@@ -200,6 +200,7 @@ class RunRequest:
     actor: TrustedActor
     metadata: JsonObject = field(default_factory=dict)
     budget_override: BudgetLimit | None = None
+    trusted_intent_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

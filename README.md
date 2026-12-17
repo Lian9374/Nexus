@@ -39,6 +39,12 @@ SQLite 在首次运行时初始化。默认使用离线演示模型且不需要�
 
 [启动和测试](applications/commerce/README.md) · [阶段验收](docs/phase-reports/P2_1_FINAL_REPORT.md)
 
+## P2.2 受控模拟退款
+
+事务工具默认关闭。启用本地沙箱后，先创建方案，用独立入口人工审批，再登记已批准的 Intent。执行时 CLI 显式绑定可信 Intent ID，金额和支付幂等键由 Java 事务引擎决定。
+
+[本地演示](applications/commerce/README.md) · [事务架构](docs/architecture/TRANSACTION_ENGINE_V0_1.md) · [阶段验收](docs/phase-reports/P2_2_FINAL_REPORT.md)
+
 ## P0 研究与实验
 
 [阶段报告](docs/phase-reports/P0_FINAL_REPORT.md) · [逐项退出矩阵](docs/phase-reports/P0_EXIT_GATE_CHECKLIST.md) · [实验报告](docs/evaluation/BASELINE_EXPERIMENT_REPORT.md) · [证据索引](evidence/EVIDENCE_REGISTRY.csv)

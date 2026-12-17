@@ -87,6 +87,7 @@ class RunBinding:
     cancellation: asyncio.Event = field(default_factory=asyncio.Event)
     model_request_id: str | None = None
     write_fence: RunWriteFence | None = None
+    intent_ref: str | None = None
 
 
 @dataclass
@@ -147,6 +148,7 @@ class ToolDispatcher:
             or old.budget is not binding.budget
             or old.snapshot.reference != binding.snapshot.reference
             or old.write_fence is not binding.write_fence
+            or old.intent_ref != binding.intent_ref
         ):
             raise ToolFault("TOOL_RUN_BINDING_CONFLICT", ToolStatus.DENIED)
         if old is None and len(self._runs) >= self.capacity:
@@ -217,6 +219,10 @@ class ToolDispatcher:
             self.registry.limits.inspect(args)
             digest = self._fingerprint(value)
             entry = self._authorized(call, binding)
+            if entry.policy.trusted_intent_required and (
+                binding.intent_ref is None or binding.intent_ref != context.intent_ref
+            ):
+                raise ToolFault("TRUSTED_INTENT_REQUIRED", ToolStatus.DENIED)
             self._ensure_active(binding, context)
             key = (*self._key_for(context), call.call_id)
             prior = self._submissions.get(key)
@@ -456,7 +462,9 @@ class ToolDispatcher:
                 )
                 attempt.invoked = True
                 self._event(call, context, current, attempt, EventType.TOOL_STARTED)
-                return await entry.implementation.execute(arguments, context)
+                return await entry.implementation.execute(
+                    arguments, context.evolve(execution_ref=attempt.id)
+                )
 
             outcome = await call_chain(self.middleware, frame, invoke)
             if attempt.stop or binding.cancellation.is_set():
@@ -493,13 +501,18 @@ class ToolDispatcher:
         if entry.definition.effect is not EffectClass.READ_ONLY and not outcome.evidence_ref:
             certainty = EffectCertainty.UNKNOWN
         if certainty is EffectCertainty.UNKNOWN:
-            return self._failure(
+            failed = self._failure(
                 call,
                 context,
                 entry,
                 attempt,
                 ToolFault("TOOL_EFFECT_UNVERIFIED", ToolStatus.UNKNOWN),
             )
+            if outcome.evidence_ref is not None and failed.certainty is EffectCertainty.UNKNOWN:
+                return failed.evolve(
+                    evidence_ref=outcome.evidence_ref, content=attempt.inline.content
+                )
+            return failed
         return ToolResult(
             call_id=call.call_id,
             run_id=context.run.run_id,

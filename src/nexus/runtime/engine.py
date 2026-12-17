@@ -189,6 +189,7 @@ class AgentRuntime:
             ToolBudget(limits, attempt_limit=config.tool_attempts),
             "cancel-" + uuid4().hex,
             write_fence=RunWriteFence(),
+            intent_ref=request.trusted_intent_ref,
         )
         progress = self.deps.progress_factory(limits.no_progress_rounds, config.repeated_calls)
         active = _Active(request, run, config, budget, progress, binding, session=existing)
@@ -564,6 +565,7 @@ class AgentRuntime:
             tenant_ref=grant.tenant,
             run=grant.context,
             call_id=call.call_id,
+            intent_ref=binding.intent_ref,
             cancellation=CancellationContext(token_ref=binding.cancellation_ref),
         )
 

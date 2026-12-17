@@ -1,0 +1,193 @@
+"""Scoped Commerce transaction tools and dispatcher middleware."""
+
+import os
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack, asynccontextmanager
+from urllib.parse import urlsplit
+
+from pydantic import SecretStr
+
+from nexus.core.messages import Message
+from nexus.core.state import Run, Session
+from nexus.core.tools import (
+    EffectCertainty,
+    EffectClass,
+    ToolDefinition,
+    ToolExecutionContext,
+    ToolResult,
+    ToolStatus,
+)
+from nexus.core.wire import JsonObject, JsonValue
+from nexus.runtime.policy import Completion, Decision, Reason
+from nexus.tools.adapters import HttpPolicy, HTTPTool
+from nexus.tools.commerce import scoped
+from nexus.tools.middleware import ExecutionFrame, ToolHooks
+from nexus.tools.registry import ToolRegistry
+from nexus.tools.types import ExecutionPolicy, ToolFault, ToolOutcome
+
+WRITE_FIELDS = {
+    "create_refund_proposal": ("orderId", "sku"),
+    "create_refund_intent": ("proposal_id",),
+    "execute_refund": ("intent_id",),
+}
+READ_FIELDS = {
+    "query_refund_proposal": ("proposal_id",),
+    "query_refund_status": ("intent_id",),
+    "query_transaction_effect": ("effect_id",),
+}
+TOOL_NAMES = frozenset(WRITE_FIELDS.keys() | READ_FIELDS.keys())
+PLAN_WRITES = frozenset(WRITE_FIELDS.keys() - {"execute_refund"})
+
+
+class TransactionVerifier:
+    def __init__(self, intent_ref: str) -> None:
+        self.intent_ref = intent_ref
+
+    def evaluate(
+        self,
+        session: Session,
+        run: Run,
+        message: Message,
+        results: tuple[ToolResult, ...],
+    ) -> Completion:
+        for row in results:
+            if (
+                row.tool_name == "execute_refund"
+                and row.intent_ref == self.intent_ref
+                and row.status is ToolStatus.SUCCESS
+                and row.certainty is EffectCertainty.CONFIRMED
+                and row.external_transaction_id
+                and row.evidence_ref
+            ):
+                return Completion(
+                    Decision.COMPLETE,
+                    Reason.TASK_COMPLETED,
+                    (row.evidence_ref, row.external_transaction_id),
+                )
+        return Completion(
+            Decision.UNVERIFIED, Reason.MODEL_FINAL_RESPONSE, missing=("confirmed_refund_receipt",)
+        )
+
+
+class TransactionMiddleware(ToolHooks):
+    def __init__(self, registry: ToolRegistry) -> None:
+        self.registry = registry
+
+    async def before(self, frame: ExecutionFrame) -> JsonObject | None:
+        tool = self.registry.get(frame.tool)
+        if tool.definition.effect is EffectClass.READ_ONLY:
+            return None
+        if frame.tool not in WRITE_FIELDS or frame.version != "transaction-1":
+            raise ToolFault("TRANSACTION_ROUTE_REQUIRED", ToolStatus.DENIED)
+        if frame.tool == "execute_refund" and (
+            frame.context.intent_ref is None
+            or frame.arguments.get("intent_id") != frame.context.intent_ref
+        ):
+            raise ToolFault("TRUSTED_INTENT_REQUIRED", ToolStatus.DENIED)
+        return None
+
+
+async def verify_transaction(value: JsonValue, ctx: ToolExecutionContext) -> ToolOutcome:
+    if not isinstance(value, dict):
+        raise ToolFault("INVALID_TRANSACTION_RECEIPT")
+    status = value.get("status")
+    effect = value.get("effect_id")
+    if value.get("intent_id") != ctx.intent_ref or value.get("retry_allowed") is not False:
+        raise ToolFault("INVALID_TRANSACTION_RECEIPT")
+    if status == "REJECTED" and value.get("external_effect_certainty") == "NOT_ATTEMPTED":
+        return ToolOutcome(value, evidence_ref=ctx.intent_ref)
+    if not isinstance(effect, str) or not effect.startswith("effect-"):
+        raise ToolFault("INVALID_TRANSACTION_RECEIPT")
+    certainty = value.get("external_effect_certainty")
+    if status in {"UNKNOWN", "EXECUTING"} and certainty == "UNKNOWN":
+        return ToolOutcome(value, EffectCertainty.UNKNOWN, effect)
+    if status == "FAILED" and certainty == "NO_EFFECT_CONFIRMED":
+        return ToolOutcome(value, evidence_ref=effect)
+    external = value.get("external_refund_id")
+    amount = value.get("amount_minor")
+    if (
+        status == "COMMITTED"
+        and certainty == "EFFECT_CONFIRMED"
+        and isinstance(external, str)
+        and type(amount) is int
+        and amount > 0
+        and isinstance(value.get("currency"), str)
+    ):
+        return ToolOutcome(value, EffectCertainty.CONFIRMED, effect, external)
+    raise ToolFault("INVALID_TRANSACTION_RECEIPT")
+
+
+async def verify_record(value: JsonValue, ctx: ToolExecutionContext) -> ToolOutcome:
+    reference = value.get("id") if isinstance(value, dict) else None
+    if not isinstance(reference, str):
+        raise ToolFault("INVALID_TRANSACTION_RECORD")
+    return ToolOutcome(value, evidence_ref=reference)
+
+
+@asynccontextmanager
+async def transaction_tools(
+    registry: ToolRegistry,
+    origin: str,
+    actor: str,
+    tenant: str,
+) -> AsyncIterator[None]:
+    token = os.environ.get("NEXUS_TRANSACTION_AGENT_TOKEN")
+    if not token:
+        raise ValueError("NEXUS_TRANSACTION_AGENT_TOKEN is required for transaction tools")
+    target = urlsplit(origin)
+    if target.path not in {"", "/"} or target.query or target.fragment or target.username:
+        raise ValueError("Transaction configuration must be a fixed Commerce origin")
+    origin = f"{target.scheme}://{target.netloc}"
+    local = target.hostname == "127.0.0.1"
+    pin = os.environ.get("NEXUS_COMMERCE_PINNED_IP", "127.0.0.1" if local else "")
+    async with AsyncExitStack() as stack:
+        for name, fields in (READ_FIELDS | WRITE_FIELDS).items():
+            writable = name in WRITE_FIELDS
+            effect = EffectClass.WRITE if writable else EffectClass.READ_ONLY
+            endpoint = f"{origin}/api/v1/transaction-tools/{name}"
+            tool = await stack.enter_async_context(
+                HTTPTool(
+                    HttpPolicy(
+                        endpoint,
+                        pin,
+                        frozenset({origin}),
+                        method="POST" if writable else "GET",
+                        body_keys=fields if writable else (),
+                        query_keys=() if writable else fields,
+                        allow_test_loopback=local,
+                        allow_test_loopback_credentials=local,
+                        send_trace_context=True,
+                        read_timeout=8,
+                    ),
+                    effect=effect,
+                    credential=SecretStr(token),
+                    verify_receipt=verify_transaction
+                    if name == "execute_refund"
+                    else verify_record
+                    if writable
+                    else None,
+                )
+            )
+            registry.register(
+                ToolDefinition(
+                    name=name,
+                    description=name.replace("_", " "),
+                    input_schema={
+                        "type": "object",
+                        "properties": {
+                            k: {"type": "string", "minLength": 1, "maxLength": 80} for k in fields
+                        },
+                        "required": list(fields),
+                        "additionalProperties": False,
+                    },
+                    tool_version="transaction-1",
+                    permission_ref="transaction-sandbox",
+                    effect=effect,
+                    timeout_seconds=10,
+                ),
+                scoped(tool, actor, tenant),
+                policy=ExecutionPolicy(
+                    domain="transaction", trusted_intent_required=name == "execute_refund"
+                ),
+            )
+        yield

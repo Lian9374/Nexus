@@ -133,6 +133,12 @@ class HTTPTool:
                 headers["x-nexus-run-id"] = context.run.run_id
             if context.run.trace is not None:
                 headers["x-nexus-trace-id"] = context.run.trace.trace_id
+            for key, value in (
+                ("x-nexus-call-id", context.call_id),
+                ("x-nexus-execution-id", context.execution_ref),
+            ):
+                if value is not None and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", value):
+                    headers[key] = value
         try:
             async with self._client.stream(
                 self.policy.method,

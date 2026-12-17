@@ -9,7 +9,9 @@ import org.springframework.stereotype.Component;
 @Component
 final class Identity {
     enum Role { CUSTOMER, SUPPORT_AGENT, ADMIN, SERVICE_ACCOUNT }
-    record Actor(String tenant,String id,Role role) {}
+    record Actor(String tenant,String id,Role role,boolean transaction) {
+        Actor(String tenant,String id,Role role) { this(tenant,id,role,false); }
+    }
 
     private final Map<String,Actor> principals = new LinkedHashMap<>();
     Identity(Environment env) {
@@ -17,6 +19,7 @@ final class Identity {
             register(env,"NEXUS_PAYMENT_TOKEN",new Actor("demo","payment-client",Role.SERVICE_ACCOUNT));
             register(env,"NEXUS_PAYMENT_OTHER_TOKEN",new Actor("other","other-payment-client",Role.SERVICE_ACCOUNT));
             register(env,"NEXUS_PAYMENT_LOOKUP_TOKEN",new Actor("demo","commerce-lookup",Role.SERVICE_ACCOUNT));
+            register(env,"NEXUS_TRANSACTION_PAYMENT_TOKEN",new Actor("demo","transaction-engine",Role.SERVICE_ACCOUNT));
         } else {
             register(env,"NEXUS_ALICE_TOKEN",new Actor("demo","alice",Role.CUSTOMER));
             register(env,"NEXUS_BOB_TOKEN",new Actor("demo","bob",Role.CUSTOMER));
@@ -24,6 +27,7 @@ final class Identity {
             register(env,"NEXUS_SUPPORT_TOKEN",new Actor("demo","support",Role.SUPPORT_AGENT));
             register(env,"NEXUS_ADMIN_TOKEN",new Actor("demo","admin",Role.ADMIN));
             register(env,"NEXUS_HARNESS_TOKEN",new Actor("demo","alice",Role.SERVICE_ACCOUNT));
+            register(env,"NEXUS_TRANSACTION_AGENT_TOKEN",new Actor("demo","alice",Role.SERVICE_ACCOUNT,true));
         }
         if (principals.isEmpty()) throw new IllegalArgumentException("Configure local synthetic service tokens");
     }

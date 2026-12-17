@@ -31,3 +31,15 @@ mvn -B -f applications/commerce/pom.xml package
 ```
 
 [API 契约](../../docs/contracts/COMMERCE_API_CONTRACT.md) · [架构](../../docs/architecture/COMMERCE_ARCHITECTURE.md)
+
+## P2.2 模拟事务
+
+Compose 模式下将 `NEXUS_TRANSACTION_PAYMENT_ORIGIN` 指向 `http://payment-sandbox:8080`。配置独立的 `NEXUS_TRANSACTION_AGENT_TOKEN` 和 `NEXUS_TRANSACTION_PAYMENT_TOKEN`；支付 Token 仅注入 Java 服务。
+
+```powershell
+.venv-foundation/Scripts/python.exe applications/commerce/smoke.py --postgres-bin 'C:/Program Files/PostgreSQL/16/bin' --output .venv-foundation/p22-run --transactions
+```
+
+也可在现有沙箱中，使用统一 CLI 入口及 `--commerce-url http://127.0.0.1:18080 --transactions`。首先执行 `run "/propose ORD-1024"`。通过独立的人工身份调用 `POST /api/v1/approvals/APPROVAL_ID/approve` 后，运行 `run "/intent PROPOSAL_ID"`。最后执行 `run "/execute INTENT_ID" --execute-intent INTENT_ID --json`。
+
+[Transaction API](../../docs/contracts/TRANSACTION_API_CONTRACT.md) · [P2.3 交接](../../docs/phase-reports/P2_3_HANDOFF.md)

@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "sandbox_only": true,
+  "offline_refund": {
+    "effect_id": "effect-b6e4b80a-b9aa-4f86-8c78-bb54553d070b",
+    "intent_id": "intent-e911ed46-c08b-4fb3-9d36-907c1091e3fd",
+    "status": "COMMITTED",
+    "amount_minor": 29900,
+    "currency": "CNY",
+    "external_refund_id": "4c3c422d-2c0f-4e9b-8ac7-6e93d2c7bbb7",
+    "external_effect_certainty": "EFFECT_CONFIRMED",
+    "requires_reconciliation": false,
+    "retry_allowed": false,
+    "error_code": null,
+    "attempt_count": 1
+  },
+  "offline_answer": "模拟退款成功，CNY 299.00，退款编号 4c3c422d-2c0f-4e9b-8ac7-6e93d2c7bbb7。",
+  "approval_wait_answer": "方案 0a5243a2-d267-4cb1-8d7f-a5480b291097，等待用户审批 4c2fa507-e1e0-4a9e-89f3-8a446bd935b2。尚未退款。",
+  "approval_observed": "审批状态 APPROVED。",
+  "flagship_provider_rows": 1,
+  "flagship_provider_refunded_minor": 29900,
+  "concurrent_provider_rows": 1,
+  "unknown_provider_rows": 1,
+  "local_settlement_failure_provider_rows": 1,
+  "ledger_failure_provider_rows": 0,
+  "audited_before_payment": true,
+  "alternate_intent_after_unknown": "BLOCKED",
+  "metrics": {
+    "admitted": 4,
+    "committed": 2,
+    "unknown": 2,
+    "in_progress": 0,
+    "settled_duration_ms": 756.225,
+    "intents": 9,
+    "approval_rejections": 3,
+    "replay_blocks": 4
+  }
+}

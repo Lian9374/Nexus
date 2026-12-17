@@ -119,6 +119,7 @@ class ToolExecutionContext(Versioned):
     call_id: Identifier
     cancellation: CancellationContext
     intent_ref: Identifier | None = None
+    execution_ref: Identifier | None = Field(default=None, exclude_if=lambda value: value is None)
 
     def validate_call(self, call: ToolCall) -> None:
         call.require_complete()

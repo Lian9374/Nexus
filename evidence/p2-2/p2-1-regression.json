@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "case_count": 6,
+  "fixture_only": true,
+  "quote": {
+    "eligible": true,
+    "order_id": "ORD-1024",
+    "order_item_id": "ITEM-001",
+    "return_id": "RET-ORD-1024",
+    "quantity": 1,
+    "currency": "CNY",
+    "refund_amount_minor": 29900,
+    "policy_version": "POLICY-V1",
+    "calculation_version": "v1-floor",
+    "evidence": [
+      "order:ORD-1024:v1",
+      "return:RET-ORD-1024:v1",
+      "receipt:WH-ORD-1024:FIXTURE-INSPECTION",
+      "policy:POLICY-V1:fixture:policy-v1"
+    ],
+    "reasons": [],
+    "executed_refund": false
+  },
+  "cli_model_calls": 4,
+  "cli_tool_calls": 5,
+  "cli_final": "ORD-1024 耳机已验收，政策 POLICY-V1，可申请退款 CNY 299.00。尚未退款。",
+  "payment_rows_before_and_after_agent": 3,
+  "concurrent_applied_minor": 7000,
+  "verified": [
+    "order and tenant scope",
+    "policy and state machine",
+    "refund precision and limits",
+    "proposal and approval lifecycle",
+    "sandbox concurrency and idempotency",
+    "Harness HTTP tools"
+  ]
+}

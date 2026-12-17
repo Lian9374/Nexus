@@ -1,0 +1,11 @@
+python -m pytest -q
+265 passed in 40.90s
+python -m mypy
+Success: no issues found in 69 source files
+python -m ruff check src tests applications/commerce
+All checks passed!
+python -m ruff format --check src tests applications/commerce
+90 files already formatted
+python -m pip check
+No broken requirements found.
+python -m compileall -q src

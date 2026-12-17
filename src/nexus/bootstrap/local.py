@@ -13,6 +13,7 @@ from nexus.core.budget import BudgetLimit
 from nexus.core.messages import Role, TextBlock
 from nexus.core.model import ModelRequest
 from nexus.core.wire import JsonObject
+from nexus.integrations.transactions import TOOL_NAMES, TransactionMiddleware, TransactionVerifier
 from nexus.model.config import ProviderSettings, compose_gateway, load_provider
 from nexus.model.gateway import ModelGateway, RetryPolicy
 from nexus.model.transport import HttpTransport
@@ -31,7 +32,8 @@ from nexus.runtime.demo import (
     text_reply,
 )
 from nexus.runtime.engine import AgentRuntime, RuntimeDependencies
-from nexus.runtime.policy import AgentConfig
+from nexus.runtime.policy import AgentConfig, GeneralVerifier
+from nexus.runtime.transaction_fixture import transaction_plan
 from nexus.tools.builtins import install_builtins
 from nexus.tools.commerce import TOOL_FIELDS
 from nexus.tools.dispatcher import ToolDispatcher
@@ -41,7 +43,7 @@ from nexus.tools.results import ResultNormalizer
 from nexus.tools.scheduler import ToolScheduler
 
 AGENT = "nexus-local"
-TOOLS = COMMERCE | TOOL_FIELDS.keys() | {"calculator", "get_current_time"}
+TOOLS = COMMERCE | TOOL_FIELDS.keys() | TOOL_NAMES | {"calculator", "get_current_time"}
 DEFAULTS = Settings(
     model_id="fixture",
     runtime_name=AGENT,
@@ -147,9 +149,15 @@ async def configured_gateway(
     provider: ProviderSettings | None,
     *,
     commerce: bool = False,
+    transactions: bool = False,
 ) -> AsyncIterator[ModelGateway]:
     if provider is None:
-        yield gateway_for(FixtureModel(commerce_http_plan)) if commerce else offline()
+        if commerce:
+            yield gateway_for(
+                FixtureModel(transaction_plan if transactions else commerce_http_plan)
+            )
+        else:
+            yield offline()
         return
     prices = {provider.alias: launch.rates} if launch.rates else {}
     async with HttpTransport() as transport:
@@ -163,6 +171,8 @@ def compose(
     live: bool,
     launch: Launch | None = None,
     registry: ToolRegistry | None = None,
+    transactions: bool = False,
+    intent_ref: str | None = None,
 ) -> AgentRuntime:
     launch = launch or Launch()
     settings = launch.settings
@@ -176,12 +186,22 @@ def compose(
         ToolScheduler(settings.tool_concurrency),
         store,
         events=store,
+        middleware=(TransactionMiddleware(registry),) if transactions else (),
         normalizer=ResultNormalizer(artifacts=store),
     )
+    prompts = PromptRegistry()
+    if transactions:
+        prompts.register_domain(
+            "commerce-transaction-0.1",
+            "Use the authoritative Commerce quote. Let the user approve through the independent UI or API. "
+            "Only execute the supplied trusted intent. Never invent authorization, amount, or refund evidence. "
+            "Report success only for COMMITTED with a refund ID. Do not retry an unknown effect.",
+        )
     config = AgentConfig(
         AGENT,
         model_id,
         frozenset(TOOLS),
+        domain_prompt="commerce-transaction-0.1" if transactions else None,
         budget=settings.budget,
         model_attempts=settings.budget.model_rounds,
         output_tokens=settings.max_output_tokens,
@@ -192,7 +212,15 @@ def compose(
     prices = {model_id: launch.rates} if launch.rates else {}
     return AgentRuntime(
         RuntimeDependencies(
-            gateway, dispatcher, store, store, ContextBuilder(PromptRegistry()), rates=prices
+            gateway,
+            dispatcher,
+            store,
+            store,
+            ContextBuilder(prompts),
+            verifier=TransactionVerifier(intent_ref)
+            if transactions and intent_ref
+            else GeneralVerifier(),
+            rates=prices,
         ),
         (config,),
     )

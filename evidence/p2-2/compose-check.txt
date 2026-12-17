@@ -1,0 +1,2 @@
+PASS docker compose config --quiet (synthetic configuration)
+Services: commerce-postgres, commerce-backend, payment-postgres, payment-sandbox

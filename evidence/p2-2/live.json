@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "inquiry_calls": 5,
+  "proposal_calls": 2,
+  "model": "deepseek-v4-flash",
+  "execution_calls": 1,
+  "final": "Refund ID: `4a5e845c-e69e-4b28-a144-eef6d8c01c70`",
+  "receipt": {
+    "effect_id": "effect-cbec0752-d364-47ef-9d21-6b73b712ea29",
+    "intent_id": "intent-17896282-2743-4c5a-bc41-f71566156cdc",
+    "status": "COMMITTED",
+    "amount_minor": 12500,
+    "currency": "CNY",
+    "external_refund_id": "4a5e845c-e69e-4b28-a144-eef6d8c01c70",
+    "external_effect_certainty": "EFFECT_CONFIRMED",
+    "requires_reconciliation": false,
+    "retry_allowed": false,
+    "error_code": null,
+    "attempt_count": 1
+  },
+  "independent_provider_rows": 1
+}

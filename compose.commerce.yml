@@ -41,6 +41,9 @@ services:
       NEXUS_ADMIN_TOKEN: ${NEXUS_ADMIN_TOKEN:-}
       NEXUS_PAYMENT_LOOKUP_ORIGIN: http://payment-sandbox:8080
       NEXUS_PAYMENT_LOOKUP_TOKEN: ${NEXUS_PAYMENT_LOOKUP_TOKEN:?set a read-only sandbox token}
+      NEXUS_TRANSACTION_AGENT_TOKEN: ${NEXUS_TRANSACTION_AGENT_TOKEN:-}
+      NEXUS_TRANSACTION_PAYMENT_ORIGIN: ${NEXUS_TRANSACTION_PAYMENT_ORIGIN:-}
+      NEXUS_TRANSACTION_PAYMENT_TOKEN: ${NEXUS_TRANSACTION_PAYMENT_TOKEN:-}
     ports: ["127.0.0.1:18080:8080"]
     networks: [commerce-db, local-apis]
     depends_on:
@@ -60,6 +63,7 @@ services:
       NEXUS_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?set a local fixture password}
       NEXUS_PAYMENT_TOKEN: ${NEXUS_PAYMENT_TOKEN:?set a distinct local sandbox token}
       NEXUS_PAYMENT_LOOKUP_TOKEN: ${NEXUS_PAYMENT_LOOKUP_TOKEN:?set a read-only sandbox token}
+      NEXUS_TRANSACTION_PAYMENT_TOKEN: ${NEXUS_TRANSACTION_PAYMENT_TOKEN:-}
       NEXUS_PAYMENT_FAULTS: ${NEXUS_PAYMENT_FAULTS:-false}
     ports: ["127.0.0.1:18081:8080"]
     networks: [payment-db, local-apis]

@@ -23,7 +23,9 @@ from nexus.bootstrap.local import (
     provider_config,
 )
 from nexus.core.events import Event
+from nexus.core.tools import EffectClass
 from nexus.core.wire import RunContext
+from nexus.integrations.transactions import PLAN_WRITES, READ_FIELDS, TOOL_NAMES, transaction_tools
 from nexus.model.errors import GatewayError
 from nexus.persistence.sqlite import SQLiteStore
 from nexus.runtime.demo import summary
@@ -69,12 +71,17 @@ async def turn(
     provider: str = "scripted",
     model: str = "fixture",
     log_level: str = "INFO",
+    transactions: bool = False,
+    intent_ref: str | None = None,
 ) -> RunResult:
     if not text.strip():
         raise ValueError("Input cannot be empty")
     if len(text.encode("utf8")) > 16_000:
         raise ValueError("Input exceeds the local input limit")
     run_id = "run-" + uuid4().hex
+    permitted = TOOLS - TOOL_NAMES
+    if transactions:
+        permitted |= READ_FIELDS.keys() | ({"execute_refund"} if intent_ref else PLAN_WRITES)
     request = RunRequest(
         RunContext(session_id=session_id, run_id=run_id),
         AGENT,
@@ -82,9 +89,15 @@ async def turn(
         TrustedActor(
             store.actor,
             store.tenant,
-            frozenset(TOOLS),
-            domains=frozenset({"synthetic-commerce", "commerce"}),
+            frozenset(permitted),
+            domains=frozenset({"synthetic-commerce", "commerce", "transaction"}),
+            effects=frozenset(
+                {EffectClass.READ_ONLY, EffectClass.WRITE}
+                if transactions
+                else {EffectClass.READ_ONLY}
+            ),
         ),
+        trusted_intent_ref=intent_ref,
     )
     store.reserve(run_id, session_id, AGENT)
     renderer = Renderer(as_json, provider=provider, model=model, log_level=log_level)
@@ -260,6 +273,11 @@ async def execute(store: SQLiteStore, args: argparse.Namespace, launch: Launch) 
     name = launch.settings.model_provider
     model = provider.options.models[provider.alias] if provider else "fixture"
     level = launch.settings.log_level
+    intent = getattr(args, "execute_intent", None)
+    if args.transactions and (not args.commerce_url or args.command != "run"):
+        raise ValueError("Transaction tools require --commerce-url and a noninteractive run")
+    if intent and (not args.transactions or not re.fullmatch(r"intent-[0-9a-f-]{36}", intent)):
+        raise ValueError("Supply a valid trusted intent with --transactions")
     if args.command == "chat" or (args.command == "run" and not args.json):
         print(safe(f"Provider: {name}, model: {model}"), file=sys.stderr)
     async with AsyncExitStack() as stack:
@@ -270,11 +288,23 @@ async def execute(store: SQLiteStore, args: argparse.Namespace, launch: Launch) 
             if args.commerce_url
             else None
         )
+        if args.transactions and registry is not None:
+            await stack.enter_async_context(
+                transaction_tools(registry, args.commerce_url, store.actor, store.tenant)
+            )
         gateway = await stack.enter_async_context(
-            configured_gateway(launch, provider, commerce=registry is not None)
+            configured_gateway(
+                launch, provider, commerce=registry is not None, transactions=args.transactions
+            )
         )
         runtime = compose(
-            store, gateway, live=provider is not None, launch=launch, registry=registry
+            store,
+            gateway,
+            live=provider is not None,
+            launch=launch,
+            registry=registry,
+            transactions=args.transactions,
+            intent_ref=intent,
         )
         if args.command == "chat":
             return await repl(
@@ -290,6 +320,8 @@ async def execute(store: SQLiteStore, args: argparse.Namespace, launch: Launch) 
             provider=name,
             model=model,
             log_level=level,
+            transactions=args.transactions,
+            intent_ref=intent,
         )
         if result.outcome is Outcome.CANCELLED:
             return 130
@@ -301,12 +333,16 @@ def parser() -> argparse.ArgumentParser:
     cli.add_argument("--config", type=Path, help="validated TOML configuration")
     cli.add_argument("--db", type=Path)
     cli.add_argument("--commerce-url", help="opt in to Commerce HTTP read tools")
+    cli.add_argument(
+        "--transactions", action="store_true", help="enable isolated Commerce transaction tools"
+    )
     cli.add_argument("--model")
     cli.add_argument("--provider", choices=("scripted", "anthropic", "chat"))
     commands = cli.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run")
     run.add_argument("text")
     run.add_argument("--session")
+    run.add_argument("--execute-intent", help="bind one trusted approved intent to this run")
     run.add_argument("--json", action="store_true")
     chat = commands.add_parser("chat")
     chat.add_argument("--session")
