@@ -286,3 +286,25 @@ def test_cross_tool_refund_receipt_verification():
     )
     assert unresolved.certainty is EffectCertainty.UNKNOWN
     assert unresolved.evidence_ref == "effect-2"
+
+
+def test_multi_agent_profiles_isolate_write_permissions():
+    from nexus.integrations.commerce_agent import (
+        AUTOMATION_WORKER_ID,
+        FINANCE_AGENT_ID,
+        automation_configuration,
+        finance_configuration,
+    )
+
+    base = AgentConfig("base", "v1", frozenset())
+    finance = finance_configuration(base)
+    automation = automation_configuration(base)
+    assert finance.agent_id == FINANCE_AGENT_ID
+    assert "reconcile_transaction" in finance.allowed_tools
+    assert "execute_refund" not in finance.allowed_tools
+    assert "process_approved_refund" not in finance.allowed_tools
+
+    assert automation.agent_id == AUTOMATION_WORKER_ID
+    assert "process_approved_refund" in automation.allowed_tools
+    assert "reconcile_transaction" in automation.allowed_tools
+    assert "execute_refund" not in automation.allowed_tools

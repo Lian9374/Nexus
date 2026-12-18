@@ -40,7 +40,10 @@ class RefundTransactions {
     private final Commerce commerce;
     private final SandboxRefundClient sandbox;
     private final ResourceReservationService reservations;
+    private final ResourceCoordinator resourceCoordinator;
     private final ExecutionOwnershipService ownership;
+    private final DistributedLeaseService leases;
+    private final TransactionalOutboxService outbox;
     private final ProviderCapabilities providerCapabilities;
     private final TransactionFaultInjector faults;
     private final TransactionTemplate tx;
@@ -50,7 +53,10 @@ class RefundTransactions {
         Commerce commerce,
         SandboxRefundClient sandbox,
         ResourceReservationService reservations,
+        ResourceCoordinator resourceCoordinator,
         ExecutionOwnershipService ownership,
+        DistributedLeaseService leases,
+        TransactionalOutboxService outbox,
         ProviderCapabilities providerCapabilities,
         TransactionFaultInjector faults,
         PlatformTransactionManager manager
@@ -59,7 +65,10 @@ class RefundTransactions {
         this.commerce=commerce;
         this.sandbox=sandbox;
         this.reservations=reservations;
+        this.resourceCoordinator=resourceCoordinator;
         this.ownership=ownership;
+        this.leases=leases;
+        this.outbox=outbox;
         this.providerCapabilities=providerCapabilities;
         this.faults=faults;
         this.tx=new TransactionTemplate(manager);
@@ -76,7 +85,7 @@ class RefundTransactions {
     }
     void lockOrder(Identity.Actor actor,String order) {
         commerce.order(actor,order);
-        commerce.one("ORDER_NOT_FOUND","SELECT id FROM orders WHERE tenant=? AND id=? FOR UPDATE",actor.tenant(),order);
+        resourceCoordinator.lockRefundHierarchy(actor.tenant(),order,null,null);
     }
     Map<String,Object> getIntent(Identity.Actor actor,String intent) {
         var row=commerce.one("INVALID_INTENT","SELECT * FROM business_intents WHERE tenant=? AND id=?",actor.tenant(),intent);
@@ -466,6 +475,7 @@ class RefundTransactions {
         ExecutionOwnershipService.Lease lease=ownership.acquire(
             actor.tenant(),effectId,ownerId,expectedVersion,ExecutionOwnershipService.DEFAULT_LEASE
         );
+        leases.recordAcquisition(actor.tenant(),effectId,lease.ownerId(),"AGENT_RUN",lease.epoch(),DistributedLeaseService.DEFAULT_LEASE_SECONDS);
 
         String attemptId=id("attempt");
         db.update("""
@@ -544,6 +554,8 @@ class RefundTransactions {
             intentState(claim.tenant(),claim.intent(),"EXECUTING","FAILED");
             recordEvent(claim.tenant(),claim.effect(),"NO_EFFECT_CONFIRMED",receipt.code(),audit,
                 claim.attemptId(),claim.ownerId(),claim.ownershipEpoch(),claim.reservationId(),"NO_EFFECT_CONFIRMED",null);
+            outbox.append(claim.tenant(),"EFFECT",claim.effect(),claim.ownershipEpoch(),"RESOURCE_RESERVATION_RELEASED",
+                Map.of("effect_id",claim.effect(),"intent_id",claim.intent(),"order_id",claim.order(),"reason",Objects.toString(receipt.code(),"NO_EFFECT")));
             LOG.info("transaction.outcome.persist effect={} state=NO_EFFECT_CONFIRMED code={}",claim.effect(),receipt.code());
             return new OutcomeResult("NO_EFFECT_CONFIRMED",claim.effect(),claim.order(),effect(actor,claim.effect()));
         }
@@ -566,6 +578,8 @@ class RefundTransactions {
         intentState(claim.tenant(),claim.intent(),"EXECUTING","UNRESOLVED");
         recordEvent(claim.tenant(),claim.effect(),"UNKNOWN",receipt.code(),audit,
             claim.attemptId(),claim.ownerId(),claim.ownershipEpoch(),claim.reservationId(),"UNKNOWN","RECONCILE_EXTERNAL");
+        outbox.append(claim.tenant(),"EFFECT",claim.effect(),claim.ownershipEpoch(),"REFUND_OUTCOME_UNKNOWN",
+            Map.of("effect_id",claim.effect(),"intent_id",claim.intent(),"order_id",claim.order(),"error_code",Objects.toString(receipt.code(),"UNKNOWN")));
         LOG.info("transaction.outcome.persist effect={} state=UNKNOWN code={}",claim.effect(),receipt.code());
         return new OutcomeResult("UNKNOWN",claim.effect(),claim.order(),effect(actor,claim.effect()));
     }
@@ -669,6 +683,10 @@ class RefundTransactions {
             recordEvent(actor.tenant(),effectId,"LOCAL_FINALIZATION_RECOVERED",null,audit,
                 null,null,null,reservationId,"EFFECT_CONFIRMED","FINALIZE_LOCAL");
         }
+        long aggVersion=n(effectRow,"version")+2;
+        outbox.append(actor.tenant(),"EFFECT",effectId,aggVersion,"REFUND_COMMITTED",
+            Map.of("effect_id",effectId,"intent_id",intentId,"order_id",orderId,
+                "external_refund_id",externalId,"amount_minor",amount,"currency",currency));
         LOG.info("transaction.local.finalize effect={} state=COMMITTED recovery={}",effectId,recovery);
         return effect(actor,effectId);
     }
@@ -862,6 +880,7 @@ class RefundTransactions {
             ExecutionOwnershipService.Lease lease=ownership.acquireForSafeRetry(
                 actor.tenant(),effectId,ownerId,n(effectRow,"version"),ExecutionOwnershipService.DEFAULT_LEASE
             );
+            leases.recordAcquisition(actor.tenant(),effectId,lease.ownerId(),"RECOVERY_WORKER",lease.epoch(),DistributedLeaseService.DEFAULT_LEASE_SECONDS);
             String attemptId=id("attempt");
             db.update("""
                 INSERT INTO execution_attempts(
@@ -991,6 +1010,12 @@ class RefundTransactions {
         result.put("ambiguous_resource_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND resolution_type='AMBIGUOUS_RESOURCE'",Long.class,tenant));
         result.put("authorized_new_intent_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND resolution_type='NEW_AUTHORIZED_INTENT'",Long.class,tenant));
         result.put("reconciliation_requested_total",db.queryForObject("SELECT count(*) FROM effect_events WHERE tenant=? AND recovery_decision='RECONCILE_FROM_REPLAN'",Long.class,tenant));
+        result.put("resource_conflict_total",db.queryForObject("SELECT count(*) FROM coordination_events WHERE tenant=? AND event_kind IN ('RESOURCE_CONFLICT','RESERVATION_REJECTED')",Long.class,tenant));
+        result.put("lease_expiration_total",db.queryForObject("SELECT count(*) FROM coordination_events WHERE tenant=? AND event_kind='LEASE_EXPIRED'",Long.class,tenant));
+        result.put("stale_owner_rejected_total",db.queryForObject("SELECT count(*) FROM coordination_events WHERE tenant=? AND event_kind='STALE_OWNER_REJECTED'",Long.class,tenant));
+        result.put("outbox_pending_total",db.queryForObject("SELECT count(*) FROM outbox_events WHERE tenant=? AND status IN ('PENDING','CLAIMED')",Long.class,tenant));
+        result.put("outbox_publish_attempt_total",db.queryForObject("SELECT COALESCE(SUM(attempt_count),0)::bigint FROM outbox_events WHERE tenant=?",Long.class,tenant));
+        result.put("inbox_duplicate_event_total",db.queryForObject("SELECT count(*) FROM coordination_events WHERE tenant=? AND event_kind='INBOX_DUPLICATE_EVENT'",Long.class,tenant));
         return result;
     }
 }

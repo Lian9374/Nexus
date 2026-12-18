@@ -31,6 +31,7 @@ WRITE_FIELDS = {
     "execute_refund": ("intent_id",),
     "refund_order_item": ("order_id", "item_id"),
     "refund_return_line": ("return_line_id",),
+    "process_approved_refund": ("proposal_id",),
 }
 READ_FIELDS = {
     "query_refund_proposal": ("proposal_id",),
@@ -225,7 +226,7 @@ async def transaction_tools(
                         allow_test_loopback_credentials=local,
                         send_trace_context=True,
                         send_session_context=(cases and name == "create_refund_proposal")
-                        or name in {"refund_order_item", "refund_return_line"},
+                        or name in {"refund_order_item", "refund_return_line", "process_approved_refund"},
                         read_timeout=8,
                         error_codes=frozenset(
                             {
@@ -245,7 +246,7 @@ async def transaction_tools(
                     verify_receipt=verify_transaction
                     if name == "execute_refund"
                     else verify_cross_tool_refund
-                    if name in {"refund_order_item", "refund_return_line"}
+                    if name in {"refund_order_item", "refund_return_line", "process_approved_refund"}
                     else verify_reconciliation
                     if reconciling
                     else verify_record
@@ -262,6 +263,7 @@ async def transaction_tools(
                         "execute_refund": "Execute the exact intent bound to this run. Requires independent approval. Never retry unknown effects.",
                         "refund_order_item": "Resolve and execute an authorized refund by order and item through canonical business identity.",
                         "refund_return_line": "Resolve and execute an authorized refund by return line ID through canonical business identity.",
+                        "process_approved_refund": "Execute an already approved refund proposal through the unified Transaction Coordinator.",
                         "reconcile_transaction": "Request controlled capability-aware reconciliation for an existing transaction effect.",
                         "query_refund_proposal": "Read a proposal and its approval reference by proposal ID.",
                         "query_refund_intent": "Read a business intent and its current authorization status by intent ID.",

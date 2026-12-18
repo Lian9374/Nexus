@@ -11,6 +11,8 @@ from nexus.runtime.policy import AgentConfig, Completion, Decision, Reason
 from nexus.tools.commerce import TOOL_FIELDS
 
 AGENT_ID = "nexus-commerce"
+FINANCE_AGENT_ID = "nexus-finance"
+AUTOMATION_WORKER_ID = "nexus-automation"
 PROMPT_VERSION = "commerce-agent-0.2"
 PROMPT = """
 You are Nexus Commerce, a synthetic after-sales assistant. Investigate the user's request
@@ -45,6 +47,30 @@ def configuration(base: AgentConfig, *, intent: str | None, case: JsonObject) ->
         name="Nexus Commerce",
         domain_prompt=PROMPT_VERSION,
         allowed_tools=READ_TOOLS | writes,
+        context_tokens=max(base.context_tokens, 32_000),
+    )
+
+
+def finance_configuration(base: AgentConfig) -> AgentConfig:
+    """Finance Agent: read + controlled reconciliation only; cannot initiate new refund writes."""
+    return replace(
+        base,
+        agent_id=FINANCE_AGENT_ID,
+        name="Nexus Finance",
+        domain_prompt=PROMPT_VERSION,
+        allowed_tools=READ_TOOLS,
+        context_tokens=max(base.context_tokens, 32_000),
+    )
+
+
+def automation_configuration(base: AgentConfig) -> AgentConfig:
+    """Automation Worker: read + reconciliation + approved refund execution via Transaction Coordinator."""
+    return replace(
+        base,
+        agent_id=AUTOMATION_WORKER_ID,
+        name="Nexus Automation Worker",
+        domain_prompt=PROMPT_VERSION,
+        allowed_tools=READ_TOOLS | {"process_approved_refund"},
         context_tokens=max(base.context_tokens, 32_000),
     )
 

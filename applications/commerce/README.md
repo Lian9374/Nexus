@@ -108,3 +108,14 @@ mvn -B -f applications/commerce/pom.xml package
 ```
 
 [跨工具幂等架构](../../docs/architecture/CROSS_TOOL_IDEMPOTENCY.md) · [业务身份契约](../../docs/contracts/BUSINESS_IDENTITY_CONTRACT.md)
+
+## P3.4 Multi-Agent Coordination & Transaction Engine v1.0 验证
+
+验证三独立执行者并发退款、共享订单余额争抢与独立订单并行、真实 JVM 崩溃后的 Lease 过期接管与 Fencing Token、Transactional Outbox 崩溃重投 + Inbox 去重及 Compensation Contract 边界：
+
+```powershell
+mvn -B -f applications/commerce/pom.xml package
+.venv-foundation/Scripts/python.exe applications/commerce/smoke.py --postgres-bin 'C:/Program Files/PostgreSQL/16/bin' --output .venv-foundation/p34-coord-run --coordination
+```
+
+[多智能体协调架构](../../docs/architecture/MULTI_AGENT_TRANSACTION_COORDINATION.md) · [Transaction Engine v1.0](../../docs/architecture/NEXUS_TRANSACTION_ENGINE_V1.md)

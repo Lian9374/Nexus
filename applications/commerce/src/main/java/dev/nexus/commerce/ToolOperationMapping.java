@@ -43,6 +43,10 @@ final class ToolOperationMapping {
             "refund_return_line", "transaction-1", "REFUND", "WRITE",
             ResolverStrategy.BY_RETURN_LINE, "/api/v1/transaction-tools/refund_return_line", MAPPING_VERSION
         ),
+        "process_approved_refund", new Entry(
+            "process_approved_refund", "transaction-1", "REFUND", "WRITE",
+            ResolverStrategy.BY_PROPOSAL_OR_RESOURCE, "/api/v1/transaction-tools/process_approved_refund", MAPPING_VERSION
+        ),
         "direct_api_refund", new Entry(
             "direct_api_refund", "api-v1", "REFUND", "WRITE",
             ResolverStrategy.BY_PROPOSAL_OR_RESOURCE, "/api/v1/intents/resolve", MAPPING_VERSION

@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "sandbox_only": true,
+  "demos": {
+    "demo_1_three_concurrent_actors": {
+      "order_id": "ORD-1024",
+      "effect_id": "effect-d176bf77-4b02-4464-811d-65a3f0d4181a",
+      "effect_count": 1,
+      "http_statuses": [
+        200,
+        200,
+        200
+      ],
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 29900
+    },
+    "demo_2_shared_balance_and_parallel_orders": {
+      "shared_order": "ORD-SHARED",
+      "shared_cap_minor": 40000,
+      "shared_http_statuses": [
+        409,
+        200
+      ],
+      "shared_payment_rows": 1,
+      "shared_payment_refunded_minor": 25000,
+      "independent_parallel_committed": true
+    },
+    "demo_3_stale_owner_fencing_and_finance_reconcile": {
+      "effect_id": "effect-8da93230-8e0d-4930-b42c-8f7c0df0b3dc",
+      "jvm_exit_code": 99,
+      "old_epoch": 1,
+      "new_epoch": 2,
+      "stale_renew_rejected": true,
+      "late_evidence_fenced_and_preserved": true,
+      "finance_agent_direct_write_blocked": true,
+      "final_status": "COMMITTED",
+      "payment_sandbox_rows": 1
+    },
+    "demo_4_outbox_redelivery_and_inbox_dedup": {
+      "outbox_events_created": 5,
+      "first_crash_deliveries": 1,
+      "recovery_deliveries": 5,
+      "inbox_duplicates_detected": 1,
+      "business_applied_count": 5
+    },
+    "compensation_contract_and_local_cancel": {
+      "committed_external_compensation_supported": false,
+      "prepared_local_cancel_supported": true,
+      "payment_sandbox_rows": 0
+    }
+  },
+  "metrics": {
+    "admitted": 6,
+    "committed": 5,
+    "unknown": 0,
+    "in_progress": 0,
+    "unfinished_effects": 0,
+    "pending_finalization": 0,
+    "settled_duration_ms": 12913.542,
+    "intents": 7,
+    "approval_rejections": 1,
+    "replay_blocks": 2,
+    "ownership_conflicts": 0,
+    "local_finalization_failures": 0,
+    "local_finalization_recoveries": 1,
+    "active_reservations": 0,
+    "reconciliation_attempts": 1,
+    "safe_retries": 0,
+    "manual_reviews": 0,
+    "evidence_conflicts": 0,
+    "budget_exhausted": 0,
+    "intent_resolution_total": 2,
+    "existing_intent_reused_total": 2,
+    "cross_tool_duplicate_blocked_total": 2,
+    "cross_session_duplicate_blocked_total": 0,
+    "intent_conflict_total": 0,
+    "ambiguous_resource_total": 0,
+    "authorized_new_intent_total": 0,
+    "reconciliation_requested_total": 0,
+    "resource_conflict_total": 0,
+    "lease_expiration_total": 1,
+    "stale_owner_rejected_total": 2,
+    "outbox_pending_total": 1,
+    "outbox_publish_attempt_total": 6,
+    "inbox_duplicate_event_total": 1
+  }
+}

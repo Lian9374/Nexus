@@ -37,10 +37,19 @@ class TransactionApi {
                                Long amount_minor, @Size(max=32) String amount, @Size(max=8) String currency) {}
     record RefundReturnLineForm(@NotBlank @Size(max=80) String return_line_id,
                                 Long amount_minor, @Size(max=32) String amount, @Size(max=8) String currency) {}
+    record LeaseRenewForm(@NotBlank @Size(max=120) String owner_id, long ownership_epoch, Integer lease_seconds) {}
+    record LeaseTakeoverForm(@NotBlank @Size(max=120) String owner_id, @Size(max=32) String owner_type, Integer lease_seconds) {}
+    record LateEvidenceForm(@NotBlank @Size(max=120) String owner_id, long ownership_epoch,
+                            @NotBlank @Size(max=80) String external_refund_id, @Positive long amount_minor,
+                            @NotBlank @Size(max=8) String currency, @NotBlank @Size(max=32) String status) {}
 
     private final Identity identity;
     private final RefundTransactions transactions;
+    private final TransactionCoordinator coordinator;
     private final IntentResolver intentResolver;
+    private final DistributedLeaseService leases;
+    private final TransactionalOutboxService outbox;
+    private final CompensationContract compensation;
     private final RecoveryInspector recovery;
     private final ReconciliationEngine reconciliation;
     private final ReconciliationEvidenceService evidenceService;
@@ -53,7 +62,11 @@ class TransactionApi {
     TransactionApi(
         Identity identity,
         RefundTransactions transactions,
+        TransactionCoordinator coordinator,
         IntentResolver intentResolver,
+        DistributedLeaseService leases,
+        TransactionalOutboxService outbox,
+        CompensationContract compensation,
         RecoveryInspector recovery,
         ReconciliationEngine reconciliation,
         ReconciliationEvidenceService evidenceService,
@@ -65,7 +78,11 @@ class TransactionApi {
     ) {
         this.identity=identity;
         this.transactions=transactions;
+        this.coordinator=coordinator;
         this.intentResolver=intentResolver;
+        this.leases=leases;
+        this.outbox=outbox;
+        this.compensation=compensation;
         this.recovery=recovery;
         this.reconciliation=reconciliation;
         this.evidenceService=evidenceService;
@@ -142,6 +159,55 @@ class TransactionApi {
     }
     @GetMapping("/effects/{id}/recovery") Object recoveryStatus(HttpServletRequest r,@PathVariable String id) {
         return reconciliation.recoveryStatus(actor(r),id);
+    }
+    @GetMapping("/effects/{id}/coordinate") Object inspectCoordination(HttpServletRequest r,@PathVariable String id) {
+        return coordinator.inspectTransaction(actor(r),id);
+    }
+    @GetMapping("/effects/{id}/lease") Object getLease(HttpServletRequest r,@PathVariable String id) {
+        return leases.inspect(actor(r),id);
+    }
+    @PostMapping("/effects/{id}/lease/renew") Object renewLease(
+        HttpServletRequest r,@PathVariable String id,@Valid @RequestBody LeaseRenewForm form
+    ) {
+        return leases.renew(actor(r),id,form.owner_id(),form.ownership_epoch(),
+            form.lease_seconds()==null?DistributedLeaseService.DEFAULT_LEASE_SECONDS:form.lease_seconds());
+    }
+    @PostMapping("/effects/{id}/lease/takeover") Object takeoverLease(
+        HttpServletRequest r,@PathVariable String id,@Valid @RequestBody LeaseTakeoverForm form
+    ) {
+        return leases.takeoverExpired(actor(r),id,form.owner_id(),form.owner_type(),
+            form.lease_seconds()==null?DistributedLeaseService.DEFAULT_LEASE_SECONDS:form.lease_seconds());
+    }
+    @PostMapping("/effects/{id}/late-evidence") Object submitLateEvidence(
+        HttpServletRequest r,@PathVariable String id,@Valid @RequestBody LateEvidenceForm form
+    ) {
+        return leases.submitLateEvidence(actor(r),id,form.owner_id(),form.ownership_epoch(),
+            form.external_refund_id(),form.amount_minor(),form.currency(),form.status());
+    }
+    @GetMapping("/effects/{id}/compensation") Object evaluateCompensation(HttpServletRequest r,@PathVariable String id) {
+        return compensation.evaluate(actor(r),id);
+    }
+    @PostMapping("/effects/{id}/cancel-prepared") Object cancelPrepared(HttpServletRequest r,@PathVariable String id) {
+        return coordinator.cancelPrepared(actor(r),id,audit(r));
+    }
+    @GetMapping("/outbox/events") Object listOutbox(HttpServletRequest r) {
+        var a=actor(r);
+        Identity.requireRole(a,Identity.Role.ADMIN,Identity.Role.SUPPORT_AGENT);
+        return Map.of("events",outbox.listOutbox(a.tenant()));
+    }
+    @PostMapping("/outbox/publish") Object publishOutbox(
+        HttpServletRequest r,
+        @RequestParam(value="simulate_crash_before_confirm",defaultValue="false") boolean simulateCrash
+    ) {
+        var a=actor(r);
+        Identity.requireRole(a,Identity.Role.ADMIN);
+        if(simulateCrash && !faults.isEnabled()) throw ApiError.denied();
+        return outbox.publishDue(a.tenant(),simulateCrash);
+    }
+    @GetMapping("/inbox/records") Object listInbox(HttpServletRequest r) {
+        var a=actor(r);
+        Identity.requireRole(a,Identity.Role.ADMIN,Identity.Role.SUPPORT_AGENT);
+        return outbox.listInbox(a.tenant());
     }
     @GetMapping("/recovery/effects") Object unfinishedEffects(HttpServletRequest r) {
         return recovery.inspectUnfinished(actor(r));
@@ -239,6 +305,9 @@ class TransactionApi {
             form.return_line_id(), form.amount_minor(), form.amount(), form.currency(),
             correlation(r, "X-Nexus-Session-Id")
         ), audit(r));
+    }
+    @PostMapping("/transaction-tools/process_approved_refund") Object processApprovedRefundTool(HttpServletRequest r,@Valid @RequestBody ProposalRef form) {
+        return coordinator.processApprovedRefund(actor(r), form.proposal_id(), correlation(r, "X-Nexus-Session-Id"), audit(r));
     }
     @GetMapping("/transaction-tools/query_recovery_status") Object recoveryStatusTool(HttpServletRequest r,@RequestParam("effect_id") String id) {
         return reconciliation.recoveryStatus(actor(r),id);

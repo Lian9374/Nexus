@@ -79,19 +79,23 @@ class ResourceReservationService {
             throw ApiError.bad("REFUND_LIMIT_EXCEEDED");
         }
         if (db.update("""
-            UPDATE order_items SET reserved_minor = reserved_minor + ?
+            UPDATE order_items
+            SET reserved_minor = reserved_minor + ?,
+                reserved_quantity = reserved_quantity + ?
             WHERE tenant=? AND order_id=? AND id=?
               AND refundable_minor - refunded_minor - reserved_minor >= ?
-            """, amountMinor, tenant, orderId, itemId, amountMinor) != 1) {
+              AND quantity - refunded_quantity - reserved_quantity >= ?
+            """, amountMinor, quantity, tenant, orderId, itemId, amountMinor, quantity) != 1) {
             throw ApiError.bad("REFUND_LIMIT_EXCEEDED");
         }
         String reservationId = "res-" + UUID.randomUUID();
+        String resourceKey = "order:" + orderId + "/item:" + itemId;
         db.update("""
             INSERT INTO resource_reservations(
-                tenant, reservation_id, effect_id, intent_id, order_id, item_id,
+                tenant, reservation_id, effect_id, intent_id, order_id, item_id, resource_key,
                 amount_minor, currency, quantity, status, version
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RESERVED', 1)
-            """, tenant, reservationId, effectId, intentId, orderId, itemId, amountMinor, currency, quantity);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'RESERVED', 1)
+            """, tenant, reservationId, effectId, intentId, orderId, itemId, resourceKey, amountMinor, currency, quantity);
         return reservationId;
     }
 
@@ -117,16 +121,21 @@ class ResourceReservationService {
             throw ApiError.conflict("ILLEGAL_RESERVATION_TRANSITION");
         }
         long amount = num(res, "amount_minor");
+        int qty = (int) num(res, "quantity");
         String orderId = str(res, "order_id");
         String itemId = str(res, "item_id");
         if (db.update("""
             UPDATE order_items
             SET reserved_minor = reserved_minor - ?,
-                refunded_minor = refunded_minor + ?
+                refunded_minor = refunded_minor + ?,
+                reserved_quantity = reserved_quantity - ?,
+                refunded_quantity = refunded_quantity + ?
             WHERE tenant=? AND order_id=? AND id=?
               AND reserved_minor >= ?
               AND refunded_minor + ? <= refundable_minor
-            """, amount, amount, tenant, orderId, itemId, amount, amount) != 1) {
+              AND reserved_quantity >= ?
+              AND refunded_quantity + ? <= quantity
+            """, amount, amount, qty, qty, tenant, orderId, itemId, amount, amount, qty, qty) != 1) {
             throw ApiError.bad("REFUND_LIMIT_EXCEEDED");
         }
         if (db.update("""
@@ -166,12 +175,17 @@ class ResourceReservationService {
             throw ApiError.conflict("ILLEGAL_RESERVATION_TRANSITION");
         }
         long amount = num(res, "amount_minor");
+        int qty = (int) num(res, "quantity");
         String orderId = str(res, "order_id");
         String itemId = str(res, "item_id");
         if (db.update("""
-            UPDATE order_items SET reserved_minor = reserved_minor - ?
-            WHERE tenant=? AND order_id=? AND id=? AND reserved_minor >= ?
-            """, amount, tenant, orderId, itemId, amount) != 1) {
+            UPDATE order_items
+            SET reserved_minor = reserved_minor - ?,
+                reserved_quantity = reserved_quantity - ?
+            WHERE tenant=? AND order_id=? AND id=?
+              AND reserved_minor >= ?
+              AND reserved_quantity >= ?
+            """, amount, qty, tenant, orderId, itemId, amount, qty) != 1) {
             throw ApiError.conflict("RESERVATION_UNDERFLOW");
         }
         db.update("""

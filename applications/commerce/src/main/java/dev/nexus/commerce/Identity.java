@@ -28,6 +28,8 @@ final class Identity {
             register(env,"NEXUS_ADMIN_TOKEN",new Actor("demo","admin",Role.ADMIN));
             register(env,"NEXUS_HARNESS_TOKEN",new Actor("demo","alice",Role.SERVICE_ACCOUNT));
             register(env,"NEXUS_TRANSACTION_AGENT_TOKEN",new Actor("demo","alice",Role.SERVICE_ACCOUNT,true));
+            register(env,"NEXUS_FINANCE_AGENT_TOKEN",new Actor("demo","finance-agent",Role.SUPPORT_AGENT,false));
+            register(env,"NEXUS_AUTOMATION_WORKER_TOKEN",new Actor("demo","alice",Role.SERVICE_ACCOUNT,true));
         }
         if (principals.isEmpty()) throw new IllegalArgumentException("Configure local synthetic service tokens");
     }
