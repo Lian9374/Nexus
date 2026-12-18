@@ -13,6 +13,7 @@ from nexus.core.budget import BudgetLimit
 from nexus.core.messages import Role, TextBlock
 from nexus.core.model import ModelRequest
 from nexus.core.wire import JsonObject
+from nexus.hooks import HookDispatcher, HookMiddleware, HookRegistry, install_builtin_hooks
 from nexus.integrations.commerce_agent import (
     PROMPT,
     PROMPT_VERSION,
@@ -42,6 +43,7 @@ from nexus.runtime.demo import (
 from nexus.runtime.engine import AgentRuntime, RuntimeDependencies
 from nexus.runtime.policy import AgentConfig, GeneralVerifier
 from nexus.runtime.transaction_fixture import transaction_plan
+from nexus.skills import SkillActivationManager, SkillContextContributor, SkillRegistry
 from nexus.tools.builtins import install_builtins
 from nexus.tools.commerce import TOOL_FIELDS
 from nexus.tools.dispatcher import ToolDispatcher
@@ -175,6 +177,22 @@ async def configured_gateway(
         yield compose_gateway(provider, transport, retry=RetryPolicy(attempts=1), rates=prices)
 
 
+def default_skill_registry() -> SkillRegistry:
+    repo_root = Path(__file__).resolve().parents[3]
+    registry = SkillRegistry(
+        builtin_dir=repo_root / "skills",
+        project_dir=Path.cwd() / ".nexus" / "skills",
+    )
+    registry.discover()
+    return registry
+
+
+def default_hook_dispatcher() -> HookDispatcher:
+    registry = HookRegistry()
+    install_builtin_hooks(registry)
+    return HookDispatcher(registry)
+
+
 def compose(
     store: SQLiteStore,
     gateway: ModelGateway,
@@ -187,6 +205,8 @@ def compose(
     commerce_verifier: CommerceVerifier | None = None,
     case: JsonObject | None = None,
     facts: JsonObject | None = None,
+    skill_manager: SkillActivationManager | None = None,
+    hook_dispatcher: HookDispatcher | None = None,
 ) -> AgentRuntime:
     launch = launch or Launch()
     settings = launch.settings
@@ -194,13 +214,20 @@ def compose(
     if registry is None:
         registry = ToolRegistry()
         install_builtins(registry)
+    active_hooks = hook_dispatcher or default_hook_dispatcher()
+    active_skills = skill_manager or SkillActivationManager(default_skill_registry())
+    middlewares = (
+        (HookMiddleware(active_hooks), TransactionMiddleware(registry))
+        if transactions
+        else (HookMiddleware(active_hooks),)
+    )
     dispatcher = ToolDispatcher(
         registry,
         PermissionEngine(),
         ToolScheduler(settings.tool_concurrency),
         store,
         events=store,
-        middleware=(TransactionMiddleware(registry),) if transactions else (),
+        middleware=middlewares,
         normalizer=ResultNormalizer(artifacts=store),
     )
     prompts = PromptRegistry()
@@ -238,6 +265,7 @@ def compose(
                 prompts,
                 facts,
                 memory_retriever=MemoryRetriever(SQLiteMemoryStore(store.db)),
+                contributors=(SkillContextContributor(active_skills),),
                 summary_loader=store.latest_summary,
                 summary_saver=store.save_summary,
             ),
@@ -249,6 +277,7 @@ def compose(
             ),
             rates=prices,
             after_tools=commerce_verifier.after_tools if commerce_verifier else None,
+            hooks=active_hooks,
         ),
         (config,),
     )

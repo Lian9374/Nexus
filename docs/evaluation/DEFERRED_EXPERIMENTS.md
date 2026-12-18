@@ -8,3 +8,10 @@ P1.5 到 P4.1 采用功能优先策略。以下实验留到 P6，现有 E2E、�
 - Token 优化与成本优化对照。
 
 P6 可使用统一事件记录、Runtime 指标、独立工具 Journal、SQLite 检查点、P3.1 隔离故障注入点（F01–F08）、P3.2 4 级能力 Payment Sandbox（Level A–D）、P3.3 `business_identity_registry` / `intent_resolution_events` 与独立支付库 Oracle。 [当前接口](../architecture/SESSION_PERSISTENCE_ARCHITECTURE.md) · [持久化事务执行](../architecture/DURABLE_TRANSACTION_EXECUTION.md) · [能力感知恢复](../architecture/CAPABILITY_AWARE_RECOVERY.md) · [跨工具业务幂等](../architecture/CROSS_TOOL_IDEMPOTENCY.md)
+
+## P4.2 — Skills & Hooks Extension Engine (Deferred to P6)
+
+- Large-scale skill discovery recall/precision benchmarks across diverse user queries.
+- Prompt vs. Skill progressive disclosure token-efficiency and accuracy ablation studies.
+- Lifecycle hook latency overhead microbenchmarks under high tool-dispatch throughput.
+- Large-sample live LLM prompt-injection & untrusted external skill security evaluations.

@@ -19,6 +19,8 @@ from nexus.bootstrap.local import (
     Launch,
     compose,
     configured_gateway,
+    default_hook_dispatcher,
+    default_skill_registry,
     load_launch,
     provider_config,
 )
@@ -47,6 +49,7 @@ from nexus.runtime.demo import summary
 from nexus.runtime.engine import AgentRuntime
 from nexus.runtime.metrics import metrics
 from nexus.runtime.policy import AgentConfig, Outcome, RunRequest, RunResult, TrustedActor
+from nexus.skills import SkillActivationManager
 from nexus.tools.commerce import commerce_registry
 
 from .commerce import INTENT_ID, Cases, show_case
@@ -55,7 +58,9 @@ from .render import Renderer, encode, safe
 
 HELP = (
     "/new · /sessions · /resume ID · /runs · /rename TITLE · /archive · /status RUN "
-    "· /context [stats|inspect] · /compact · /memory [search|add|forget|clear] · /budget · /help · /exit"
+    "· /context [stats|inspect] · /compact · /memory [search|add|forget|clear] · /budget "
+    "· /skills · /skill [inspect|use|disable|reload] · /hooks · /hook [inspect|enable|disable] "
+    "· /extensions · /help · /exit"
 )
 
 
@@ -171,6 +176,8 @@ async def repl(
     current = session_id
     if current and store.get(store.tenant, current) is None:
         raise KeyError("Session unavailable")
+    skill_manager = SkillActivationManager(default_skill_registry())
+    hook_dispatcher = runtime.deps.hooks or default_hook_dispatcher()
     print(HELP)
     while True:
         try:
@@ -302,6 +309,68 @@ async def repl(
                         print(encode({"cleared": count}))
                 else:
                     print("用法: /memory [list|search QUERY|add CONTENT|forget ID|clear --confirm]")
+            elif command == "/skills":
+                print(encode([s.to_metadata_dict() for s in skill_manager.registry.list()]))
+            elif command == "/skill":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if sub == "inspect" and rest:
+                    print(encode(skill_manager.registry.inspect(rest)))
+                elif sub == "use" and rest:
+                    current = current or create(store)
+                    act = skill_manager.activate(
+                        rest,
+                        session_id=current,
+                        activation_source="manual",
+                        activation_reason="cli_user_command",
+                    )
+                    print(
+                        encode(
+                            {
+                                "activation_id": act.activation_id,
+                                "skill_id": act.skill_id,
+                                "skill_version": act.skill_version,
+                                "status": act.status.value,
+                                "instructions_tokens": act.instructions_tokens,
+                            }
+                        )
+                    )
+                elif sub == "disable" and rest:
+                    disabled = skill_manager.registry.disable(rest)
+                    if current:
+                        skill_manager.deactivate(rest, session_id=current)
+                    print(encode({"skill_id": disabled.skill_id, "status": disabled.status.value}))
+                elif sub == "reload":
+                    reloaded = skill_manager.registry.reload()
+                    print(encode({"reloaded": len(reloaded)}))
+                else:
+                    print("用法: /skill [inspect NAME|use NAME|disable NAME|reload]")
+            elif command == "/hooks":
+                print(encode([h.to_metadata_dict() for h in hook_dispatcher.registry.list()]))
+            elif command == "/hook":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if sub == "inspect" and rest:
+                    print(encode(hook_dispatcher.registry.inspect(rest)))
+                elif sub == "enable" and rest:
+                    updated = hook_dispatcher.registry.enable(rest)
+                    print(encode({"hook_id": updated.hook_id, "enabled": updated.enabled}))
+                elif sub == "disable" and rest:
+                    updated = hook_dispatcher.registry.disable(rest)
+                    print(encode({"hook_id": updated.hook_id, "enabled": updated.enabled}))
+                else:
+                    print("用法: /hook [inspect ID|enable ID|disable ID]")
+            elif command == "/extensions":
+                print(
+                    encode(
+                        {
+                            "skills": [s.to_metadata_dict() for s in skill_manager.registry.list()],
+                            "hooks": [h.to_metadata_dict() for h in hook_dispatcher.registry.list()],
+                            "skill_metrics": skill_manager.metrics.to_dict(),
+                            "hook_metrics": hook_dispatcher.metrics.to_dict(),
+                        }
+                    )
+                )
             elif line.startswith("/") and command != "/calc":
                 print(HELP)
             else:
@@ -330,7 +399,7 @@ async def repl(
                     model=model,
                     log_level=log_level,
                 )
-        except (KeyError, ValueError, RuntimeError) as error:
+        except (KeyError, ValueError, RuntimeError, PermissionError) as error:
             print(safe(str(error)), file=sys.stderr)
 
 

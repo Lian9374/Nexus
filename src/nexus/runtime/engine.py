@@ -31,6 +31,7 @@ from nexus.core.tools import (
     ToolStatus,
 )
 from nexus.core.wire import JsonObject, TraceContext
+from nexus.hooks import HookDispatcher, HookEventType
 from nexus.model.errors import GatewayError
 from nexus.model.gateway import ModelGateway, Support, collect_stream
 from nexus.model.usage import Rates
@@ -66,6 +67,7 @@ class RuntimeDependencies:
     progress_factory: Callable[[int, int], ProgressDetector] = Progress
     rates: Mapping[str, Rates] = field(default_factory=dict)
     after_tools: Callable[[tuple[ToolResult, ...]], Completion | None] | None = None
+    hooks: HookDispatcher | None = None
 
 
 @dataclass
@@ -283,6 +285,15 @@ class AgentRuntime:
                 self._message(active, Role.USER, (TextBlock(text=active.request.user_input),)),
             )
             self.deps.dispatcher.bind(active.binding)
+            if self.deps.hooks is not None:
+                await self.deps.hooks.dispatch(
+                    HookEventType.RUN_STARTED,
+                    session_id=active.run.context.session_id,
+                    run_id=active.run.context.run_id,
+                    tenant_id=actor.tenant,
+                    actor_id=actor.actor,
+                    payload={"agent_id": active.config.agent_id},
+                )
             completion = await self._loop(active)
         except RuntimeStop as exc:
             error = exc.code
@@ -314,7 +325,28 @@ class AgentRuntime:
             error = "RUNTIME_UNEXPECTED_ERROR"
             completion = _stop(Reason.INTERNAL_ERROR)
         try:
-            return self._finalize(active, completion, error)
+            result = self._finalize(active, completion, error)
+            if self.deps.hooks is not None:
+                event_map = {
+                    Outcome.VERIFIED: HookEventType.RUN_COMPLETED,
+                    Outcome.UNVERIFIED: HookEventType.RUN_COMPLETED,
+                    Outcome.WAITING: HookEventType.RUN_PAUSED,
+                    Outcome.CANCELLED: HookEventType.RUN_CANCELLED,
+                }
+                ev_type = event_map.get(result.outcome, HookEventType.RUN_FAILED)
+                with suppress(Exception):
+                    await self.deps.hooks.dispatch(
+                        ev_type,
+                        session_id=active.run.context.session_id,
+                        run_id=active.run.context.run_id,
+                        tenant_id=active.request.actor.tenant,
+                        actor_id=active.request.actor.actor,
+                        payload={
+                            "outcome": result.outcome.value,
+                            "reason": result.reason.value,
+                        },
+                    )
+            return result
         finally:
             self._sessions.discard(key)
 

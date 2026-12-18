@@ -1,0 +1,14 @@
+version: "1.0.0"
+scope: builtin
+
+required_tools: []
+
+requested_permissions:
+  - runtime.trace.read
+
+activation:
+  manual: true
+  automatic: true
+  allow_partial_tools: true
+
+resources: []

@@ -1,0 +1,15 @@
+version: "1.0.0"
+scope: builtin
+
+required_tools:
+  - query_policy
+
+requested_permissions:
+  - commerce.policy.read
+
+activation:
+  manual: true
+  automatic: true
+  allow_partial_tools: true
+
+resources: []

@@ -1,0 +1,20 @@
+version: "1.0.0"
+scope: builtin
+
+required_tools:
+  - query_order
+  - calculate_refund
+
+requested_permissions:
+  - commerce.order.read
+  - commerce.refund.calculate
+  - transaction.effect.read
+
+activation:
+  manual: true
+  automatic: true
+  allow_partial_tools: true
+
+resources:
+  - references/investigation-guide.md
+  - assets/report-template.md
