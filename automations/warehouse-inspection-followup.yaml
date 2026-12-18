@@ -1,0 +1,38 @@
+id: warehouse-inspection-followup
+name: Warehouse Inspection Follow-up
+version: "1.0.0"
+description: Triggered when warehouse return inspection completes; verifies policy and prepares a refund proposal for human approval.
+enabled: false
+agent: commerce-supervisor
+
+trigger:
+  type: event
+  event_type: WAREHOUSE_INSPECTION_COMPLETED
+  event_source: commerce-outbox
+
+task:
+  objective: >
+    Query verified order and warehouse acceptance facts for the returned item,
+    calculate eligible refund amount, and submit a refund proposal for human approval.
+
+skills:
+  - refund-investigation
+
+allowed_tools:
+  - query_order
+  - calculate_refund
+  - create_refund_proposal
+
+authorization:
+  mode: proposal_only
+
+execution:
+  overlap_policy: allow_concurrent
+  misfire_policy: skip
+  timeout_seconds: 180
+
+budget:
+  max_cases: 1
+  max_model_calls: 8
+  max_tool_calls: 16
+  max_total_tokens: 20000

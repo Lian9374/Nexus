@@ -1,0 +1,40 @@
+id: daily-after-sales-review
+name: Daily After-sales Review
+version: "1.0.0"
+description: Investigate pending after-sales cases, prepare refund proposals, and summarize unresolved issues.
+enabled: false
+agent: commerce-supervisor
+
+trigger:
+  type: schedule
+  cron: "0 9 * * *"
+  timezone: Asia/Shanghai
+
+task:
+  objective: >
+    Investigate pending after-sales cases, verify order and warehouse receipts,
+    prepare eligible refund proposals, and report cases requiring human review.
+
+skills:
+  - refund-investigation
+  - order-audit
+
+allowed_tools:
+  - query_order
+  - query_order_items
+  - calculate_refund
+  - create_refund_proposal
+
+authorization:
+  mode: proposal_only
+
+execution:
+  overlap_policy: skip
+  misfire_policy: skip
+  timeout_seconds: 300
+
+budget:
+  max_cases: 20
+  max_model_calls: 12
+  max_tool_calls: 30
+  max_total_tokens: 40000

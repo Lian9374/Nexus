@@ -1,0 +1,41 @@
+id: refund-reconciliation-monitor
+name: Refund Reconciliation Monitor
+version: "1.0.0"
+description: Periodically checks unresolved UNKNOWN refund effects and summarizes reconciliation or manual review status.
+enabled: false
+agent: finance-investigator
+
+trigger:
+  type: condition
+  check_interval_seconds: 300
+  cooldown_seconds: 600
+  condition:
+    type: pending_case_age
+    threshold_seconds: 86400
+
+task:
+  objective: >
+    Inspect unresolved UNKNOWN refund effects and recovery jobs; summarize
+    verified reconciliation status or manual review escalation reasons without initiating new payments.
+
+skills:
+  - refund-reconciliation
+
+allowed_tools:
+  - query_refund_status
+  - query_transaction_effect
+  - query_recovery_status
+
+authorization:
+  mode: read_only
+
+execution:
+  overlap_policy: skip
+  misfire_policy: skip
+  timeout_seconds: 120
+
+budget:
+  max_cases: 10
+  max_model_calls: 8
+  max_tool_calls: 16
+  max_total_tokens: 20000

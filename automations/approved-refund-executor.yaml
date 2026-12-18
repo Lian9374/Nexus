@@ -1,0 +1,37 @@
+id: approved-refund-executor
+name: Approved Refund Executor
+version: "1.0.0"
+description: Executes an already-approved refund proposal through the authoritative Transaction Engine upon receiving a trusted approval event.
+enabled: false
+agent: commerce-supervisor
+
+trigger:
+  type: event
+  event_type: REFUND_PROPOSAL_APPROVED
+  event_source: approval-service
+
+task:
+  objective: >
+    Verify the trusted approval and existing Business Intent for the approved proposal,
+    then execute the authorized refund through the Transaction Engine without duplicate writes.
+
+skills:
+  - refund-reconciliation
+
+allowed_tools:
+  - query_order
+  - execute_refund
+
+authorization:
+  mode: authorized_execution
+
+execution:
+  overlap_policy: allow_concurrent
+  misfire_policy: skip
+  timeout_seconds: 180
+
+budget:
+  max_cases: 1
+  max_model_calls: 6
+  max_tool_calls: 12
+  max_total_tokens: 16000

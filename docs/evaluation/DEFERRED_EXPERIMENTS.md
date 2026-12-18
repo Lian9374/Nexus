@@ -29,3 +29,9 @@ P6 可使用统一事件记录、Runtime 指标、独立工具 Journal、SQLite 
 - Agent count and model-routing cost/quality ablation studies.
 - Complex dynamic task decomposition accuracy evaluation on live LLMs.
 - High-concurrency multi-agent stress and long-running stability benchmarks.
+
+## P5.1 — Autonomous Automation Engine (Deferred to P6)
+
+- High-throughput automation scheduler/worker benchmark and long-duration soak testing.
+- Large-scale fault injection and multi-worker contention benchmarks.
+- Live LLM autonomous background task success rate and token/cost optimization experiments.

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Iterator
 from uuid import uuid4
 
+from nexus.automation import AutomationRegistry, AutomationScheduler, AutomationStore
 from nexus.bootstrap.local import (
     AGENT,
     TOOLS,
@@ -66,7 +67,9 @@ HELP = (
     "· /skills · /skill [inspect|use|disable|reload] · /hooks · /hook [inspect|enable|disable] "
     "· /mcp [servers|inspect|connect|disconnect|tools|resources|prompts] "
     "· /plugins · /plugin [inspect|install|enable|disable|uninstall] "
-    "· /agents · /agent inspect ID · /tasks · /task [inspect|tree] · /extensions · /help · /exit"
+    "· /agents · /agent inspect ID · /tasks · /task [inspect|tree] "
+    "· /automations · /automation [inspect|enable|pause|resume|run] · /jobs · /job [inspect|cancel|report] "
+    "· /notifications · /extensions · /help · /exit"
 )
 
 
@@ -184,6 +187,11 @@ async def repl(
         raise KeyError("Session unavailable")
     agent_registry = default_agent_registry()
     task_store = SQLiteTaskStore(store.db)
+    auto_db = Path(store.db.execute("PRAGMA database_list").fetchone()[2]).with_name("automation.sqlite3")
+    auto_store = AutomationStore(auto_db if str(auto_db) != "automation.sqlite3" else ":memory:")
+    auto_registry = AutomationRegistry(auto_store)
+    auto_registry.load_directory(Path(__file__).resolve().parents[3] / "automations", owner=store.actor, tenant_id=store.tenant)
+    auto_scheduler = AutomationScheduler(auto_store, auto_registry)
     skill_manager = SkillActivationManager(default_skill_registry())
     hook_dispatcher = runtime.deps.hooks or default_hook_dispatcher()
     mcp_manager = MCPClientManager(hooks=hook_dispatcher)
@@ -463,6 +471,48 @@ async def repl(
                             print(f"{branch} {r['target_agent']} ({r['task_id']}) — {r['state']}")
                 else:
                     print("用法: /task [inspect TASK_ID|tree [ROOT_RUN_ID]]")
+            elif command == "/automations":
+                print(encode([a.to_summary_dict() for a in auto_registry.list(tenant_id=store.tenant)]))
+            elif command == "/automation":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if sub == "inspect" and rest:
+                    found_a = auto_registry.get(rest)
+                    if found_a is None or found_a.tenant_id != store.tenant:
+                        raise KeyError(f"Automation unavailable: {rest}")
+                    print(encode(found_a.to_summary_dict()))
+                elif sub == "enable" and rest:
+                    print(encode(auto_registry.enable(rest).to_summary_dict()))
+                elif sub == "pause" and rest:
+                    print(encode(auto_registry.pause(rest).to_summary_dict()))
+                elif sub == "resume" and rest:
+                    print(encode(auto_registry.enable(rest).to_summary_dict()))
+                elif sub == "run" and rest:
+                    enq = auto_scheduler.trigger_manual(rest, idempotency_key="cli-" + uuid4().hex[:10])
+                    print(encode(enq.to_dict() if enq else {"deduplicated": True}))
+                else:
+                    print("用法: /automation [inspect ID|enable ID|pause ID|resume ID|run ID]")
+            elif command == "/jobs":
+                print(encode([j.to_dict() for j in auto_store.list_jobs(tenant_id=store.tenant)]))
+            elif command == "/job":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if sub == "inspect" and rest:
+                    j_obj = auto_store.get_job(rest)
+                    if j_obj is None or j_obj.tenant_id != store.tenant:
+                        raise KeyError(f"Job unavailable: {rest}")
+                    print(encode(j_obj.to_dict()))
+                elif sub == "cancel" and rest:
+                    print(encode({"job_id": rest, "cancelled": auto_store.cancel_job(rest)}))
+                elif sub == "report" and rest:
+                    rep = auto_store.get_report(rest)
+                    if rep is None:
+                        raise KeyError(f"Report unavailable: {rest}")
+                    print(encode(rep))
+                else:
+                    print("用法: /job [inspect JOB_ID|cancel JOB_ID|report JOB_ID]")
+            elif command == "/notifications":
+                print(encode(auto_store.list_notifications(tenant_id=store.tenant, actor_id=store.actor)))
             elif command == "/extensions":
                 print(
                     encode(

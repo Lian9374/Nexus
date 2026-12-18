@@ -1,0 +1,73 @@
+"""Nexus P5.1 Autonomous Automation Engine & Event-driven Agent Execution."""
+
+from .api import RunningAutomationAPI
+from .engine import (
+    AutomationError,
+    AutomationLoader,
+    AutomationRegistry,
+    AutomationScheduler,
+    AutomationSecurityError,
+    AutomationWorker,
+    compute_definition_digest,
+)
+from .models import (
+    ACTIVE_JOB_STATUSES,
+    AutomationAuthMode,
+    AutomationBudgetPolicy,
+    AutomationDefinition,
+    AutomationGrant,
+    AutomationJob,
+    AutomationJobStatus,
+    AutomationMetrics,
+    AutomationResult,
+    AutomationStatus,
+    MisfirePolicy,
+    NotificationRecord,
+    OverlapPolicy,
+    TriggerConfig,
+    TriggerOccurrence,
+    TriggerType,
+)
+from .store import AutomationStore
+from .triggers import (
+    MAX_EVENT_TRIGGER_DEPTH,
+    ConditionTriggerEvaluator,
+    EventTriggerEvaluator,
+    ScheduleTriggerEvaluator,
+    cron_matches,
+    resolve_timezone,
+)
+
+__all__ = [
+    "ACTIVE_JOB_STATUSES",
+    "MAX_EVENT_TRIGGER_DEPTH",
+    "AutomationAuthMode",
+    "AutomationBudgetPolicy",
+    "AutomationDefinition",
+    "AutomationError",
+    "AutomationGrant",
+    "AutomationJob",
+    "AutomationJobStatus",
+    "AutomationLoader",
+    "AutomationMetrics",
+    "AutomationRegistry",
+    "AutomationResult",
+    "AutomationScheduler",
+    "AutomationSecurityError",
+    "AutomationStatus",
+    "AutomationStore",
+    "AutomationWorker",
+    "ConditionTriggerEvaluator",
+    "EventTriggerEvaluator",
+    "MisfirePolicy",
+    "NotificationRecord",
+    "OverlapPolicy",
+    "RunningAutomationAPI",
+    "ScheduleTriggerEvaluator",
+    "TriggerConfig",
+    "TriggerOccurrence",
+    "TriggerType",
+    "compute_definition_digest",
+    "cron_matches",
+    "resolve_timezone",
+]
