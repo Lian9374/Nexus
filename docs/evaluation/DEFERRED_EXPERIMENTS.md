@@ -35,3 +35,9 @@ P6 可使用统一事件记录、Runtime 指标、独立工具 Journal、SQLite 
 - High-throughput automation scheduler/worker benchmark and long-duration soak testing.
 - Large-scale fault injection and multi-worker contention benchmarks.
 - Live LLM autonomous background task success rate and token/cost optimization experiments.
+
+## P5.2 — Saga Orchestration & Commerce Platform v1.0 (Deferred to P6)
+
+- Large-scale cross-service Saga throughput and high-concurrency inventory contention stress tests.
+- Comparative Saga recovery strategy ablations and fault-injection matrix benchmarks.
+- Live LLM multi-step composite proposal generation accuracy evaluations.
