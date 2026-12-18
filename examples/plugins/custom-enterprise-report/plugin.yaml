@@ -1,0 +1,22 @@
+id: custom.enterprise.report
+name: Custom Enterprise Report
+version: "1.0.0"
+description: Third-party declarative plugin bundling an enterprise reporting skill and approved knowledge MCP config.
+author: external-dev
+
+compatibility:
+  nexus: ">=0.1.0"
+
+components:
+  skills:
+    - skills/enterprise-report
+  mcp_servers:
+    - mcp/servers.yaml
+
+requested_permissions:
+  - commerce.order.read
+  - knowledge.policy.read
+
+dependencies: []
+executable: false
+trust_level: declarative

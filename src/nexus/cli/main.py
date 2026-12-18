@@ -42,9 +42,11 @@ from nexus.integrations.commerce_agent import (
     context_facts,
 )
 from nexus.integrations.transactions import PLAN_WRITES, READ_FIELDS, TOOL_NAMES, transaction_tools
+from nexus.mcp import MCPClientManager, MCPToolAdapter
 from nexus.memory import MemoryExtractor, MemoryPolicyError, MemoryRetriever, SQLiteMemoryStore
 from nexus.model.errors import GatewayError
 from nexus.persistence.sqlite import SQLiteStore
+from nexus.plugins import PluginRegistry
 from nexus.runtime.demo import summary
 from nexus.runtime.engine import AgentRuntime
 from nexus.runtime.metrics import metrics
@@ -60,7 +62,8 @@ HELP = (
     "/new · /sessions · /resume ID · /runs · /rename TITLE · /archive · /status RUN "
     "· /context [stats|inspect] · /compact · /memory [search|add|forget|clear] · /budget "
     "· /skills · /skill [inspect|use|disable|reload] · /hooks · /hook [inspect|enable|disable] "
-    "· /extensions · /help · /exit"
+    "· /mcp [servers|inspect|connect|disconnect|tools|resources|prompts] "
+    "· /plugins · /plugin [inspect|install|enable|disable|uninstall] · /extensions · /help · /exit"
 )
 
 
@@ -178,6 +181,15 @@ async def repl(
         raise KeyError("Session unavailable")
     skill_manager = SkillActivationManager(default_skill_registry())
     hook_dispatcher = runtime.deps.hooks or default_hook_dispatcher()
+    mcp_manager = MCPClientManager(hooks=hook_dispatcher)
+    mcp_adapter = MCPToolAdapter(mcp_manager, runtime.deps.dispatcher.registry)
+    plugin_registry = PluginRegistry(
+        skill_registry=skill_manager.registry,
+        hook_registry=hook_dispatcher.registry,
+        mcp_manager=mcp_manager,
+        mcp_adapter=mcp_adapter,
+        hook_dispatcher=hook_dispatcher,
+    )
     print(HELP)
     while True:
         try:
@@ -360,14 +372,68 @@ async def repl(
                     print(encode({"hook_id": updated.hook_id, "enabled": updated.enabled}))
                 else:
                     print("用法: /hook [inspect ID|enable ID|disable ID]")
+            elif command == "/mcp":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if not sub or sub == "servers":
+                    print(encode(mcp_manager.list_servers()))
+                elif sub == "inspect" and rest:
+                    print(encode(mcp_manager.inspect_server(rest)))
+                elif sub == "connect" and rest:
+                    caps = await mcp_manager.connect(rest, tenant_id=store.tenant)
+                    print(encode({"server_id": rest, "protocol_version": caps.protocol_version, "status": "READY"}))
+                elif sub == "disconnect" and rest:
+                    await mcp_manager.disconnect(rest)
+                    print(encode({"server_id": rest, "status": "DISCONNECTED"}))
+                elif sub == "tools" and rest:
+                    tools = await mcp_manager.list_tools(rest)
+                    print(encode([{"tool_id": t.internal_tool_id, "effect": t.effect_classification.value, "audited": t.audited} for t in tools]))
+                elif sub == "resources" and rest:
+                    resources = await mcp_manager.list_resources(rest)
+                    print(encode([{"uri": r.uri, "name": r.name, "mime_type": r.mime_type} for r in resources]))
+                elif sub == "prompts" and rest:
+                    prompts = await mcp_manager.list_prompts(rest)
+                    print(encode([{"name": p.name, "description": p.description} for p in prompts]))
+                else:
+                    print("用法: /mcp [servers|inspect ID|connect ID|disconnect ID|tools ID|resources ID|prompts ID]")
+            elif command == "/plugins":
+                print(encode([p.to_summary_dict() for p in plugin_registry.list()]))
+            elif command == "/plugin":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if sub == "inspect" and rest:
+                    print(encode(plugin_registry.inspect(rest)))
+                elif sub == "install" and rest:
+                    installed_p = plugin_registry.install(Path(rest))
+                    print(encode(installed_p.to_summary_dict()))
+                elif sub == "enable" and rest:
+                    rec_opt = plugin_registry.get(rest)
+                    if rec_opt is None:
+                        raise KeyError(f"Unknown plugin: {rest}")
+                    enabled = await plugin_registry.enable(
+                        rest, approved_permissions=frozenset(rec_opt.manifest.requested_permissions)
+                    )
+                    print(encode(enabled.to_summary_dict()))
+                elif sub == "disable" and rest:
+                    disabled_p = await plugin_registry.disable(rest)
+                    print(encode(disabled_p.to_summary_dict()))
+                elif sub == "uninstall" and rest:
+                    removed = await plugin_registry.uninstall(rest)
+                    print(encode({"plugin_id": rest, "uninstalled": removed}))
+                else:
+                    print("用法: /plugin [inspect ID|install PATH|enable ID|disable ID|uninstall ID]")
             elif command == "/extensions":
                 print(
                     encode(
                         {
                             "skills": [s.to_metadata_dict() for s in skill_manager.registry.list()],
                             "hooks": [h.to_metadata_dict() for h in hook_dispatcher.registry.list()],
+                            "mcp_servers": mcp_manager.list_servers(),
+                            "plugins": [p.to_summary_dict() for p in plugin_registry.list()],
                             "skill_metrics": skill_manager.metrics.to_dict(),
                             "hook_metrics": hook_dispatcher.metrics.to_dict(),
+                            "mcp_metrics": mcp_manager.metrics.to_dict(),
+                            "plugin_metrics": plugin_registry.metrics.to_dict(),
                         }
                     )
                 )

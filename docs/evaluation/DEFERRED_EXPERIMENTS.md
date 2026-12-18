@@ -15,3 +15,10 @@ P6 可使用统一事件记录、Runtime 指标、独立工具 Journal、SQLite 
 - Prompt vs. Skill progressive disclosure token-efficiency and accuracy ablation studies.
 - Lifecycle hook latency overhead microbenchmarks under high tool-dispatch throughput.
 - Large-sample live LLM prompt-injection & untrusted external skill security evaluations.
+
+## P4.3 — MCP Integration & Plugin System (Deferred to P6)
+
+- Large-scale third-party MCP Server compatibility matrix benchmarks.
+- MCP tool discovery and Streamable HTTP vs. stdio latency microbenchmarks.
+- Plugin load/activation performance profiling and large-scale concurrent MCP stress testing.
+- Large-sample live LLM security red-teaming against malicious MCP prompt/resource injections.

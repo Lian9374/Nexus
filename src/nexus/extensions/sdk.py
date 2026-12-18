@@ -14,6 +14,23 @@ from nexus.hooks import (
     HookResult,
     HookTrustTier,
 )
+from nexus.mcp import (
+    MCPClientManager,
+    MCPEffectClassification,
+    MCPServerConfig,
+    MCPTransportType,
+    MCPTrustLevel,
+)
+from nexus.plugins import (
+    AgentCapabilityScope,
+    PluginError,
+    PluginLoader,
+    PluginManifest,
+    PluginRecord,
+    PluginRegistry,
+    PluginSecurityError,
+    PluginStatus,
+)
 from nexus.skills import (
     SkillDefinition,
     SkillLoader,
@@ -111,7 +128,39 @@ def register_extension_hook(
     return registry.register(definition)
 
 
+@dataclass(frozen=True, slots=True)
+class PluginValidationReport:
+    valid: bool
+    plugin_id: str
+    version: str
+    content_digest: str
+    errors: tuple[str, ...] = ()
+
+
+def validate_plugin_package(plugin_dir: Path) -> PluginValidationReport:
+    """Validate a local Nexus plugin directory without installing or enabling it."""
+    loader = PluginLoader()
+    try:
+        manifest = loader.load_manifest(plugin_dir)
+    except (PluginError, PluginSecurityError) as exc:
+        return PluginValidationReport(
+            valid=False,
+            plugin_id=plugin_dir.name,
+            version="0.0.0",
+            content_digest="",
+            errors=(str(exc),),
+        )
+    return PluginValidationReport(
+        valid=len(manifest.validation_errors) == 0,
+        plugin_id=manifest.plugin_id,
+        version=manifest.version,
+        content_digest=manifest.content_digest,
+        errors=manifest.validation_errors,
+    )
+
+
 __all__ = [
+    "AgentCapabilityScope",
     "HookContext",
     "HookDecision",
     "HookDefinition",
@@ -120,10 +169,21 @@ __all__ = [
     "HookHandler",
     "HookRegistry",
     "HookResult",
+    "MCPClientManager",
+    "MCPEffectClassification",
+    "MCPServerConfig",
+    "MCPTransportType",
+    "MCPTrustLevel",
+    "PluginManifest",
+    "PluginRecord",
+    "PluginRegistry",
+    "PluginStatus",
+    "PluginValidationReport",
     "SkillDefinition",
     "SkillRegistry",
     "SkillValidationReport",
     "register_extension_hook",
     "register_extension_skill",
+    "validate_plugin_package",
     "validate_skill_package",
 ]

@@ -1,0 +1,19 @@
+servers:
+  knowledge-plugin:
+    name: Plugin Knowledge MCP
+    transport: stdio
+    command: python
+    args:
+      - "-m"
+      - "nexus.mcp.servers"
+      - "knowledge"
+      - "--transport"
+      - "stdio"
+    enabled: true
+    trust_level: trusted_local
+    allowed_tools:
+      - search_policy
+      - query_policy_version
+    audited_tool_effects:
+      search_policy: READ_ONLY
+      query_policy_version: READ_ONLY
