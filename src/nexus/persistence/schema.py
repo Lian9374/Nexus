@@ -1,6 +1,6 @@
 """SQLite migrations scoped to local Harness data."""
 
-VERSION = 1
+VERSION = 2
 MIGRATION_1 = (
     """CREATE TABLE sessions(
         tenant TEXT NOT NULL, id TEXT NOT NULL, actor TEXT NOT NULL,
@@ -29,4 +29,49 @@ MIGRATION_1 = (
         actor TEXT NOT NULL, data BLOB NOT NULL,
         FOREIGN KEY(tenant,session) REFERENCES sessions(tenant,id))""",
     "CREATE INDEX artifacts_scope ON artifacts(tenant,actor)",
+)
+
+MIGRATION_2 = (
+    """CREATE TABLE session_summaries(
+        tenant TEXT NOT NULL,
+        session TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        summary_id TEXT NOT NULL UNIQUE,
+        source_message_start INTEGER NOT NULL,
+        source_message_end INTEGER NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY(tenant, session, version),
+        FOREIGN KEY(tenant, session) REFERENCES sessions(tenant, id))""",
+    "CREATE INDEX session_summaries_active ON session_summaries(tenant, session, active, version DESC)",
+    """CREATE TABLE memories(
+        memory_id TEXT PRIMARY KEY,
+        tenant TEXT NOT NULL,
+        owner TEXT NOT NULL,
+        agent_scope TEXT NOT NULL,
+        session_id TEXT,
+        project_id TEXT,
+        memory_type TEXT NOT NULL,
+        visibility_scope TEXT NOT NULL,
+        content TEXT NOT NULL,
+        source_reference TEXT NOT NULL,
+        source_type TEXT NOT NULL,
+        verification_status TEXT NOT NULL,
+        confidence REAL NOT NULL DEFAULT 0.8,
+        sensitivity_level TEXT NOT NULL DEFAULT 'LOW',
+        retention_policy TEXT NOT NULL DEFAULT 'STANDARD',
+        status TEXT NOT NULL DEFAULT 'ACTIVE',
+        version INTEGER NOT NULL DEFAULT 1,
+        access_count INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        last_accessed_at TEXT NOT NULL,
+        expires_at TEXT)""",
+    "CREATE INDEX memories_scope_status ON memories(tenant, owner, status, visibility_scope, updated_at DESC)",
+    """CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(
+        memory_id UNINDEXED,
+        tenant UNINDEXED,
+        content,
+        tokenize='unicode61')""",
 )

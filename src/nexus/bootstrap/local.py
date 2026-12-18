@@ -20,6 +20,7 @@ from nexus.integrations.commerce_agent import (
     configuration,
 )
 from nexus.integrations.transactions import TOOL_NAMES, TransactionMiddleware, TransactionVerifier
+from nexus.memory import MemoryRetriever, SQLiteMemoryStore
 from nexus.model.config import ProviderSettings, compose_gateway, load_provider
 from nexus.model.gateway import ModelGateway, RetryPolicy
 from nexus.model.transport import HttpTransport
@@ -233,7 +234,13 @@ def compose(
             dispatcher,
             store,
             store,
-            ContextBuilder(prompts, facts),
+            ContextBuilder(
+                prompts,
+                facts,
+                memory_retriever=MemoryRetriever(SQLiteMemoryStore(store.db)),
+                summary_loader=store.latest_summary,
+                summary_saver=store.save_summary,
+            ),
             verifier=commerce_verifier
             or (
                 TransactionVerifier(intent_ref)

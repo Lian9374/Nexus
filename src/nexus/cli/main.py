@@ -22,6 +22,13 @@ from nexus.bootstrap.local import (
     load_launch,
     provider_config,
 )
+from nexus.context import (
+    ContextBudgetConfig,
+    ContextCompactor,
+    CriticalStateProtector,
+    SessionSummary,
+    TokenBudgetManager,
+)
 from nexus.core.events import Event
 from nexus.core.messages import ToolResultBlock
 from nexus.core.tools import EffectClass
@@ -33,6 +40,7 @@ from nexus.integrations.commerce_agent import (
     context_facts,
 )
 from nexus.integrations.transactions import PLAN_WRITES, READ_FIELDS, TOOL_NAMES, transaction_tools
+from nexus.memory import MemoryExtractor, MemoryPolicyError, MemoryRetriever, SQLiteMemoryStore
 from nexus.model.errors import GatewayError
 from nexus.persistence.sqlite import SQLiteStore
 from nexus.runtime.demo import summary
@@ -46,7 +54,8 @@ from .commerce import repl as commerce_repl
 from .render import Renderer, encode, safe
 
 HELP = (
-    "/new · /sessions · /resume ID · /runs · /rename TITLE · /archive · /status RUN · /help · /exit"
+    "/new · /sessions · /resume ID · /runs · /rename TITLE · /archive · /status RUN "
+    "· /context [stats|inspect] · /compact · /memory [search|add|forget|clear] · /budget · /help · /exit"
 )
 
 
@@ -195,10 +204,122 @@ async def repl(
             elif command == "/archive" and current:
                 store.update_session(current, archive=True)
                 current = None
+            elif command in {"/context", "/budget"}:
+                session_obj = store.get(store.tenant, current) if current else None
+                msgs = session_obj.messages if session_obj else ()
+                mgr = TokenBudgetManager(ContextBudgetConfig())
+                snap = mgr.assess(msgs, (), context_window_limit=32_000, output_reserve=4096)
+                latest_sum = store.latest_summary(current) if current else None
+                mem_store = SQLiteMemoryStore(store.db)
+                active_mems = mem_store.list(tenant_id=store.tenant, owner_id=store.actor)
+                protected = CriticalStateProtector().extract(
+                    msgs, tenant=store.tenant, actor=store.actor
+                )
+                print(
+                    encode(
+                        {
+                            "model": model,
+                            "session_id": current,
+                            "context_window": snap.context_window_limit,
+                            "output_reserve": snap.output_reserve,
+                            "input_budget": snap.context_input_budget,
+                            "estimated_input": snap.estimated_input,
+                            "trigger": snap.trigger.value,
+                            "messages": len(msgs),
+                            "summary_version": latest_sum["summary_version"] if latest_sum else 0,
+                            "active_memories": len(active_mems),
+                            "protected_states": protected.count,
+                        }
+                    )
+                )
+            elif command == "/compact":
+                if not current:
+                    raise ValueError("No active session to compact")
+                session_obj = store.get(store.tenant, current)
+                if session_obj is None:
+                    raise KeyError("Session unavailable")
+                raw_prev = store.latest_summary(current)
+                prev_sum = SessionSummary.from_dict(raw_prev) if raw_prev else None
+                compactor = ContextCompactor()
+                res = compactor.compact(
+                    current,
+                    session_obj.messages,
+                    (),
+                    active_run_id="manual-" + uuid4().hex,
+                    previous_summary=prev_sum,
+                    tenant=store.tenant,
+                    actor=store.actor,
+                    trigger="MANUAL",
+                )
+                if res.summary is not None and res.compacted:
+                    store.save_summary(
+                        current,
+                        res.summary.to_dict(),
+                        expected_version=prev_sum.summary_version if prev_sum else 0,
+                    )
+                print(
+                    encode(
+                        {
+                            "compacted": res.compacted,
+                            "estimated_before": res.estimated_before,
+                            "estimated_after": res.estimated_after,
+                            "compaction_model_tokens": res.compaction_model_tokens,
+                            "protected_state_count": res.protected_state_count,
+                            "summary_version": res.summary.summary_version if res.summary else 0,
+                        }
+                    )
+                )
+            elif command == "/memory":
+                mem_store = SQLiteMemoryStore(store.db)
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if not sub or sub == "list":
+                    rows = mem_store.list(tenant_id=store.tenant, owner_id=store.actor)
+                    print(encode([r.to_dict() for r in rows]))
+                elif sub == "search" and rest:
+                    hits = MemoryRetriever(mem_store).retrieve(
+                        rest, tenant_id=store.tenant, owner_id=store.actor, agent_scope=AGENT
+                    )
+                    print(encode([{"score": round(h.score, 3), **h.record.to_dict()} for h in hits]))
+                elif sub == "add" and rest:
+                    rec = MemoryExtractor().create_explicit(
+                        rest,
+                        tenant_id=store.tenant,
+                        owner_id=store.actor,
+                        agent_scope=AGENT,
+                        session_id=current,
+                    )
+                    saved = mem_store.create(rec)
+                    print(encode(saved.to_dict()))
+                elif sub == "forget" and rest:
+                    deleted = mem_store.delete(rest, tenant_id=store.tenant, owner_id=store.actor)
+                    print(encode({"memory_id": rest, "deleted": deleted}))
+                elif sub == "clear":
+                    if rest != "--confirm":
+                        print("请使用 `/memory clear --confirm` 确认清除当前用户的全部长期记忆（原始会话历史与业务审计记录不受影响）。")
+                    else:
+                        count = mem_store.clear_owner(tenant_id=store.tenant, owner_id=store.actor)
+                        print(encode({"cleared": count}))
+                else:
+                    print("用法: /memory [list|search QUERY|add CONTENT|forget ID|clear --confirm]")
             elif line.startswith("/") and command != "/calc":
                 print(HELP)
             else:
                 current = current or create(store)
+                # Auto-extract explicit user preference memories (filtered by MemoryExtractor)
+                try:
+                    extracted = MemoryExtractor().extract_from_user_message(
+                        line,
+                        tenant_id=store.tenant,
+                        owner_id=store.actor,
+                        agent_scope=AGENT,
+                        session_id=current,
+                        source_reference=f"session:{current}",
+                    )
+                    if extracted is not None:
+                        SQLiteMemoryStore(store.db).create(extracted)
+                except MemoryPolicyError:
+                    pass
                 await turn(
                     store,
                     runtime,

@@ -18,7 +18,7 @@ from nexus.core.state import Session
 from nexus.core.tools import EffectCertainty, EffectClass
 from nexus.tools.journal import ExecutionRecord
 
-from .schema import MIGRATION_1, VERSION
+from .schema import MIGRATION_1, MIGRATION_2, VERSION
 
 _TERMINAL = {
     EventType.RUN_COMPLETED,
@@ -70,7 +70,13 @@ class SQLiteStore:
                 if version == 0:
                     for statement in MIGRATION_1:
                         self.db.execute(statement)
-                    self.db.execute("PRAGMA user_version=1")
+                    for statement in MIGRATION_2:
+                        self.db.execute(statement)
+                    self.db.execute(f"PRAGMA user_version={VERSION}")
+                elif version == 1:
+                    for statement in MIGRATION_2:
+                        self.db.execute(statement)
+                    self.db.execute(f"PRAGMA user_version={VERSION}")
                 elif version != VERSION:
                     raise ValueError(f"Unsupported SQLite schema version {version}")
         except BaseException:
@@ -493,3 +499,58 @@ class SQLiteStore:
             (ref, tenant, session, actor),
         ).fetchone()
         return bytes(row["data"]) if row else None
+
+    def latest_summary(self, session_id: str) -> dict[str, Any] | None:
+        if self._session(session_id) is None:
+            return None
+        row = self.db.execute(
+            """SELECT body FROM session_summaries
+            WHERE tenant=? AND session=? AND active=1
+            ORDER BY version DESC LIMIT 1""",
+            (self.tenant, session_id),
+        ).fetchone()
+        return cast(dict[str, Any], json.loads(row["body"])) if row is not None else None
+
+    def save_summary(
+        self,
+        session_id: str,
+        summary: dict[str, Any],
+        *,
+        expected_version: int = 0,
+    ) -> dict[str, Any]:
+        """Atomically persist a structured session summary with optimistic concurrency version check."""
+        if self._session(session_id) is None:
+            raise KeyError("Session unavailable")
+        with self.transaction():
+            current_row = self.db.execute(
+                "SELECT COALESCE(MAX(version), 0) AS v FROM session_summaries WHERE tenant=? AND session=?",
+                (self.tenant, session_id),
+            ).fetchone()
+            current_version = int(current_row["v"])
+            if current_version != expected_version:
+                raise RuntimeError(
+                    f"COMPACTION_VERSION_CONFLICT: expected {expected_version}, found {current_version}"
+                )
+            next_version = current_version + 1
+            stored = {**summary, "summary_version": next_version}
+            self.db.execute(
+                "UPDATE session_summaries SET active=0 WHERE tenant=? AND session=? AND active=1",
+                (self.tenant, session_id),
+            )
+            self.db.execute(
+                """INSERT INTO session_summaries(
+                    tenant, session, version, summary_id, source_message_start,
+                    source_message_end, active, body, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)""",
+                (
+                    self.tenant,
+                    session_id,
+                    next_version,
+                    str(stored["summary_id"]),
+                    int(stored["source_message_start"]),
+                    int(stored["source_message_end"]),
+                    json.dumps(stored, ensure_ascii=False),
+                    str(stored.get("generated_at", datetime.now(UTC).isoformat())),
+                ),
+            )
+            return stored
