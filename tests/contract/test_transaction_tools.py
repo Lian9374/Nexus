@@ -13,6 +13,7 @@ from nexus.core.tools import (
 from nexus.core.wire import RunContext
 from nexus.integrations.transactions import (
     TransactionMiddleware,
+    verify_cross_tool_refund,
     verify_reconciliation,
     verify_transaction,
 )
@@ -236,3 +237,52 @@ def test_reconciliation_receipt_and_per_effect_write_fence():
     assert fence.blocked is True
     assert fence.resolve("effect-two") is True
     assert fence.blocked is False
+
+
+def test_cross_tool_refund_receipt_verification():
+    ctx = ToolExecutionContext(
+        actor_ref="alice",
+        tenant_ref="demo",
+        run=RunContext(session_id="session", run_id="r"),
+        call_id="call",
+        cancellation=CancellationContext(token_ref="cancel"),
+    )
+    committed = asyncio.run(
+        verify_cross_tool_refund(
+            {
+                "resolution_type": "EXISTING_INTENT",
+                "effect_id": "effect-1",
+                "business_status": "COMMITTED",
+                "external_effect_certainty": "EFFECT_CONFIRMED",
+                "external_refund_id": "00000000-0000-4000-8000-000000000003",
+            },
+            ctx,
+        )
+    )
+    assert committed.certainty is EffectCertainty.CONFIRMED
+    assert committed.external_transaction_id == "00000000-0000-4000-8000-000000000003"
+
+    conflict = asyncio.run(
+        verify_cross_tool_refund(
+            {
+                "resolution_type": "INTENT_CONFLICT",
+                "business_status": "UNKNOWN",
+            },
+            ctx,
+        )
+    )
+    assert conflict.certainty is EffectCertainty.NONE
+
+    unresolved = asyncio.run(
+        verify_cross_tool_refund(
+            {
+                "resolution_type": "UNRESOLVED_EXISTING_EFFECT",
+                "effect_id": "effect-2",
+                "business_status": "MANUAL_REVIEW_REQUIRED",
+                "external_effect_certainty": "UNKNOWN",
+            },
+            ctx,
+        )
+    )
+    assert unresolved.certainty is EffectCertainty.UNKNOWN
+    assert unresolved.evidence_ref == "effect-2"

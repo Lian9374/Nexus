@@ -170,15 +170,73 @@ class RefundTransactions {
             if(!Objects.equals(payment.get("currency"),p.get("currency"))) throw ApiError.conflict("APPROVAL_MISMATCH");
             String intent=id("intent");
             String fingerprint=hash(s(p,"fingerprint"),s(approval,"id"),s(payment,"payment_id"));
+            CanonicalBusinessIdentity canonical=CanonicalBusinessIdentity.forRefundReturnLine(
+                actor.tenant(),s(p,"order_id"),s(p,"item_id"),s(p,"return_id"),s(payment,"payment_id")
+            );
+            String identityFp=canonical.fingerprint();
+
+            // Atomic business identity uniqueness check (P3.3.05 / P3.3.06)
+            var activeReg=db.queryForList("""
+                SELECT r.registry_id, r.intent_id, i.status AS intent_status, i.amount_minor,
+                       i.approval_id, e.id AS effect_id, e.status AS effect_status
+                FROM business_identity_registry r
+                JOIN business_intents i ON i.tenant=r.tenant AND i.id=r.intent_id
+                LEFT JOIN transaction_effects e ON e.tenant=i.tenant AND e.intent_id=i.id
+                WHERE r.tenant=? AND r.identity_fingerprint=? AND r.status IN ('ACTIVE','TERMINAL')
+                FOR UPDATE OF r
+                """,actor.tenant(),identityFp);
+            if(!activeReg.isEmpty()) {
+                var reg=activeReg.getFirst();
+                String effStatus=reg.get("effect_status")==null?null:s(reg,"effect_status");
+                String intStatus=s(reg,"intent_status");
+                if(effStatus!=null) {
+                    if("COMMITTED".equals(effStatus)) {
+                        throw ApiError.conflict("OBLIGATION_ALREADY_REFUNDED");
+                    }
+                    if(TransactionStateMachine.UNFINISHED_STATES.contains(effStatus)) {
+                        throw ApiError.conflict("UNRESOLVED_REFUND_OBLIGATION");
+                    }
+                    // NO_EFFECT_CONFIRMED / FAILED terminal -> supersede to allow new authorized attempt
+                    db.update("UPDATE business_identity_registry SET status='SUPERSEDED',updated_at=now() WHERE tenant=? AND registry_id=?",
+                        actor.tenant(),reg.get("registry_id"));
+                } else {
+                    var oldApproval=db.queryForMap("SELECT status,expires_at FROM approvals WHERE tenant=? AND id=?",
+                        actor.tenant(),reg.get("approval_id"));
+                    boolean dead="CANCELLED".equals(intStatus)
+                        || "REVOKED".equals(oldApproval.get("status"))
+                        || expired(oldApproval);
+                    if(dead) {
+                        db.update("UPDATE business_identity_registry SET status='SUPERSEDED',updated_at=now() WHERE tenant=? AND registry_id=?",
+                            actor.tenant(),reg.get("registry_id"));
+                    } else if(Objects.equals(reg.get("amount_minor"),p.get("amount_minor"))) {
+                        return getIntent(actor,s(reg,"intent_id"));
+                    } else {
+                        throw ApiError.conflict("INTENT_CONFLICT");
+                    }
+                }
+            }
+
             db.update("""
                 INSERT INTO business_intents(tenant,id,actor_id,customer_id,operation,order_id,item_id,
                     return_id,proposal_id,approval_id,payment_id,amount_minor,currency,quantity,
-                    fingerprint,proposal_fingerprint,schema_version,status,expires_at)
-                VALUES (?,?,?,?,'REFUND',?,?,?,?,?,?,?,?,?,?,?,1,'AUTHORIZED',?)
+                    fingerprint,proposal_fingerprint,schema_version,status,expires_at,
+                    canonical_identity,identity_fingerprint,business_obligation_id,identity_schema_version,mapping_version)
+                VALUES (?,?,?,?,'REFUND',?,?,?,?,?,?,?,?,?,?,?,1,'AUTHORIZED',?,?,?,?,?,?)
                 """,actor.tenant(),intent,actor.id(),p.get("customer_id"),p.get("order_id"),p.get("item_id"),
                 p.get("return_id"),proposalId,approval.get("id"),payment.get("payment_id"),p.get("amount_minor"),
-                p.get("currency"),p.get("quantity"),fingerprint,p.get("fingerprint"),approval.get("expires_at"));
-            LOG.info("transaction.intent.resolve intent={} transition=AUTHORIZED",intent);
+                p.get("currency"),p.get("quantity"),fingerprint,p.get("fingerprint"),approval.get("expires_at"),
+                canonical.serialize(),identityFp,canonical.business_obligation_id(),
+                CanonicalBusinessIdentity.SCHEMA_VERSION,ToolOperationMapping.MAPPING_VERSION);
+            db.update("""
+                INSERT INTO business_identity_registry(
+                    tenant,registry_id,canonical_identity,identity_fingerprint,business_obligation_id,
+                    intent_id,identity_schema_version,mapping_version,status
+                ) VALUES (?,?,?,?,?,?,?,?,'ACTIVE')
+                """,actor.tenant(),id("breg"),canonical.serialize(),identityFp,
+                canonical.business_obligation_id(),intent,
+                CanonicalBusinessIdentity.SCHEMA_VERSION,ToolOperationMapping.MAPPING_VERSION);
+            LOG.info("transaction.intent.resolve intent={} obligation={} transition=AUTHORIZED",
+                intent,canonical.business_obligation_id());
             return getIntent(actor,intent);
         });
     }
@@ -594,6 +652,11 @@ class RefundTransactions {
                 version=version+1, updated_at=now()
             WHERE tenant=? AND id=? AND status='FINALIZING'
             """,actor.tenant(),effectId);
+        db.update("""
+            UPDATE business_identity_registry
+            SET status='TERMINAL', updated_at=now()
+            WHERE tenant=? AND intent_id=? AND status='ACTIVE'
+            """,actor.tenant(),intentId);
 
         var res=reservations.findByEffect(actor.tenant(),effectId);
         String reservationId=res!=null?s(res,"reservation_id"):null;
@@ -920,6 +983,14 @@ class RefundTransactions {
         result.put("manual_reviews",db.queryForObject("SELECT count(*) FROM manual_review_cases WHERE tenant=?",Long.class,tenant));
         result.put("evidence_conflicts",db.queryForObject("SELECT count(*) FROM reconciliation_evidence WHERE tenant=? AND verification_status='CONFLICT'",Long.class,tenant));
         result.put("budget_exhausted",db.queryForObject("SELECT count(*) FROM manual_review_cases WHERE tenant=? AND reason_code='RECOVERY_BUDGET_EXHAUSTED'",Long.class,tenant));
+        result.put("intent_resolution_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=?",Long.class,tenant));
+        result.put("existing_intent_reused_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND resolution_type IN ('EXISTING_INTENT','UNRESOLVED_EXISTING_EFFECT')",Long.class,tenant));
+        result.put("cross_tool_duplicate_blocked_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND cross_tool=true",Long.class,tenant));
+        result.put("cross_session_duplicate_blocked_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND cross_session=true",Long.class,tenant));
+        result.put("intent_conflict_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND resolution_type='INTENT_CONFLICT'",Long.class,tenant));
+        result.put("ambiguous_resource_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND resolution_type='AMBIGUOUS_RESOURCE'",Long.class,tenant));
+        result.put("authorized_new_intent_total",db.queryForObject("SELECT count(*) FROM intent_resolution_events WHERE tenant=? AND resolution_type='NEW_AUTHORIZED_INTENT'",Long.class,tenant));
+        result.put("reconciliation_requested_total",db.queryForObject("SELECT count(*) FROM effect_events WHERE tenant=? AND recovery_decision='RECONCILE_FROM_REPLAN'",Long.class,tenant));
         return result;
     }
 }

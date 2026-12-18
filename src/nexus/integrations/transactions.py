@@ -29,6 +29,8 @@ WRITE_FIELDS = {
     "create_refund_proposal": ("orderId", "sku"),
     "create_refund_intent": ("proposal_id",),
     "execute_refund": ("intent_id",),
+    "refund_order_item": ("order_id", "item_id"),
+    "refund_return_line": ("return_line_id",),
 }
 READ_FIELDS = {
     "query_refund_proposal": ("proposal_id",),
@@ -156,6 +158,26 @@ async def verify_reconciliation(value: JsonValue, ctx: ToolExecutionContext) -> 
     return ToolOutcome(value, EffectCertainty.UNKNOWN, effect)
 
 
+async def verify_cross_tool_refund(value: JsonValue, ctx: ToolExecutionContext) -> ToolOutcome:
+    if not isinstance(value, dict):
+        raise ToolFault("INVALID_TRANSACTION_RECEIPT")
+    res_type = value.get("resolution_type")
+    if not isinstance(res_type, str):
+        raise ToolFault("INVALID_TRANSACTION_RECEIPT")
+    effect = value.get("effect_id")
+    ev_ref = effect if isinstance(effect, str) and effect.startswith("effect-") else res_type
+    status = value.get("business_status") or value.get("status")
+    certainty = value.get("external_effect_certainty")
+    external = value.get("external_refund_id")
+    if status == "COMMITTED" and certainty == "EFFECT_CONFIRMED" and isinstance(external, str):
+        return ToolOutcome(value, EffectCertainty.CONFIRMED, ev_ref, external)
+    if res_type in {"INTENT_CONFLICT", "AMBIGUOUS_RESOURCE", "APPROVAL_REQUIRED", "INVALID_OPERATION"}:
+        return ToolOutcome(value, EffectCertainty.NONE, ev_ref)
+    if status in {"NO_EFFECT_CONFIRMED", "FAILED"} and certainty == "NO_EFFECT_CONFIRMED":
+        return ToolOutcome(value, EffectCertainty.NONE, ev_ref)
+    return ToolOutcome(value, EffectCertainty.UNKNOWN, ev_ref)
+
+
 async def verify_record(value: JsonValue, ctx: ToolExecutionContext) -> ToolOutcome:
     reference = value.get("id") if isinstance(value, dict) else None
     if not isinstance(reference, str):
@@ -202,7 +224,8 @@ async def transaction_tools(
                         allow_test_loopback=local,
                         allow_test_loopback_credentials=local,
                         send_trace_context=True,
-                        send_session_context=cases and name == "create_refund_proposal",
+                        send_session_context=(cases and name == "create_refund_proposal")
+                        or name in {"refund_order_item", "refund_return_line"},
                         read_timeout=8,
                         error_codes=frozenset(
                             {
@@ -221,6 +244,8 @@ async def transaction_tools(
                     credential=SecretStr(token),
                     verify_receipt=verify_transaction
                     if name == "execute_refund"
+                    else verify_cross_tool_refund
+                    if name in {"refund_order_item", "refund_return_line"}
                     else verify_reconciliation
                     if reconciling
                     else verify_record
@@ -235,6 +260,8 @@ async def transaction_tools(
                         "create_refund_proposal": "Prepare a pending proposal for an explicitly requested refund. Does not approve or pay.",
                         "create_refund_intent": "Register the stable intent for an already approved proposal. Does not pay.",
                         "execute_refund": "Execute the exact intent bound to this run. Requires independent approval. Never retry unknown effects.",
+                        "refund_order_item": "Resolve and execute an authorized refund by order and item through canonical business identity.",
+                        "refund_return_line": "Resolve and execute an authorized refund by return line ID through canonical business identity.",
                         "reconcile_transaction": "Request controlled capability-aware reconciliation for an existing transaction effect.",
                         "query_refund_proposal": "Read a proposal and its approval reference by proposal ID.",
                         "query_refund_intent": "Read a business intent and its current authorization status by intent ID.",

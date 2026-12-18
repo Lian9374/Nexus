@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "sandbox_only": true,
+  "scenarios": {
+    "flagship_cross_tool_replanning": {
+      "order_id": "ORD-1024",
+      "intent_id": "intent-a1cc51c6-c102-496d-8fca-c11632da2463",
+      "effect_id": "effect-dfcd0d71-da0d-494f-b700-45ba2635e45a",
+      "external_refund_id": "75a53d95-b7f5-45e3-8a06-adcc3ffda9a3",
+      "replan_resolution": "UNRESOLVED_EXISTING_EFFECT",
+      "replan_final_status": "COMMITTED",
+      "cross_session_status": "COMMITTED",
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 29900
+    },
+    "legitimate_second_item_same_order": {
+      "intent_id": "intent-a657eecd-ee07-49ca-9b8a-e93e8378878f",
+      "distinct_from_item1": true,
+      "amount_minor": 40000,
+      "payment_sandbox_rows": 2,
+      "payment_sandbox_refunded_minor": 69900
+    },
+    "amount_conflict_and_reproposal_blocked": {
+      "conflict_resolution": "INTENT_CONFLICT",
+      "conflict_reason": "UNRESOLVED_REFUND_OBLIGATION",
+      "payment_sandbox_rows": 1
+    },
+    "cross_tenant_isolation": {
+      "tenant": "other",
+      "resolution_type": "APPROVAL_REQUIRED",
+      "leaked_demo_intent": false
+    },
+    "ambiguous_resource_rejected": "AMBIGUOUS_RESOURCE"
+  },
+  "metrics": {
+    "admitted": 3,
+    "committed": 2,
+    "unknown": 1,
+    "in_progress": 0,
+    "unfinished_effects": 1,
+    "pending_finalization": 0,
+    "settled_duration_ms": 1346.273,
+    "intents": 3,
+    "approval_rejections": 0,
+    "replay_blocks": 0,
+    "ownership_conflicts": 0,
+    "local_finalization_failures": 0,
+    "local_finalization_recoveries": 1,
+    "active_reservations": 1,
+    "reconciliation_attempts": 1,
+    "safe_retries": 0,
+    "manual_reviews": 0,
+    "evidence_conflicts": 0,
+    "budget_exhausted": 0,
+    "intent_resolution_total": 5,
+    "existing_intent_reused_total": 2,
+    "cross_tool_duplicate_blocked_total": 3,
+    "cross_session_duplicate_blocked_total": 1,
+    "intent_conflict_total": 1,
+    "ambiguous_resource_total": 1,
+    "authorized_new_intent_total": 1,
+    "reconciliation_requested_total": 1
+  }
+}

@@ -27,9 +27,20 @@ class TransactionApi {
                        @NotBlank @Size(max=120) String merchant_reference, @NotBlank @Size(max=80) String external_refund_id,
                        @Positive long amount_minor, @NotBlank @Size(max=8) String currency,
                        @NotBlank @Size(max=32) String status) {}
+    record ResolveForm(@Size(max=64) String tool_name, @Size(max=80) String intent_id,
+                       @Size(max=80) String proposal_id, @Size(max=80) String order_id,
+                       @Size(max=80) String item_id, @Size(max=80) String sku,
+                       @Size(max=80) String return_line_id, Long amount_minor,
+                       @Size(max=32) String amount, @Size(max=8) String currency) {}
+    record RefundOrderItemForm(@NotBlank @Size(max=80) String order_id, @Size(max=80) String item_id,
+                               @Size(max=80) String sku, @Size(max=80) String return_line_id,
+                               Long amount_minor, @Size(max=32) String amount, @Size(max=8) String currency) {}
+    record RefundReturnLineForm(@NotBlank @Size(max=80) String return_line_id,
+                                Long amount_minor, @Size(max=32) String amount, @Size(max=8) String currency) {}
 
     private final Identity identity;
     private final RefundTransactions transactions;
+    private final IntentResolver intentResolver;
     private final RecoveryInspector recovery;
     private final ReconciliationEngine reconciliation;
     private final ReconciliationEvidenceService evidenceService;
@@ -42,6 +53,7 @@ class TransactionApi {
     TransactionApi(
         Identity identity,
         RefundTransactions transactions,
+        IntentResolver intentResolver,
         RecoveryInspector recovery,
         ReconciliationEngine reconciliation,
         ReconciliationEvidenceService evidenceService,
@@ -53,6 +65,7 @@ class TransactionApi {
     ) {
         this.identity=identity;
         this.transactions=transactions;
+        this.intentResolver=intentResolver;
         this.recovery=recovery;
         this.reconciliation=reconciliation;
         this.evidenceService=evidenceService;
@@ -75,6 +88,13 @@ class TransactionApi {
 
     @PostMapping("/intents") Object create(HttpServletRequest r,@Valid @RequestBody ProposalRef input) {
         return transactions.create(actor(r),input.proposal_id());
+    }
+    @PostMapping("/intents/resolve") Object resolveIntent(HttpServletRequest r,@Valid @RequestBody ResolveForm form) {
+        return intentResolver.resolve(actor(r), new IntentResolver.ResolveRequest(
+            form.tool_name(), form.intent_id(), form.proposal_id(), form.order_id(),
+            form.item_id(), form.sku(), form.return_line_id(), form.amount_minor(),
+            form.amount(), form.currency(), correlation(r, "X-Nexus-Session-Id")
+        ), audit(r));
     }
     @GetMapping("/intents/{id}") Object intent(HttpServletRequest r,@PathVariable String id) {
         return transactions.find(actor(r),id);
@@ -205,6 +225,20 @@ class TransactionApi {
     }
     @PostMapping("/transaction-tools/reconcile_transaction") Object reconcileTool(HttpServletRequest r,@Valid @RequestBody EffectRef input) {
         return reconciliation.reconcile(actor(r),input.effect_id(),audit(r));
+    }
+    @PostMapping("/transaction-tools/refund_order_item") Object refundOrderItemTool(HttpServletRequest r,@Valid @RequestBody RefundOrderItemForm form) {
+        return intentResolver.executeViaTool(actor(r), new IntentResolver.ResolveRequest(
+            "refund_order_item", null, null, form.order_id(), form.item_id(), form.sku(),
+            form.return_line_id(), form.amount_minor(), form.amount(), form.currency(),
+            correlation(r, "X-Nexus-Session-Id")
+        ), audit(r));
+    }
+    @PostMapping("/transaction-tools/refund_return_line") Object refundReturnLineTool(HttpServletRequest r,@Valid @RequestBody RefundReturnLineForm form) {
+        return intentResolver.executeViaTool(actor(r), new IntentResolver.ResolveRequest(
+            "refund_return_line", null, null, null, null, null,
+            form.return_line_id(), form.amount_minor(), form.amount(), form.currency(),
+            correlation(r, "X-Nexus-Session-Id")
+        ), audit(r));
     }
     @GetMapping("/transaction-tools/query_recovery_status") Object recoveryStatusTool(HttpServletRequest r,@RequestParam("effect_id") String id) {
         return reconciliation.recoveryStatus(actor(r),id);

@@ -97,3 +97,14 @@ mvn -B -f applications/commerce/pom.xml package
 ```
 
 [能力感知恢复架构](../../docs/architecture/CAPABILITY_AWARE_RECOVERY.md) · [核对恢复接口契约](../../docs/contracts/RECONCILIATION_CONTRACT.md)
+
+## P3.3 Cross-tool Semantic Idempotency & Intent Resolution 验证
+
+验证旗舰动态重规划跨工具去重（`execute_refund` → `UNKNOWN` → `refund_return_line` 触发核对收敛 → 跨会话 `refund_order_item` 复用）、同单不同商品合法新操作、修改金额冲突检测、跨租户隔离与歧义资源拒绝：
+
+```powershell
+mvn -B -f applications/commerce/pom.xml package
+.venv-foundation/Scripts/python.exe applications/commerce/smoke.py --postgres-bin 'C:/Program Files/PostgreSQL/16/bin' --output .venv-foundation/p33-idemp-run --idempotency
+```
+
+[跨工具幂等架构](../../docs/architecture/CROSS_TOOL_IDEMPOTENCY.md) · [业务身份契约](../../docs/contracts/BUSINESS_IDENTITY_CONTRACT.md)
