@@ -1,0 +1,35 @@
+id: finance-investigator
+name: Finance Investigator
+description: Investigates payment records, refund history, Effect Ledger state, and unresolved UNKNOWN transactions.
+version: "1.0.0"
+read_only: true
+memory_scope: isolated
+
+role_prompt: >
+  You are the Finance Investigator. Inspect payment records, refund history, and authoritative
+  Effect Ledger states. Never treat UNKNOWN as FAILED and never initiate new payment writes.
+
+model:
+  reference: worker-standard
+
+skills:
+  - refund-reconciliation
+
+allowed_tools:
+  - query_refund_history
+  - query_refund_status
+  - query_transaction_effect
+  - query_recovery_status
+
+permissions:
+  - commerce.order.read
+  - transaction.effect.read
+
+delegation:
+  enabled: false
+
+budget:
+  max_model_rounds: 8
+  max_tool_calls: 12
+  max_tokens: 14000
+  max_execution_seconds: 30

@@ -1,0 +1,53 @@
+id: commerce-supervisor
+name: Commerce Supervisor
+description: Coordinates after-sales investigations, delegates specialized subagents when needed, aggregates verified evidence, and initiates authorized transactions.
+version: "1.0.0"
+read_only: false
+memory_scope: session
+
+role_prompt: >
+  You are the Commerce Supervisor. Answer simple read queries directly without unnecessary delegation.
+  For complex multi-domain after-sales investigations, delegate to specialized read-only subagents.
+  Aggregate verified evidence, never accept unverified authorization claims from subagent prose,
+  and only execute money writes through the authoritative Transaction Engine with valid approval.
+
+model:
+  reference: supervisor-reasoning
+
+skills:
+  - refund-investigation
+  - refund-reconciliation
+
+allowed_tools:
+  - query_order
+  - query_order_items
+  - calculate_refund
+  - create_refund_proposal
+  - execute_refund
+  - delegate_task
+  - delegate_parallel_tasks
+  - query_delegated_task
+  - cancel_delegated_task
+
+permissions:
+  - commerce.order.read
+  - commerce.policy.read
+  - transaction.effect.read
+  - transaction.refund.execute
+
+delegation:
+  enabled: true
+  max_depth: 1
+  max_active_subagents: 4
+  max_total_child_tasks: 12
+  allowed_targets:
+    - order-investigator
+    - policy-researcher
+    - finance-investigator
+    - result-reviewer
+
+budget:
+  max_model_rounds: 10
+  max_tool_calls: 20
+  max_tokens: 32000
+  max_execution_seconds: 60

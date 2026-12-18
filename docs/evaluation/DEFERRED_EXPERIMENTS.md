@@ -22,3 +22,10 @@ P6 可使用统一事件记录、Runtime 指标、独立工具 Journal、SQLite 
 - MCP tool discovery and Streamable HTTP vs. stdio latency microbenchmarks.
 - Plugin load/activation performance profiling and large-scale concurrent MCP stress testing.
 - Large-sample live LLM security red-teaming against malicious MCP prompt/resource injections.
+
+## P4.4 — Subagent Runtime & Multi-Agent Collaboration (Deferred to P6)
+
+- Single-Agent vs. Multi-Agent large-scale task accuracy and latency comparative benchmarks.
+- Agent count and model-routing cost/quality ablation studies.
+- Complex dynamic task decomposition accuracy evaluation on live LLMs.
+- High-concurrency multi-agent stress and long-running stability benchmarks.

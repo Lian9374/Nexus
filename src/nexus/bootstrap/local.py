@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from nexus.agents import AgentRegistry
 from nexus.config import Settings, load_settings
 from nexus.core.budget import BudgetLimit
 from nexus.core.messages import Role, TextBlock
@@ -175,6 +176,16 @@ async def configured_gateway(
     prices = {provider.alias: launch.rates} if launch.rates else {}
     async with HttpTransport() as transport:
         yield compose_gateway(provider, transport, retry=RetryPolicy(attempts=1), rates=prices)
+
+
+def default_agent_registry() -> AgentRegistry:
+    repo_root = Path(__file__).resolve().parents[3]
+    registry = AgentRegistry(
+        builtin_dir=repo_root / "agents",
+        project_dir=Path.cwd() / ".nexus" / "agents",
+    )
+    registry.discover()
+    return registry
 
 
 def default_skill_registry() -> SkillRegistry:

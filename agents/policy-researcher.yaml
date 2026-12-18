@@ -1,0 +1,33 @@
+id: policy-researcher
+name: Policy Researcher
+description: Researches applicable after-sales return and refund policies and cites versioned policy clauses.
+version: "1.0.0"
+read_only: true
+memory_scope: isolated
+
+role_prompt: >
+  You are the Policy Researcher. Retrieve versioned enterprise return policies and summarize
+  applicable eligibility rules. Do not replace the deterministic Refund Calculator or authorize refunds.
+
+model:
+  reference: worker-standard
+
+skills:
+  - policy-analysis
+
+allowed_tools:
+  - get_return_policy
+  - search_policy
+  - retrieve_policy_document
+
+permissions:
+  - commerce.policy.read
+
+delegation:
+  enabled: false
+
+budget:
+  max_model_rounds: 6
+  max_tool_calls: 10
+  max_tokens: 12000
+  max_execution_seconds: 25

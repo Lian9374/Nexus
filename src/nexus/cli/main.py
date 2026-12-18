@@ -19,6 +19,7 @@ from nexus.bootstrap.local import (
     Launch,
     compose,
     configured_gateway,
+    default_agent_registry,
     default_hook_dispatcher,
     default_skill_registry,
     load_launch,
@@ -35,6 +36,7 @@ from nexus.core.events import Event
 from nexus.core.messages import ToolResultBlock
 from nexus.core.tools import EffectClass
 from nexus.core.wire import JsonObject, RunContext
+from nexus.delegation import SQLiteTaskStore
 from nexus.integrations.commerce_agent import (
     AGENT_ID,
     CommerceVerifier,
@@ -63,7 +65,8 @@ HELP = (
     "· /context [stats|inspect] · /compact · /memory [search|add|forget|clear] · /budget "
     "· /skills · /skill [inspect|use|disable|reload] · /hooks · /hook [inspect|enable|disable] "
     "· /mcp [servers|inspect|connect|disconnect|tools|resources|prompts] "
-    "· /plugins · /plugin [inspect|install|enable|disable|uninstall] · /extensions · /help · /exit"
+    "· /plugins · /plugin [inspect|install|enable|disable|uninstall] "
+    "· /agents · /agent inspect ID · /tasks · /task [inspect|tree] · /extensions · /help · /exit"
 )
 
 
@@ -179,6 +182,8 @@ async def repl(
     current = session_id
     if current and store.get(store.tenant, current) is None:
         raise KeyError("Session unavailable")
+    agent_registry = default_agent_registry()
+    task_store = SQLiteTaskStore(store.db)
     skill_manager = SkillActivationManager(default_skill_registry())
     hook_dispatcher = runtime.deps.hooks or default_hook_dispatcher()
     mcp_manager = MCPClientManager(hooks=hook_dispatcher)
@@ -422,6 +427,42 @@ async def repl(
                     print(encode({"plugin_id": rest, "uninstalled": removed}))
                 else:
                     print("用法: /plugin [inspect ID|install PATH|enable ID|disable ID|uninstall ID]")
+            elif command == "/agents":
+                print(encode([a.to_summary_dict() for a in agent_registry.list()]))
+            elif command == "/agent":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if sub == "inspect" and rest:
+                    print(encode(agent_registry.inspect(rest)))
+                else:
+                    print("用法: /agent inspect AGENT_ID")
+            elif command == "/tasks":
+                task_rows = task_store.list_for_actor(tenant_id=store.tenant, actor_id=store.actor)
+                print(encode(task_rows))
+            elif command == "/task":
+                sub, _, rest = argument.strip().partition(" ")
+                rest = rest.strip()
+                if sub == "inspect" and rest:
+                    found = task_store.get(rest, tenant_id=store.tenant, actor_id=store.actor)
+                    if found is None:
+                        raise KeyError(f"Task unavailable: {rest}")
+                    print(encode(found))
+                elif sub == "tree":
+                    tree_rows = task_store.list_for_actor(
+                        tenant_id=store.tenant,
+                        actor_id=store.actor,
+                        root_run_id=rest or None,
+                    )
+                    if not tree_rows:
+                        print("No delegated tasks persisted.")
+                    else:
+                        root_label = tree_rows[0]["root_run_id"]
+                        print(f"Root Run ({root_label})")
+                        for idx, r in enumerate(tree_rows):
+                            branch = "└──" if idx == len(tree_rows) - 1 else "├──"
+                            print(f"{branch} {r['target_agent']} ({r['task_id']}) — {r['state']}")
+                else:
+                    print("用法: /task [inspect TASK_ID|tree [ROOT_RUN_ID]]")
             elif command == "/extensions":
                 print(
                     encode(

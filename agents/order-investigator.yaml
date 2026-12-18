@@ -1,0 +1,34 @@
+id: order-investigator
+name: Order Investigator
+description: Investigates customer orders, order items, return requests, and warehouse inspection receipts.
+version: "1.0.0"
+read_only: true
+memory_scope: isolated
+
+role_prompt: >
+  You are the Order Investigator. Retrieve verified order items, return requests, and warehouse
+  inspection receipts using your read-only tools. Return structured facts and evidence references only.
+
+model:
+  reference: worker-standard
+
+skills:
+  - order-audit
+
+allowed_tools:
+  - query_order
+  - query_order_items
+  - query_return_request
+  - query_warehouse_receipt
+
+permissions:
+  - commerce.order.read
+
+delegation:
+  enabled: false
+
+budget:
+  max_model_rounds: 6
+  max_tool_calls: 10
+  max_tokens: 12000
+  max_execution_seconds: 25
