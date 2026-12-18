@@ -20,12 +20,16 @@ final class TransactionStateMachine {
         UNKNOWN,
         NO_EFFECT_CONFIRMED,
         FAILED,
-        RECONCILIATION_REQUIRED
+        RECONCILIATION_REQUIRED,
+        MANUAL_REVIEW_REQUIRED
     }
 
     enum ExternalCertainty {
         NOT_ATTEMPTED,
         UNKNOWN,
+        PROVIDER_PENDING,
+        NOT_FOUND,
+        CONFLICT,
         NO_EFFECT_CONFIRMED,
         EFFECT_CONFIRMED
     }
@@ -60,7 +64,8 @@ final class TransactionStateMachine {
         ExecutionState.FINALIZING.name(),
         ExecutionState.FINALIZATION_PENDING.name(),
         ExecutionState.UNKNOWN.name(),
-        ExecutionState.RECONCILIATION_REQUIRED.name()
+        ExecutionState.RECONCILIATION_REQUIRED.name(),
+        ExecutionState.MANUAL_REVIEW_REQUIRED.name()
     );
 
     static final Set<String> DISPATCHED_OR_TERMINAL_STATES = Set.of(
@@ -70,7 +75,8 @@ final class TransactionStateMachine {
         ExecutionState.FINALIZATION_PENDING.name(),
         ExecutionState.COMMITTED.name(),
         ExecutionState.UNKNOWN.name(),
-        ExecutionState.RECONCILIATION_REQUIRED.name()
+        ExecutionState.RECONCILIATION_REQUIRED.name(),
+        ExecutionState.MANUAL_REVIEW_REQUIRED.name()
     );
 
     static final Set<String> LOCAL_FINALIZATION_ELIGIBLE_STATES = Set.of(
@@ -79,34 +85,47 @@ final class TransactionStateMachine {
         ExecutionState.FINALIZATION_PENDING.name()
     );
 
-    private static final Map<ExecutionState, Set<ExecutionState>> TRANSITIONS = Map.of(
-        ExecutionState.PREPARED, Set.of(ExecutionState.EXECUTING),
-        ExecutionState.EXECUTING, Set.of(
+    private static final Map<ExecutionState, Set<ExecutionState>> TRANSITIONS = Map.ofEntries(
+        Map.entry(ExecutionState.PREPARED, Set.of(ExecutionState.EXECUTING)),
+        Map.entry(ExecutionState.EXECUTING, Set.of(
             ExecutionState.EXTERNAL_CONFIRMED,
             ExecutionState.NO_EFFECT_CONFIRMED,
             ExecutionState.FAILED,
             ExecutionState.UNKNOWN,
-            ExecutionState.RECONCILIATION_REQUIRED
-        ),
-        ExecutionState.EXTERNAL_CONFIRMED, Set.of(
+            ExecutionState.RECONCILIATION_REQUIRED,
+            ExecutionState.MANUAL_REVIEW_REQUIRED
+        )),
+        Map.entry(ExecutionState.EXTERNAL_CONFIRMED, Set.of(
             ExecutionState.FINALIZING,
             ExecutionState.FINALIZATION_PENDING
-        ),
-        ExecutionState.FINALIZING, Set.of(
+        )),
+        Map.entry(ExecutionState.FINALIZING, Set.of(
             ExecutionState.COMMITTED,
             ExecutionState.FINALIZATION_PENDING
-        ),
-        ExecutionState.FINALIZATION_PENDING, Set.of(
+        )),
+        Map.entry(ExecutionState.FINALIZATION_PENDING, Set.of(
             ExecutionState.FINALIZING,
             ExecutionState.COMMITTED
-        ),
-        ExecutionState.UNKNOWN, Set.of(
-            ExecutionState.RECONCILIATION_REQUIRED
-        ),
-        ExecutionState.RECONCILIATION_REQUIRED, Set.of(),
-        ExecutionState.COMMITTED, Set.of(),
-        ExecutionState.NO_EFFECT_CONFIRMED, Set.of(),
-        ExecutionState.FAILED, Set.of()
+        )),
+        // UNKNOWN / RECONCILIATION_REQUIRED can transition ONLY via verified reconciliation or safe retry
+        Map.entry(ExecutionState.UNKNOWN, Set.of(
+            ExecutionState.RECONCILIATION_REQUIRED,
+            ExecutionState.EXTERNAL_CONFIRMED,
+            ExecutionState.EXECUTING,
+            ExecutionState.MANUAL_REVIEW_REQUIRED
+        )),
+        Map.entry(ExecutionState.RECONCILIATION_REQUIRED, Set.of(
+            ExecutionState.EXTERNAL_CONFIRMED,
+            ExecutionState.EXECUTING,
+            ExecutionState.MANUAL_REVIEW_REQUIRED
+        )),
+        Map.entry(ExecutionState.MANUAL_REVIEW_REQUIRED, Set.of(
+            ExecutionState.EXTERNAL_CONFIRMED,
+            ExecutionState.NO_EFFECT_CONFIRMED
+        )),
+        Map.entry(ExecutionState.COMMITTED, Set.of()),
+        Map.entry(ExecutionState.NO_EFFECT_CONFIRMED, Set.of()),
+        Map.entry(ExecutionState.FAILED, Set.of())
     );
 
     static boolean canTransition(ExecutionState from, ExecutionState to) {
@@ -131,7 +150,8 @@ final class TransactionStateMachine {
     static boolean requiresReconciliation(String state) {
         return ExecutionState.UNKNOWN.name().equals(state)
             || ExecutionState.EXECUTING.name().equals(state)
-            || ExecutionState.RECONCILIATION_REQUIRED.name().equals(state);
+            || ExecutionState.RECONCILIATION_REQUIRED.name().equals(state)
+            || ExecutionState.MANUAL_REVIEW_REQUIRED.name().equals(state);
     }
 
     static String requiredAction(String state) {
@@ -141,6 +161,7 @@ final class TransactionStateMachine {
             case "EXECUTING" -> "INSPECT_AND_RECONCILE";
             case "EXTERNAL_CONFIRMED", "FINALIZING", "FINALIZATION_PENDING" -> "FINALIZE_LOCAL";
             case "UNKNOWN", "RECONCILIATION_REQUIRED" -> "RECONCILE_EXTERNAL";
+            case "MANUAL_REVIEW_REQUIRED" -> "HUMAN_REVIEW";
             default -> "NONE";
         };
     }

@@ -340,7 +340,7 @@ class Commerce {
         if(!db.queryForList("""
             SELECT 1 FROM business_intents i JOIN transaction_effects e ON e.tenant=i.tenant AND e.intent_id=i.id
             WHERE i.tenant=? AND i.proposal_id=? AND e.status IN (
-                'EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED','COMMITTED'
+                'EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED','MANUAL_REVIEW_REQUIRED','COMMITTED'
             )
             """,tenant,proposal).isEmpty()) throw ApiError.conflict("APPROVAL_EXECUTION_STARTED");
     }

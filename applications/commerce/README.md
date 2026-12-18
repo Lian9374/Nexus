@@ -86,3 +86,14 @@ mvn -B -f applications/commerce/pom.xml package
 - `GET /api/v1/providers/{id}/capabilities`：查询外部支付供应商能力契约。
 
 [持久化事务架构](../../docs/architecture/DURABLE_TRANSACTION_EXECUTION.md) · [供应商能力契约](../../docs/contracts/PROVIDER_CAPABILITY_CONTRACT.md)
+
+## P3.2 Capability-aware Reconciliation & Autonomous Recovery 验证
+
+验证 Payment Sandbox 四级真实能力模式（Level A–D）、外部核对证据校验、确定性恢复策略、安全幂等重试、可见性延迟等待、持久化 Recovery Worker、Webhook 去重/冲突拦截及人工接管：
+
+```powershell
+mvn -B -f applications/commerce/pom.xml package
+.venv-foundation/Scripts/python.exe applications/commerce/smoke.py --postgres-bin 'C:/Program Files/PostgreSQL/16/bin' --output .venv-foundation/p32-recon-run --reconciliation
+```
+
+[能力感知恢复架构](../../docs/architecture/CAPABILITY_AWARE_RECOVERY.md) · [核对恢复接口契约](../../docs/contracts/RECONCILIATION_CONTRACT.md)

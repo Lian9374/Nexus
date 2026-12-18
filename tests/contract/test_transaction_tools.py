@@ -11,10 +11,14 @@ from nexus.core.tools import (
     ToolStatus,
 )
 from nexus.core.wire import RunContext
-from nexus.integrations.transactions import TransactionMiddleware, verify_transaction
+from nexus.integrations.transactions import (
+    TransactionMiddleware,
+    verify_reconciliation,
+    verify_transaction,
+)
 from nexus.runtime.policy import AgentConfig, TrustedActor
 from nexus.tools.builtins import definition
-from nexus.tools.dispatcher import RunBinding, ToolBudget, ToolDispatcher
+from nexus.tools.dispatcher import RunBinding, RunWriteFence, ToolBudget, ToolDispatcher
 from nexus.tools.fixtures import FakeTool
 from nexus.tools.journal import MemoryJournal
 from nexus.tools.permissions import PermissionEngine
@@ -185,3 +189,50 @@ def test_durable_states_preserve_fence_until_local_finalization_completes():
     )
     assert committed.certainty is EffectCertainty.CONFIRMED
     assert committed.external_transaction_id == "00000000-0000-4000-8000-000000000001"
+
+
+def test_reconciliation_receipt_and_per_effect_write_fence():
+    ctx = ToolExecutionContext(
+        actor_ref="alice",
+        tenant_ref="demo",
+        run=RunContext(session_id="session", run_id="r"),
+        call_id="call",
+        cancellation=CancellationContext(token_ref="cancel"),
+    )
+    resolved = asyncio.run(
+        verify_reconciliation(
+            {
+                "effect_id": "effect-one",
+                "business_status": "COMMITTED",
+                "external_effect_certainty": "EFFECT_CONFIRMED",
+                "external_refund_id": "00000000-0000-4000-8000-000000000002",
+            },
+            ctx,
+        )
+    )
+    assert resolved.certainty is EffectCertainty.CONFIRMED
+    assert resolved.external_transaction_id == "00000000-0000-4000-8000-000000000002"
+
+    pending = asyncio.run(
+        verify_reconciliation(
+            {
+                "effect_id": "effect-two",
+                "business_status": "MANUAL_REVIEW_REQUIRED",
+                "external_effect_certainty": "UNKNOWN",
+            },
+            ctx,
+        )
+    )
+    assert pending.certainty is EffectCertainty.UNKNOWN
+
+    # Per-effect fence: resolving effect-one MUST NOT unblock unresolved effect-two
+    fence = RunWriteFence()
+    fence.latch("effect-one")
+    fence.latch("effect-two")
+    assert fence.blocked is True
+    assert fence.resolve("effect-one") is True
+    assert fence.blocked is True
+    assert fence.resolve("effect-unknown") is False
+    assert fence.blocked is True
+    assert fence.resolve("effect-two") is True
+    assert fence.blocked is False

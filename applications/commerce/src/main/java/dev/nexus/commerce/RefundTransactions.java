@@ -350,7 +350,7 @@ class RefundTransactions {
             throw ApiError.conflict("APPROVAL_MISMATCH");
         if(!db.queryForList("""
             SELECT id FROM transaction_effects WHERE tenant=? AND order_id=?
-            AND status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED')
+            AND status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED','MANUAL_REVIEW_REQUIRED')
             """,actor.tenant(),row.get("order_id")).isEmpty()) {
             throw ApiError.conflict("EXTERNAL_OUTCOME_UNKNOWN");
         }
@@ -364,15 +364,20 @@ class RefundTransactions {
         String currency=s(row,"currency");
         int quantity=(int)n(row,"quantity");
         String reqFingerprint=hash(s(row,"payment_id"),Long.toString(amount),currency,merchantReference,idempotencyKey);
+        var capContract=providerCapabilities.resolveOrOpaque(
+            ProviderCapabilities.PAYMENT_SANDBOX_ID,"REFUND",ProviderCapabilities.DEFAULT_ACCOUNT
+        );
 
         db.update("""
             INSERT INTO transaction_effects(
                 tenant,id,intent_id,order_id,operation_type,resource_reference,provider,
                 merchant_reference,idempotency_key,request_fingerprint,amount_minor,currency,
-                status,certainty,local_finalization_state,attempt_count,ownership_epoch,version
-            ) VALUES (?,?,?,?,'REFUND',?,'payment-sandbox',?,?,?,?,?,'PREPARED','NOT_ATTEMPTED','NOT_STARTED',0,0,1)
+                status,certainty,local_finalization_state,attempt_count,ownership_epoch,version,
+                capability_version,provider_account_ref,policy_version
+            ) VALUES (?,?,?,?,'REFUND',?,'payment-sandbox',?,?,?,?,?,'PREPARED','NOT_ATTEMPTED','NOT_STARTED',0,0,1,?,?,?)
             """,actor.tenant(),effectId,intent,orderId,resourceRef,merchantReference,idempotencyKey,
-            reqFingerprint,amount,currency);
+            reqFingerprint,amount,currency,capContract.capability_version(),capContract.provider_account_ref(),
+            RecoveryPolicyEngine.POLICY_VERSION);
         String reservationId=reservations.reserve(actor.tenant(),effectId,intent,orderId,itemId,amount,currency,quantity);
         recordEvent(actor.tenant(),effectId,"PREPARED",null,audit,null,null,null,reservationId,"NOT_ATTEMPTED",null);
         LOG.info("transaction.effect.prepare intent={} effect={} reservation={}",intent,effectId,reservationId);
@@ -729,10 +734,136 @@ class RefundTransactions {
         result.put("attempt_count",row.get("attempt_count"));
         result.put("ownership_epoch",row.get("ownership_epoch"));
         result.put("version",row.get("version"));
+        result.put("capability_version",row.get("capability_version"));
+        result.put("reconciliation_attempts",row.get("reconciliation_attempts"));
+        result.put("manual_review_id",row.get("manual_review_id"));
         if(TransactionStateMachine.requiresReconciliation(state)) {
             result.put("provider_capabilities",providerCapabilities.asMap(providerId));
         }
         return result;
+    }
+
+    /**
+     * Check whether authorization is still valid for initiating a potentially effect-creating
+     * safe retry (P3.2.08 boundary C: write retry requires valid non-revoked, non-expired approval).
+     */
+    String checkWriteAuthorizationError(String tenant,Map<String,Object> intentRow) {
+        if(expired(intentRow)) return "APPROVAL_EXPIRED";
+        var approvals=db.queryForList("SELECT * FROM approvals WHERE tenant=? AND id=?",tenant,intentRow.get("approval_id"));
+        if(approvals.isEmpty()) return "APPROVAL_REQUIRED";
+        var approval=approvals.getFirst();
+        if("REVOKED".equals(approval.get("status"))) return "APPROVAL_REVOKED";
+        if(expired(approval)) return "APPROVAL_EXPIRED";
+        if(!"APPROVED".equals(approval.get("status")) || approval.get("consumed_at")!=null) return "APPROVAL_REQUIRED";
+        var proposals=db.queryForList("SELECT * FROM proposals WHERE tenant=? AND id=?",tenant,intentRow.get("proposal_id"));
+        if(proposals.isEmpty()) return "PROPOSAL_NOT_FOUND";
+        var proposal=proposals.getFirst();
+        if("SUPERSEDED".equals(proposal.get("status")) || "REVOKED".equals(proposal.get("status"))) return "APPROVAL_REVOKED";
+        if(expired(proposal)) return "APPROVAL_EXPIRED";
+        if(!Objects.equals(approval.get("approved_amount"),intentRow.get("amount_minor"))
+                || !Objects.equals(approval.get("approved_fingerprint"),intentRow.get("proposal_fingerprint"))) {
+            return "APPROVAL_MISMATCH";
+        }
+        return null;
+    }
+
+    /**
+     * P3.2.08 Safe Retry Engine: reuses the exact same Effect, Intent, Merchant Reference,
+     * stable Idempotency Key, and Request Fingerprint through unified execution ownership.
+     * Never creates a new Idempotency Key or bypasses the Transaction Engine.
+     */
+    Map<String,Object> safeRetry(Identity.Actor actor,String effectId,Audit audit) {
+        Claim claim=tx.execute(status->{
+            var initial=commerce.one("EFFECT_NOT_FOUND","SELECT * FROM transaction_effects WHERE tenant=? AND id=?",
+                actor.tenant(),effectId);
+            String orderId=s(initial,"order_id");
+            lockOrder(actor,orderId);
+            var effectRow=commerce.one("EFFECT_NOT_FOUND","SELECT * FROM transaction_effects WHERE tenant=? AND id=? FOR UPDATE",
+                actor.tenant(),effectId);
+            String state=s(effectRow,"status");
+            if(!Set.of("UNKNOWN","RECONCILIATION_REQUIRED").contains(state)) {
+                return null;
+            }
+            String intentId=s(effectRow,"intent_id");
+            var intentRow=getIntent(actor,intentId);
+            String authError=checkWriteAuthorizationError(actor.tenant(),intentRow);
+            if(authError!=null) {
+                throw ApiError.conflict(authError);
+            }
+            var res=reservations.findByEffect(actor.tenant(),effectId);
+            if(res==null || !Set.of("RESERVED","HELD_FOR_RECONCILIATION").contains(s(res,"status"))) {
+                throw ApiError.conflict("RESERVATION_NOT_HELD");
+            }
+            TransactionStateMachine.requireTransition(state,"EXECUTING");
+            String ownerId=ownership.newOwnerId(audit!=null?audit.execution():"safe-retry");
+            ExecutionOwnershipService.Lease lease=ownership.acquireForSafeRetry(
+                actor.tenant(),effectId,ownerId,n(effectRow,"version"),ExecutionOwnershipService.DEFAULT_LEASE
+            );
+            String attemptId=id("attempt");
+            db.update("""
+                INSERT INTO execution_attempts(
+                    tenant,attempt_id,effect_id,attempt_number,execution_owner,ownership_epoch,
+                    request_fingerprint,idempotency_key,dispatch_state,outcome_certainty
+                ) VALUES (?,?,?,?,?,?,?,?,'DISPATCH_POSSIBLE','UNKNOWN')
+                """,actor.tenant(),attemptId,effectId,lease.attemptNumber(),lease.ownerId(),lease.epoch(),
+                s(effectRow,"request_fingerprint"),s(effectRow,"idempotency_key"));
+            db.update("UPDATE transaction_effects SET provider_calls=provider_calls+1 WHERE tenant=? AND id=?",
+                actor.tenant(),effectId);
+            db.update("UPDATE business_intents SET status='EXECUTING',updated_at=now() WHERE tenant=? AND id=? AND status IN ('UNRESOLVED','EXECUTING')",
+                actor.tenant(),intentId);
+            recordEvent(actor.tenant(),effectId,"SAFE_RETRY_EXECUTING",null,audit,
+                attemptId,lease.ownerId(),lease.epoch(),s(res,"reservation_id"),"UNKNOWN","RETRY_WITH_EXISTING_KEY");
+            return new Claim(
+                actor.tenant(),intentId,effectId,orderId,s(intentRow,"item_id"),s(intentRow,"payment_id"),
+                s(effectRow,"merchant_reference"),s(effectRow,"idempotency_key"),
+                n(effectRow,"amount_minor"),s(effectRow,"currency"),
+                attemptId,lease.ownerId(),lease.epoch(),s(res,"reservation_id")
+            );
+        });
+        if(claim==null) {
+            return effect(actor,effectId);
+        }
+        var receipt=sandbox.refund(claim,false);
+        OutcomeResult recorded=tx.execute(status->recordOutcome(actor,claim,receipt,audit));
+        if(recorded!=null && "EXTERNAL_CONFIRMED".equals(recorded.state())) {
+            return finalizeLocalWithFallback(actor,effectId,audit,true);
+        }
+        return recorded!=null?recorded.view():unknownFallback(claim,"SAFE_RETRY_OUTCOME_UNKNOWN");
+    }
+
+    /**
+     * Transition an UNKNOWN / EXECUTING / RECONCILIATION_REQUIRED effect to EXTERNAL_CONFIRMED
+     * using verified reconciliation evidence, then run idempotent Local Finalization.
+     */
+    Map<String,Object> confirmFromEvidenceAndFinalize(
+        Identity.Actor actor,
+        String effectId,
+        String externalRefundId,
+        String evidenceRef,
+        Audit audit
+    ) {
+        tx.executeWithoutResult(status->{
+            var initial=commerce.one("EFFECT_NOT_FOUND","SELECT * FROM transaction_effects WHERE tenant=? AND id=?",
+                actor.tenant(),effectId);
+            lockOrder(actor,s(initial,"order_id"));
+            var effectRow=commerce.one("EFFECT_NOT_FOUND","SELECT * FROM transaction_effects WHERE tenant=? AND id=? FOR UPDATE",
+                actor.tenant(),effectId);
+            String state=s(effectRow,"status");
+            if("COMMITTED".equals(state) || TransactionStateMachine.LOCAL_FINALIZATION_ELIGIBLE_STATES.contains(state)) {
+                return;
+            }
+            TransactionStateMachine.requireTransition(state,"EXTERNAL_CONFIRMED");
+            db.update("""
+                UPDATE transaction_effects
+                SET status='EXTERNAL_CONFIRMED', certainty='EFFECT_CONFIRMED',
+                    external_refund_id=?, response_evidence_ref=?, local_finalization_state='PENDING',
+                    error_code=NULL, version=version+1, updated_at=now()
+                WHERE tenant=? AND id=?
+                """,externalRefundId,evidenceRef,actor.tenant(),effectId);
+            recordEvent(actor.tenant(),effectId,"EXTERNAL_CONFIRMED",null,audit,
+                null,null,null,null,"EFFECT_CONFIRMED","FINALIZE_LOCAL_STATE");
+        });
+        return finalizeLocalWithFallback(actor,effectId,audit,true);
     }
 
     private Map<String,Object> unknownFallback(Claim claim,String code) {
@@ -784,6 +915,11 @@ class RefundTransactions {
         result.put("local_finalization_failures",db.queryForObject("SELECT count(*) FROM effect_events WHERE tenant=? AND state='FINALIZATION_PENDING'",Long.class,tenant));
         result.put("local_finalization_recoveries",db.queryForObject("SELECT count(*) FROM effect_events WHERE tenant=? AND state='LOCAL_FINALIZATION_RECOVERED'",Long.class,tenant));
         result.put("active_reservations",db.queryForObject("SELECT count(*) FROM resource_reservations WHERE tenant=? AND status IN ('RESERVED','HELD_FOR_RECONCILIATION')",Long.class,tenant));
+        result.put("reconciliation_attempts",db.queryForObject("SELECT COALESCE(SUM(reconciliation_attempts),0)::bigint FROM transaction_effects WHERE tenant=?",Long.class,tenant));
+        result.put("safe_retries",db.queryForObject("SELECT count(*) FROM effect_events WHERE tenant=? AND state='SAFE_RETRY_EXECUTING'",Long.class,tenant));
+        result.put("manual_reviews",db.queryForObject("SELECT count(*) FROM manual_review_cases WHERE tenant=?",Long.class,tenant));
+        result.put("evidence_conflicts",db.queryForObject("SELECT count(*) FROM reconciliation_evidence WHERE tenant=? AND verification_status='CONFLICT'",Long.class,tenant));
+        result.put("budget_exhausted",db.queryForObject("SELECT count(*) FROM manual_review_cases WHERE tenant=? AND reason_code='RECOVERY_BUDGET_EXHAUSTED'",Long.class,tenant));
         return result;
     }
 }

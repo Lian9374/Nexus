@@ -1,0 +1,95 @@
+{
+  "status": "PASS",
+  "sandbox_only": true,
+  "checks": {
+    "provider_capabilities": {
+      "provider_id": "payment-sandbox",
+      "operation_type": "REFUND",
+      "provider_account_ref": "demo-sandbox-acct",
+      "capability_version": "v1",
+      "level": "LEVEL_A",
+      "supports_idempotency_key": true,
+      "supports_idempotency": true,
+      "idempotency_scope": "TENANT_PAYMENT_KEY",
+      "idempotency_retention": "PERSISTENT_DB",
+      "idempotency_ttl_seconds": 0,
+      "idempotency_concurrent_behavior": "RETURN_ORIGINAL_RESULT",
+      "supports_lookup_by_reference": true,
+      "supports_lookup_by_idempotency_key": false,
+      "supports_lookup_by_key": false,
+      "lookup_consistency": "STRONG_READ_AFTER_WRITE",
+      "lookup_visibility_delay_ms": 0,
+      "supports_pending_status": true,
+      "supports_final_negative_evidence": false,
+      "supports_webhook": true,
+      "supports_cancellation": false,
+      "supports_compensation": false,
+      "capability_source": "verified:payment-sandbox-level-a"
+    },
+    "durable_pipeline_normal": {
+      "effect_id": "effect-506373c3-2f20-40d8-a2aa-dfb185f8e128",
+      "external_refund_id": "2bd5e405-9c69-4937-9379-751c3e7bcda4",
+      "attempt_count": 1,
+      "payment_rows": 1
+    },
+    "execution_ownership_concurrency": {
+      "effect_id": "effect-089bb163-ac62-4500-9120-a01437b01547",
+      "payment_rows": 1,
+      "statuses": [
+        "EXECUTING",
+        "COMMITTED"
+      ]
+    },
+    "unknown_reservation_held": {
+      "effect_id": "effect-17d3504d-1994-4130-9dbe-d08510ae130a",
+      "reserved_minor": 8500,
+      "reservation_state": "HELD_FOR_RECONCILIATION",
+      "payment_rows": 1
+    },
+    "scenario_a_real_crash_before_outcome": {
+      "order_id": "ORD-1024",
+      "intent_id": "intent-49702e3a-d956-4706-a884-c9f67312e3a3",
+      "effect_id": "effect-820215f4-02be-482f-8285-c8810231765a",
+      "jvm_exit_code": 99,
+      "pre_restart_state": "EXECUTING",
+      "post_recovery_state": "UNKNOWN",
+      "reserved_minor": 29900,
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 29900
+    },
+    "scenario_b_real_crash_before_local_finalization": {
+      "order_id": "ORD-NORETURN",
+      "intent_id": "intent-31f92aa1-2312-4756-866d-5bd40b2f5087",
+      "effect_id": "effect-5d1d4e0e-ec90-4df9-8069-67e571c5c2ed",
+      "external_refund_id": "b7fd8f7e-6428-42ab-b5e7-2665ff22fa99",
+      "jvm_exit_code": 99,
+      "pre_restart_state": "EXTERNAL_CONFIRMED",
+      "post_recovery_state": "COMMITTED",
+      "confirmed_refunded_minor": 6000,
+      "reserved_minor": 0,
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 6000
+    }
+  },
+  "metrics": {
+    "admitted": 5,
+    "committed": 3,
+    "unknown": 2,
+    "in_progress": 0,
+    "unfinished_effects": 2,
+    "pending_finalization": 0,
+    "settled_duration_ms": 24212.57,
+    "intents": 5,
+    "approval_rejections": 0,
+    "replay_blocks": 5,
+    "ownership_conflicts": 0,
+    "local_finalization_failures": 0,
+    "local_finalization_recoveries": 1,
+    "active_reservations": 2,
+    "reconciliation_attempts": 0,
+    "safe_retries": 0,
+    "manual_reviews": 0,
+    "evidence_conflicts": 0,
+    "budget_exhausted": 0
+  }
+}

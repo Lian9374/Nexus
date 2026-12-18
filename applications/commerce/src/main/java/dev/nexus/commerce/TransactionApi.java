@@ -3,6 +3,7 @@ package dev.nexus.commerce;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,12 +15,26 @@ import org.springframework.web.bind.annotation.*;
 class TransactionApi {
     record ProposalRef(@NotBlank @Size(max=80) String proposal_id) {}
     record IntentRef(@NotBlank @Size(max=80) String intent_id) {}
+    record EffectRef(@NotBlank @Size(max=80) String effect_id) {}
     record FaultForm(@NotBlank @Size(max=80) String order_id, @NotBlank @Size(max=16) String point,
                      @Size(max=16) String mode, Boolean one_shot) {}
+    record CapabilityModeForm(@NotBlank @Size(max=16) String level, @Size(max=32) String version,
+                              Long idempotency_ttl_seconds, Long visibility_delay_ms) {}
+    record StopSwitchForm(boolean stopped) {}
+    record ManualResolveForm(@NotBlank @Size(max=32) String outcome, @Size(max=80) String external_refund_id,
+                             @Size(max=240) String note) {}
+    record WebhookForm(@NotBlank @Size(max=80) String event_id, @NotBlank @Size(max=80) String payment_id,
+                       @NotBlank @Size(max=120) String merchant_reference, @NotBlank @Size(max=80) String external_refund_id,
+                       @Positive long amount_minor, @NotBlank @Size(max=8) String currency,
+                       @NotBlank @Size(max=32) String status) {}
 
     private final Identity identity;
     private final RefundTransactions transactions;
     private final RecoveryInspector recovery;
+    private final ReconciliationEngine reconciliation;
+    private final ReconciliationEvidenceService evidenceService;
+    private final RecoveryWorker worker;
+    private final ManualReviewService manualReview;
     private final ProviderCapabilities providerCapabilities;
     private final TransactionFaultInjector faults;
     private final Commerce commerce;
@@ -28,6 +43,10 @@ class TransactionApi {
         Identity identity,
         RefundTransactions transactions,
         RecoveryInspector recovery,
+        ReconciliationEngine reconciliation,
+        ReconciliationEvidenceService evidenceService,
+        RecoveryWorker worker,
+        ManualReviewService manualReview,
         ProviderCapabilities providerCapabilities,
         TransactionFaultInjector faults,
         Commerce commerce
@@ -35,6 +54,10 @@ class TransactionApi {
         this.identity=identity;
         this.transactions=transactions;
         this.recovery=recovery;
+        this.reconciliation=reconciliation;
+        this.evidenceService=evidenceService;
+        this.worker=worker;
+        this.manualReview=manualReview;
         this.providerCapabilities=providerCapabilities;
         this.faults=faults;
         this.commerce=commerce;
@@ -83,18 +106,70 @@ class TransactionApi {
     @GetMapping("/effects/{id}/attempts") Object attempts(HttpServletRequest r,@PathVariable String id) {
         return transactions.attempts(actor(r),id);
     }
+    @GetMapping("/effects/{id}/evidence") Object evidence(HttpServletRequest r,@PathVariable String id) {
+        var a = actor(r);
+        transactions.effect(a, id);
+        return Map.of("effect_id", id, "evidence", evidenceService.listByEffect(a.tenant(), id));
+    }
     @GetMapping("/effects/{id}/inspection") Object inspectEffect(HttpServletRequest r,@PathVariable String id) {
         return recovery.inspectEffect(actor(r),id);
     }
     @PostMapping("/effects/{id}/recover") Object recoverEffect(HttpServletRequest r,@PathVariable String id) {
         return recovery.recover(actor(r),id,audit(r));
     }
+    @PostMapping("/effects/{id}/reconcile") Object reconcileEffect(HttpServletRequest r,@PathVariable String id) {
+        return reconciliation.reconcile(actor(r),id,audit(r));
+    }
+    @GetMapping("/effects/{id}/recovery") Object recoveryStatus(HttpServletRequest r,@PathVariable String id) {
+        return reconciliation.recoveryStatus(actor(r),id);
+    }
     @GetMapping("/recovery/effects") Object unfinishedEffects(HttpServletRequest r) {
         return recovery.inspectUnfinished(actor(r));
+    }
+    @GetMapping("/recovery-jobs/{jobId}") Object recoveryJob(HttpServletRequest r,@PathVariable String jobId) {
+        return worker.getJob(actor(r),jobId);
+    }
+    @PostMapping("/recovery-worker/run-once") Object runWorker(
+        HttpServletRequest r,
+        @RequestParam(value="ignore_schedule",defaultValue="false") boolean ignoreSchedule
+    ) {
+        return worker.runOnce(actor(r),ignoreSchedule,audit(r));
+    }
+    @PostMapping("/recovery-worker/stop-switch") Object stopSwitch(HttpServletRequest r,@RequestBody StopSwitchForm form) {
+        Identity.requireRole(actor(r),Identity.Role.ADMIN);
+        boolean active = reconciliation.setStopSwitch(form.stopped());
+        return Map.of("stop_switch_active",active);
+    }
+    @GetMapping("/manual-reviews/{reviewId}") Object getManualReview(HttpServletRequest r,@PathVariable String reviewId) {
+        return manualReview.get(actor(r),reviewId);
+    }
+    @PostMapping("/manual-reviews/{reviewId}/resolve") Object resolveManualReview(
+        HttpServletRequest r,@PathVariable String reviewId,@Valid @RequestBody ManualResolveForm form
+    ) {
+        return manualReview.resolve(actor(r),reviewId,form.outcome(),form.external_refund_id(),form.note(),audit(r));
+    }
+    @PostMapping("/webhooks/payment-sandbox") Object paymentWebhook(HttpServletRequest r,@Valid @RequestBody WebhookForm form) {
+        var a = actor(r);
+        Identity.requireRole(a,Identity.Role.ADMIN,Identity.Role.SERVICE_ACCOUNT);
+        return reconciliation.handleWebhook(
+            a,ProviderCapabilities.PAYMENT_SANDBOX_ID,form.event_id(),form.payment_id(),
+            form.merchant_reference(),form.external_refund_id(),form.amount_minor(),form.currency(),
+            form.status(),audit(r)
+        );
     }
     @GetMapping("/providers/{id}/capabilities") Object capabilities(HttpServletRequest r,@PathVariable String id) {
         actor(r);
         return providerCapabilities.asMap(id);
+    }
+    @PostMapping("/providers/{id}/capabilities/mode") Object configureCapabilityMode(
+        HttpServletRequest r,@PathVariable String id,@Valid @RequestBody CapabilityModeForm form
+    ) {
+        Identity.requireRole(actor(r),Identity.Role.ADMIN);
+        return providerCapabilities.configureMode(
+            id, form.level(), form.version(),
+            form.idempotency_ttl_seconds() == null ? 0L : form.idempotency_ttl_seconds(),
+            form.visibility_delay_ms() == null ? 0L : form.visibility_delay_ms()
+        ).toMap();
     }
 
     // Isolated test-only fault injection configuration (disabled unless NEXUS_TRANSACTION_FAULTS=true + ADMIN).
@@ -127,6 +202,21 @@ class TransactionApi {
             return Map.of("intent_id",input.intent_id(),"status","REJECTED",
                 "external_effect_certainty","NOT_ATTEMPTED","error_code",error.code,"retry_allowed",false);
         }
+    }
+    @PostMapping("/transaction-tools/reconcile_transaction") Object reconcileTool(HttpServletRequest r,@Valid @RequestBody EffectRef input) {
+        return reconciliation.reconcile(actor(r),input.effect_id(),audit(r));
+    }
+    @GetMapping("/transaction-tools/query_recovery_status") Object recoveryStatusTool(HttpServletRequest r,@RequestParam("effect_id") String id) {
+        return reconciliation.recoveryStatus(actor(r),id);
+    }
+    @GetMapping("/transaction-tools/query_transaction_evidence") Object evidenceTool(HttpServletRequest r,@RequestParam("effect_id") String id) {
+        var a = actor(r);
+        transactions.effect(a, id);
+        return Map.of("effect_id", id, "evidence", evidenceService.listByEffect(a.tenant(), id));
+    }
+    @GetMapping("/transaction-tools/query_manual_review_status") Object manualReviewTool(HttpServletRequest r,@RequestParam("effect_id") String id) {
+        var review = manualReview.findByEffect(actor(r), id);
+        return review == null ? Map.of("effect_id", id, "manual_review", "NONE") : review;
     }
     @GetMapping("/transaction-tools/query_refund_status") Object statusTool(HttpServletRequest r,@RequestParam("intent_id") String id) {
         return transactions.effects(actor(r),id);

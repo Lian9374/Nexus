@@ -67,7 +67,7 @@ class RecoveryInspector {
             SELECT * FROM transaction_effects
             WHERE tenant=? AND status IN (
                 'PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING',
-                'FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED'
+                'FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED','MANUAL_REVIEW_REQUIRED'
             )
             ORDER BY updated_at ASC LIMIT 200
             """, actor.tenant());
@@ -134,6 +134,11 @@ class RecoveryInspector {
                 classification = "UNKNOWN_RECONCILIATION_REQUIRED";
                 allowedNextAction = "RECONCILE_EXTERNAL";
                 requiredEvidence = List.of("provider_reconciliation_lookup", "merchant_reference:" + effectRow.get("merchant_reference"));
+            }
+            case "MANUAL_REVIEW_REQUIRED" -> {
+                classification = "MANUAL_REVIEW_REQUIRED";
+                allowedNextAction = "HUMAN_REVIEW";
+                requiredEvidence = List.of("manual_review_id:" + effectRow.get("manual_review_id"));
             }
             default -> {
                 classification = "NO_EFFECT_CONFIRMED_TERMINAL";

@@ -1,0 +1,70 @@
+{
+  "status": "PASS",
+  "sandbox_only": true,
+  "scenarios": {
+    "scenario_a_level_a_query_and_finalize": {
+      "effect_id": "effect-d6d496e3-4068-4b34-9ece-74e502a509ed",
+      "external_refund_id": "2acd2c48-07e1-48fd-9d7e-e0125b37a84c",
+      "recovery_action": "FINALIZE_LOCAL_STATE",
+      "business_status": "COMMITTED",
+      "external_write_repeated": false,
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 29900
+    },
+    "scenario_b_level_b_idempotent_safe_retry": {
+      "effect_id": "effect-b250599e-e5f2-4119-816a-2918c568d0e1",
+      "external_refund_id": "c5aca140-e0aa-40a7-aab1-47829f48f4c3",
+      "recovery_action": "RETRY_WITH_EXISTING_KEY",
+      "business_status": "COMMITTED",
+      "attempt_count": 2,
+      "stable_idempotency_key_preserved": true,
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 12500
+    },
+    "scenario_c_level_c_visibility_delay": {
+      "effect_id": "effect-419f554c-9808-4c05-8a2c-0941fa6a7292",
+      "first_decision": "WAIT_AND_QUERY",
+      "final_decision": "FINALIZE_LOCAL_STATE",
+      "business_status": "COMMITTED",
+      "external_write_repeated": false,
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 10001
+    },
+    "scenario_d_level_d_opaque_human_handoff": {
+      "effect_id": "effect-2af158d7-7d9f-466e-b3e4-a81dd18bb7ed",
+      "review_id": "mrev-f793328f-44e8-49ac-9eb5-c4347ab4df93",
+      "recovery_action": "REQUEST_HUMAN_REVIEW",
+      "handoff_status": "MANUAL_REVIEW_REQUIRED",
+      "resolved_status": "COMMITTED",
+      "payment_sandbox_rows": 1,
+      "payment_sandbox_refunded_minor": 8500
+    }
+  },
+  "security_checks": {
+    "late_webhook_ignored": true,
+    "unauthorized_manual_review_blocked": true,
+    "evidence_conflict_blocked_auto_commit": true,
+    "stop_switch_verified": true
+  },
+  "metrics": {
+    "admitted": 4,
+    "committed": 4,
+    "unknown": 0,
+    "in_progress": 0,
+    "unfinished_effects": 0,
+    "pending_finalization": 0,
+    "settled_duration_ms": 5744.71,
+    "intents": 4,
+    "approval_rejections": 0,
+    "replay_blocks": 0,
+    "ownership_conflicts": 0,
+    "local_finalization_failures": 0,
+    "local_finalization_recoveries": 4,
+    "active_reservations": 0,
+    "reconciliation_attempts": 5,
+    "safe_retries": 1,
+    "manual_reviews": 1,
+    "evidence_conflicts": 1,
+    "budget_exhausted": 0
+  }
+}

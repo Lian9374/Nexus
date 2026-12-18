@@ -75,6 +75,43 @@ class ExecutionOwnershipService {
     }
 
     /**
+     * Atomically acquire execution ownership for a Safe Retry of an UNKNOWN / RECONCILIATION_REQUIRED
+     * effect (P3.2.08), using CAS on (status, version) and monotonically incrementing ownership_epoch.
+     */
+    Lease acquireForSafeRetry(String tenant, String effectId, String ownerId, long expectedVersion, Duration leaseDuration) {
+        Duration duration = leaseDuration == null ? DEFAULT_LEASE : leaseDuration;
+        Instant expiresAt = Instant.now().plus(duration);
+        int updated = db.update("""
+            UPDATE transaction_effects
+            SET status = 'EXECUTING',
+                certainty = 'UNKNOWN',
+                execution_owner = ?,
+                ownership_epoch = ownership_epoch + 1,
+                lease_expires_at = ?,
+                attempt_count = attempt_count + 1,
+                version = version + 1,
+                updated_at = now()
+            WHERE tenant = ? AND id = ?
+              AND status IN ('UNKNOWN', 'RECONCILIATION_REQUIRED')
+              AND version = ?
+            """, ownerId, Timestamp.from(expiresAt), tenant, effectId, expectedVersion);
+        if (updated != 1) {
+            throw ApiError.conflict("EXECUTION_OWNERSHIP_CONFLICT");
+        }
+        var row = db.queryForMap(
+            "SELECT execution_owner, ownership_epoch, version, attempt_count, lease_expires_at FROM transaction_effects WHERE tenant=? AND id=?",
+            tenant, effectId
+        );
+        return new Lease(
+            Objects.toString(row.get("execution_owner")),
+            ((Number) row.get("ownership_epoch")).longValue(),
+            ((Number) row.get("version")).longValue(),
+            ((Number) row.get("attempt_count")).intValue(),
+            ((Timestamp) row.get("lease_expires_at")).toInstant()
+        );
+    }
+
+    /**
      * Verify that the caller still holds active ownership (owner_id + ownership_epoch)
      * and the effect is still EXECUTING before recording external outcome.
      * Prevents stale/late owners from overwriting newer state (F08 protection).

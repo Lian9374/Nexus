@@ -35,8 +35,14 @@ READ_FIELDS = {
     "query_refund_intent": ("intent_id",),
     "query_refund_status": ("intent_id",),
     "query_transaction_effect": ("effect_id",),
+    "query_recovery_status": ("effect_id",),
+    "query_transaction_evidence": ("effect_id",),
+    "query_manual_review_status": ("effect_id",),
 }
-TOOL_NAMES = frozenset(WRITE_FIELDS.keys() | READ_FIELDS.keys())
+RECONCILE_FIELDS = {
+    "reconcile_transaction": ("effect_id",),
+}
+TOOL_NAMES = frozenset(WRITE_FIELDS.keys() | READ_FIELDS.keys() | RECONCILE_FIELDS.keys())
 PLAN_WRITES = frozenset(WRITE_FIELDS.keys() - {"execute_refund"})
 
 
@@ -102,7 +108,12 @@ async def verify_transaction(value: JsonValue, ctx: ToolExecutionContext) -> Too
     certainty = value.get("external_effect_certainty")
     if status == "PREPARED" and certainty == "NOT_ATTEMPTED":
         return ToolOutcome(value, evidence_ref=effect)
-    if status in {"UNKNOWN", "EXECUTING", "RECONCILIATION_REQUIRED"} and certainty == "UNKNOWN":
+    if status in {"UNKNOWN", "EXECUTING", "RECONCILIATION_REQUIRED", "MANUAL_REVIEW_REQUIRED"} and certainty in {
+        "UNKNOWN",
+        "NOT_FOUND",
+        "PROVIDER_PENDING",
+        "CONFLICT",
+    }:
         return ToolOutcome(value, EffectCertainty.UNKNOWN, effect)
     external = value.get("external_refund_id")
     if (
@@ -126,6 +137,23 @@ async def verify_transaction(value: JsonValue, ctx: ToolExecutionContext) -> Too
     ):
         return ToolOutcome(value, EffectCertainty.CONFIRMED, effect, external)
     raise ToolFault("INVALID_TRANSACTION_RECEIPT")
+
+
+async def verify_reconciliation(value: JsonValue, ctx: ToolExecutionContext) -> ToolOutcome:
+    if not isinstance(value, dict):
+        raise ToolFault("INVALID_RECONCILIATION_RECEIPT")
+    effect = value.get("effect_id")
+    status = value.get("business_status")
+    certainty = value.get("external_effect_certainty")
+    if not isinstance(effect, str) or not effect.startswith("effect-"):
+        raise ToolFault("INVALID_RECONCILIATION_RECEIPT")
+    if status == "COMMITTED" and certainty == "EFFECT_CONFIRMED":
+        external = value.get("external_refund_id")
+        if isinstance(external, str):
+            return ToolOutcome(value, EffectCertainty.CONFIRMED, effect, external)
+    if status in {"NO_EFFECT_CONFIRMED", "FAILED"} and certainty == "NO_EFFECT_CONFIRMED":
+        return ToolOutcome(value, EffectCertainty.NONE, effect)
+    return ToolOutcome(value, EffectCertainty.UNKNOWN, effect)
 
 
 async def verify_record(value: JsonValue, ctx: ToolExecutionContext) -> ToolOutcome:
@@ -154,8 +182,10 @@ async def transaction_tools(
     local = target.hostname == "127.0.0.1"
     pin = os.environ.get("NEXUS_COMMERCE_PINNED_IP", "127.0.0.1" if local else "")
     async with AsyncExitStack() as stack:
-        for name, fields in (READ_FIELDS | WRITE_FIELDS).items():
+        for name, fields in (READ_FIELDS | WRITE_FIELDS | RECONCILE_FIELDS).items():
             writable = name in WRITE_FIELDS
+            reconciling = name in RECONCILE_FIELDS
+            post = writable or reconciling
             effect = EffectClass.WRITE if writable else EffectClass.READ_ONLY
             endpoint = f"{origin}/api/v1/transaction-tools/{name}"
             if cases and name == "create_refund_proposal":
@@ -166,9 +196,9 @@ async def transaction_tools(
                         endpoint,
                         pin,
                         frozenset({origin}),
-                        method="POST" if writable else "GET",
-                        body_keys=fields if writable else (),
-                        query_keys=() if writable else fields,
+                        method="POST" if post else "GET",
+                        body_keys=fields if post else (),
+                        query_keys=() if post else fields,
                         allow_test_loopback=local,
                         allow_test_loopback_credentials=local,
                         send_trace_context=True,
@@ -183,6 +213,7 @@ async def transaction_tools(
                                 "ITEM_NOT_FOUND",
                                 "WAREHOUSE_NOT_ACCEPTED",
                                 "APPROVAL_REQUIRED",
+                                "EFFECT_NOT_FOUND",
                             }
                         ),
                     ),
@@ -190,6 +221,8 @@ async def transaction_tools(
                     credential=SecretStr(token),
                     verify_receipt=verify_transaction
                     if name == "execute_refund"
+                    else verify_reconciliation
+                    if reconciling
                     else verify_record
                     if writable
                     else None,
@@ -202,10 +235,14 @@ async def transaction_tools(
                         "create_refund_proposal": "Prepare a pending proposal for an explicitly requested refund. Does not approve or pay.",
                         "create_refund_intent": "Register the stable intent for an already approved proposal. Does not pay.",
                         "execute_refund": "Execute the exact intent bound to this run. Requires independent approval. Never retry unknown effects.",
+                        "reconcile_transaction": "Request controlled capability-aware reconciliation for an existing transaction effect.",
                         "query_refund_proposal": "Read a proposal and its approval reference by proposal ID.",
                         "query_refund_intent": "Read a business intent and its current authorization status by intent ID.",
                         "query_refund_status": "Read ledger effects and known payment status for an intent.",
                         "query_transaction_effect": "Read an effect and its evidence by effect ID.",
+                        "query_recovery_status": "Read recovery status, jobs, evidence, and manual review state for an effect.",
+                        "query_transaction_evidence": "Read persisted external reconciliation evidence for an effect.",
+                        "query_manual_review_status": "Read manual review handoff status for an effect.",
                     }[name],
                     input_schema={
                         "type": "object",

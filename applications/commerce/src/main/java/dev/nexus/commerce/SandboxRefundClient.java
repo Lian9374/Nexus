@@ -4,8 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.*;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,7 +19,23 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name="nexus.mode",havingValue="commerce",matchIfMissing=true)
 final class SandboxRefundClient {
-    record Receipt(String externalId,String code,boolean noEffect) {}
+    record Receipt(String externalId,String code,boolean noEffect,boolean pending) {
+        Receipt(String externalId,String code,boolean noEffect) { this(externalId,code,noEffect,false); }
+    }
+
+    record LookupRecord(
+        String id,
+        String tenant,
+        String paymentId,
+        String merchantReference,
+        String idempotencyKey,
+        long amountMinor,
+        String currency,
+        String status
+    ) {}
+
+    record LookupResult(boolean available, boolean supported, List<LookupRecord> records, String errorCode) {}
+
     private static final Set<String> NO_EFFECT=Set.of("REFUND_AMOUNT_EXCEEDED","INVALID_PAYMENT_STATE",
         "INVALID_CURRENCY","PAYMENT_NOT_FOUND");
     private final ObjectMapper json;
@@ -67,26 +87,90 @@ final class SandboxRefundClient {
             if(received==null || !received.isObject()) return new Receipt(null,"INVALID_PROVIDER_RECEIPT",false);
             if(response.statusCode()!=200) {
                 String code=received.path("code").asText();
+                if("IDEMPOTENCY_KEY_EXPIRED".equals(code)) {
+                    return new Receipt(null,"IDEMPOTENCY_KEY_EXPIRED",false);
+                }
                 return new Receipt(null,NO_EFFECT.contains(code) && (response.statusCode()==422 || response.statusCode()==404)
                     ?code:"EXTERNAL_OUTCOME_UNKNOWN",
                     NO_EFFECT.contains(code) && (response.statusCode()==422 || response.statusCode()==404));
             }
             String id=received.path("id").asText();
             JsonNode amount=received.path("amount_minor");
+            String status=received.path("status").asText();
             if(!id.matches("[0-9a-f-]{36}") || !claim.tenant().equals(received.path("tenant").asText())
                     || !claim.payment().equals(received.path("payment_id").asText())
                     || !claim.merchant().equals(received.path("merchant_reference").asText())
                     || !claim.key().equals(received.path("idempotency_key").asText())
                     || !claim.currency().equals(received.path("currency").asText())
-                    || !amount.isIntegralNumber() || !amount.canConvertToLong() || amount.longValue()!=claim.amount()
-                    || !"COMPLETED".equals(received.path("status").asText()))
+                    || !amount.isIntegralNumber() || !amount.canConvertToLong() || amount.longValue()!=claim.amount())
                 return new Receipt(null,"INVALID_PROVIDER_RECEIPT",false);
+            if("PENDING".equals(status)) {
+                return new Receipt(null,"PROVIDER_PENDING",false,true);
+            }
+            if(!"COMPLETED".equals(status)) {
+                return new Receipt(null,"INVALID_PROVIDER_RECEIPT",false);
+            }
             return new Receipt(id,null,false);
         } catch(InterruptedException failure) {
             Thread.currentThread().interrupt();
             return new Receipt(null,"EXTERNAL_OUTCOME_UNKNOWN",false);
         } catch(IOException failure) {
             return new Receipt(null,"EXTERNAL_OUTCOME_UNKNOWN",false);
+        }
+    }
+
+    LookupResult lookupByMerchantReference(String merchantReference) {
+        if (!configured()) return new LookupResult(false, false, List.of(), "PAYMENT_SANDBOX_NOT_CONFIGURED");
+        String encoded = URLEncoder.encode(merchantReference, StandardCharsets.UTF_8);
+        return queryRefundList(origin + "/api/v1/refunds?merchant_reference=" + encoded);
+    }
+
+    LookupResult lookupByIdempotencyKey(String idempotencyKey) {
+        if (!configured()) return new LookupResult(false, false, List.of(), "PAYMENT_SANDBOX_NOT_CONFIGURED");
+        String encoded = URLEncoder.encode(idempotencyKey, StandardCharsets.UTF_8);
+        return queryRefundList(origin + "/api/v1/refunds?idempotency_key=" + encoded);
+    }
+
+    private LookupResult queryRefundList(String uri) {
+        try {
+            var request = HttpRequest.newBuilder(URI.create(uri))
+                .timeout(Duration.ofSeconds(3))
+                .header("Authorization", "Bearer " + token)
+                .GET()
+                .build();
+            var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            byte[] bytes;
+            try (var stream = response.body()) { bytes = stream.readNBytes(65_537); }
+            if (response.statusCode() == 501) {
+                return new LookupResult(true, false, List.of(), "QUERY_NOT_SUPPORTED");
+            }
+            if (response.statusCode() != 200 || bytes.length > 65_536) {
+                return new LookupResult(false, true, List.of(), "PROVIDER_QUERY_FAILED");
+            }
+            JsonNode root = json.readTree(bytes);
+            JsonNode arr = root.path("refunds");
+            if (!arr.isArray()) {
+                return new LookupResult(false, true, List.of(), "INVALID_PROVIDER_QUERY_RESPONSE");
+            }
+            List<LookupRecord> records = new ArrayList<>();
+            for (JsonNode node : arr) {
+                records.add(new LookupRecord(
+                    node.path("id").asText(""),
+                    node.path("tenant").asText(""),
+                    node.path("payment_id").asText(""),
+                    node.path("merchant_reference").asText(""),
+                    node.path("idempotency_key").asText(""),
+                    node.path("amount_minor").asLong(-1L),
+                    node.path("currency").asText(""),
+                    node.path("status").asText("")
+                ));
+            }
+            return new LookupResult(true, true, records, null);
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            return new LookupResult(false, true, List.of(), "PROVIDER_QUERY_INTERRUPTED");
+        } catch (IOException failure) {
+            return new LookupResult(false, true, List.of(), "PROVIDER_QUERY_IO_ERROR");
         }
     }
 

@@ -26,6 +26,7 @@ def main():
     modes.add_argument("--transactions", action="store_true")
     modes.add_argument("--agent", action="store_true")
     modes.add_argument("--durable", action="store_true")
+    modes.add_argument("--reconciliation", action="store_true")
     parser.add_argument(
         "--live",
         action="store_true",
@@ -194,11 +195,11 @@ def main():
                 "NEXUS_PAYMENT_FAULTS": "true",
             }
             env.update({f"NEXUS_{k}_TOKEN": v for k, v in secrets_by_role.items()})
-            if args.transactions or args.agent or args.durable:
+            if args.transactions or args.agent or args.durable or args.reconciliation:
                 env["NEXUS_TRANSACTION_PAYMENT_ORIGIN"] = f"http://127.0.0.1:{p}"
-                if not args.durable:
+                if not args.durable and not args.reconciliation:
                     env["NEXUS_TRANSACTION_TEST_LOST_ORDER"] = "ORD-PENDING"
-            if args.durable and mode == "commerce":
+            if (args.durable or args.reconciliation) and mode == "commerce":
                 env["NEXUS_TRANSACTION_FAULTS"] = "true"
             if mode == "commerce":
                 commerce_env = env
@@ -219,6 +220,11 @@ def main():
             return exit_code
 
         api = "/api/v1"
+        if args.reconciliation:
+            from reconciliation_smoke import run_reconciliation_suite
+
+            run_reconciliation_suite(ROOT, output, c, p, required, psql, secrets_by_role)
+            return
         if args.durable:
             from durable_smoke import run_durable_suite
 

@@ -76,6 +76,20 @@ class ToolBudget:
 class RunWriteFence:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     blocked: bool = False
+    unresolved_effects: set[str] = field(default_factory=set)
+
+    def latch(self, effect_ref: str | None = None) -> None:
+        self.blocked = True
+        if effect_ref:
+            self.unresolved_effects.add(effect_ref)
+
+    def resolve(self, effect_ref: str) -> bool:
+        if effect_ref not in self.unresolved_effects:
+            return False
+        self.unresolved_effects.discard(effect_ref)
+        if not self.unresolved_effects:
+            self.blocked = False
+        return True
 
 
 @dataclass
@@ -256,7 +270,7 @@ class ToolDispatcher:
                             call, context, binding, entry, args, attempt, digest
                         )
                         if result.certainty is EffectCertainty.UNKNOWN:
-                            fence.blocked = True
+                            fence.latch(result.evidence_ref)
                 if (
                     entry.definition.effect is not EffectClass.READ_ONLY
                     or result.retry is not RetryHint.POSSIBLE

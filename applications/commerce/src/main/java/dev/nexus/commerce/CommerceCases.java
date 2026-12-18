@@ -34,7 +34,7 @@ class CommerceCases {
             actor.tenant(),form.orderId());
         if(!db.queryForList("""
             SELECT id FROM transaction_effects WHERE tenant=? AND order_id=?
-            AND status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED')
+            AND status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED','MANUAL_REVIEW_REQUIRED')
             """,actor.tenant(),form.orderId()).isEmpty()) throw ApiError.conflict("CASE_ORDER_EFFECT_ACTIVE");
         var quote=commerce.quote(actor,form);
         if(!quote.eligible()) throw ApiError.bad(quote.reasons().isEmpty()?"APPROVAL_REQUIRED":quote.reasons().getFirst());
@@ -94,7 +94,7 @@ class CommerceCases {
                    e.local_finalization_state,e.external_refund_id,e.error_code,
                    it.product_name AS item_name,r.reason,o.version AS order_version,o.status AS order_status,
                    EXISTS(SELECT 1 FROM transaction_effects x WHERE x.tenant=c.tenant AND x.order_id=c.order_id
-                       AND x.status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED')) AS order_effect_active
+                       AND x.status IN ('PREPARED','EXECUTING','EXTERNAL_CONFIRMED','FINALIZING','FINALIZATION_PENDING','UNKNOWN','RECONCILIATION_REQUIRED','MANUAL_REVIEW_REQUIRED')) AS order_effect_active
             FROM after_sales_cases c
             JOIN orders o ON o.tenant=c.tenant AND o.id=c.order_id AND o.customer_id=c.customer_id
             JOIN proposals p ON p.tenant=c.tenant AND p.id=c.proposal_id AND p.order_id=c.order_id
@@ -111,7 +111,7 @@ class CommerceCases {
             case "COMMITTED" -> "REFUND_COMPLETED";
             case "PREPARED","EXECUTING" -> "EXECUTING";
             case "EXTERNAL_CONFIRMED","FINALIZING","FINALIZATION_PENDING" -> "FINALIZATION_PENDING";
-            case "UNKNOWN","RECONCILIATION_REQUIRED" -> "MANUAL_REVIEW_REQUIRED";
+            case "UNKNOWN","RECONCILIATION_REQUIRED","MANUAL_REVIEW_REQUIRED" -> "MANUAL_REVIEW_REQUIRED";
             case "FAILED","NO_EFFECT_CONFIRMED" -> "FAILED";
             default -> {
                 if("CANCELLED".equals(row.get("intent_status"))) yield "CANCELLED";
