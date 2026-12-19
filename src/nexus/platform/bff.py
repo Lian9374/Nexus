@@ -34,6 +34,7 @@ from nexus.commerce import (
     SagaSecurityError,
     SagaStore,
 )
+from nexus.evaluation import NexusBenchDataset
 from nexus.hooks import HookDispatcher, HookRegistry, HookSecurityError, install_builtin_hooks
 from nexus.mcp import MCPClientManager
 from nexus.plugins import PluginRegistry
@@ -398,6 +399,20 @@ class RunningNexusPlatformServer:
                             "metrics": backend.saga_coordinator.metrics.to_dict(),
                         },
                     )
+                    return
+                if parts == ["api", "v1", "benchmarks", "datasets"]:
+                    ds = NexusBenchDataset()
+                    self._send_json(200, ds.validate_integrity())
+                    return
+                if parts == ["api", "v1", "benchmarks", "experiments"]:
+                    art_root = backend.data_dir / "benchmarks"
+                    exps: list[dict[str, Any]] = []
+                    if art_root.is_dir():
+                        for child in sorted(art_root.iterdir()):
+                            mf = child / "manifest.json"
+                            if mf.is_file():
+                                exps.append(json.loads(mf.read_text(encoding="utf8")))
+                    self._send_json(200, {"items": exps, "count": len(exps)})
                     return
                 if parts == ["api", "v1", "automations"]:
                     items = [
