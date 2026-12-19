@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Platform v1.0 — Enterprise Agent Control Plane</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-mark">N</span>
+        <div>
+          <div class="brand-title">Nexus</div>
+          <div class="brand-sub">Platform v1.0</div>
+        </div>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="Workspace Mode">
+        <button id="mode-business" class="mode-btn active" role="tab" aria-selected="true" data-i18n="mode_business">Business</button>
+        <button id="mode-developer" class="mode-btn" role="tab" aria-selected="false" data-i18n="mode_developer">Control Plane</button>
+      </div>
+
+      <nav id="nav-list" class="nav-list"></nav>
+
+      <div class="sidebar-footer">
+        <div class="pill-meta">
+          <span class="dot dot-ok"></span>
+          <span id="tenant-label">tenant-commerce</span>
+        </div>
+        <div class="pill-meta muted" id="role-label">developer_admin</div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="breadcrumb">
+          <span id="crumb-mode" class="muted">Business Workspace</span>
+          <span class="sep">/</span>
+          <span id="crumb-view" class="strong">Agent Workspace</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-refresh" class="btn btn-ghost" data-i18n="refresh">Refresh</button>
+          <button id="btn-lang" class="btn btn-ghost" aria-label="Toggle Language">EN / 中文</button>
+          <button id="btn-theme" class="btn btn-ghost" aria-label="Toggle Theme">Theme</button>
+        </div>
+      </header>
+
+      <main id="content" class="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <aside id="drawer" class="drawer hidden" aria-label="Detail Inspector">
+    <div class="drawer-header">
+      <h3 id="drawer-title">Details</h3>
+      <button id="drawer-close" class="btn btn-ghost" aria-label="Close">✕</button>
+    </div>
+    <pre id="drawer-body" class="code-viewer"></pre>
+  </aside>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

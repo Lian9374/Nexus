@@ -1,0 +1,9 @@
+{
+  "name": "nexus-web-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nexus Enterprise Web Platform & Agent Control Plane (P5.3)",
+  "scripts": {
+    "serve": "python -m nexus.platform.bff --port 8090"
+  }
+}
