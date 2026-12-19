@@ -1,0 +1,36 @@
+{
+  "version": "A_PRE_OPTIMIZATION",
+  "git_commit": "4b412f2",
+  "query_plans": {
+    "payment_refunds_by_order": [
+      "SCAN payment_refunds"
+    ],
+    "fulfillment_by_order": [
+      "SCAN fulfillment_orders"
+    ],
+    "sagas_by_tenant": [
+      "SCAN saga_instances",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "proposals_by_tenant": [
+      "SCAN composite_proposals",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ]
+  },
+  "saga_exchange_40": {
+    "p50_ms": 67.327,
+    "p95_ms": 85.07,
+    "p99_ms": 90.637,
+    "throughput_ops_sec": 14.69
+  },
+  "payment_refund_40": {
+    "p50_ms": 2.982,
+    "p95_ms": 3.195
+  },
+  "bff_datasets_api_30": {
+    "p50_ms": 6.122,
+    "p95_ms": 29.754
+  },
+  "tracemalloc_peak_kb": 454.66,
+  "cprofile_top12": "         87481 function calls in 2.535 seconds\n\n   Ordered by: cumulative time\n   List reduced from 74 to 12 due to restriction <12>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n     1360    0.004    0.000    1.708    0.001 {built-in method builtins.next}\n      680    0.005    0.000    1.682    0.002 C:\\Users\\zhour\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\contextlib.py:141(__exit__)\n      680    1.670    0.002    1.670    0.002 {method 'commit' of 'sqlite3.Connection' objects}\n       40    0.016    0.000    1.606    0.040 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:612(execute_saga)\n     1040    0.004    0.000    1.291    0.001 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:138(transaction)\n       40    0.003    0.000    0.862    0.022 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:593(create_saga)\n      320    0.012    0.000    0.829    0.003 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:389(update_step)\n      900    0.047    0.000    0.676    0.001 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:274(get_saga)\n       40    0.022    0.001    0.623    0.016 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:486(check_order_conflict)\n       40    0.008    0.000    0.600    0.015 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:303(list_sagas)\n      900    0.016    0.000    0.509    0.001 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\saga.py:252(_load_steps)\n      320    0.001    0.000    0.412    0.001 C:\\Users\\zhour\\Documents\\ChatGPT\\\u4f5c\u54c1\\Nexus\\src\\nexus\\commerce\\services.py:42(_tx)\n\n\n"
+}

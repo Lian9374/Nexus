@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340">
+<rect width="100%" height="100%" fill="#0f172a" rx="10"/>
+<text x="70" y="28" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Figure 5: Saga & Automation Worker Throughput (Post-Optimization)</text>
+<text x="70" y="48" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11">Saga ops/sec (n=40) vs Automation Queue claim throughput (n=25)</text>
+<line x1="70" y1="270.0" x2="690" y2="270.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="274.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">0/s</text>
+<line x1="70" y1="219.5" x2="690" y2="219.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="223.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">136/s</text>
+<line x1="70" y1="169.0" x2="690" y2="169.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="173.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">271/s</text>
+<line x1="70" y1="118.5" x2="690" y2="118.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="122.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">407/s</text>
+<line x1="70" y1="68.0" x2="690" y2="68.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="72.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">542/s</text>
+<rect x="135.3" y="264.5" width="76.0" height="5.5" fill="#f59e0b" rx="4"/>
+<text x="173.3" y="258.5" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">14.7/s</text>
+<text x="173.3" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">Saga Ver A</text>
+<rect x="342.0" y="259.2" width="76.0" height="10.8" fill="#10b981" rx="4"/>
+<text x="380.0" y="253.2" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">29.1/s</text>
+<text x="380.0" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">Saga Ver B</text>
+<rect x="548.7" y="101.7" width="76.0" height="168.3" fill="#38bdf8" rx="4"/>
+<text x="586.7" y="95.7" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">452.1/s</text>
+<text x="586.7" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">Auto Queue</text>
+</svg>

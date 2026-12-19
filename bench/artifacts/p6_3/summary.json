@@ -1,0 +1,209 @@
+{
+  "experiment_id": "p6_3_performance_and_rc",
+  "created_at": "2026-12-19T13:54:46.429626+00:00",
+  "version_a_baseline": {
+    "version": "A_PRE_OPTIMIZATION",
+    "git_commit": "4b412f2",
+    "query_plans": {
+      "payment_refunds_by_order": [
+        "SCAN payment_refunds"
+      ],
+      "fulfillment_by_order": [
+        "SCAN fulfillment_orders"
+      ],
+      "sagas_by_tenant": [
+        "SCAN saga_instances",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "proposals_by_tenant": [
+        "SCAN composite_proposals",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ]
+    },
+    "saga_exchange_40": {
+      "p50_ms": 67.327,
+      "p95_ms": 85.07,
+      "p99_ms": 90.637,
+      "throughput_ops_sec": 14.69
+    },
+    "payment_refund_40": {
+      "p50_ms": 2.982,
+      "p95_ms": 3.195
+    },
+    "bff_datasets_api_30": {
+      "p50_ms": 6.122,
+      "p95_ms": 29.754
+    },
+    "tracemalloc_peak_kb": 454.66
+  },
+  "version_b_optimized": {
+    "version": "B_POST_OPTIMIZATION",
+    "query_plans": {
+      "payment_refunds_by_order": [
+        "SEARCH payment_refunds USING INDEX idx_payment_refunds_order (order_id=?)"
+      ],
+      "fulfillment_by_order": [
+        "SEARCH fulfillment_orders USING INDEX idx_fulfillment_orders_order (order_id=?)"
+      ],
+      "sagas_by_tenant": [
+        "SEARCH saga_instances USING INDEX idx_saga_instances_tenant_created (tenant_id=?)"
+      ],
+      "proposals_by_tenant": [
+        "SEARCH composite_proposals USING INDEX idx_composite_proposals_tenant_created (tenant_id=?)"
+      ]
+    },
+    "saga_exchange_40": {
+      "p50_ms": 32.71,
+      "p95_ms": 49.209,
+      "p99_ms": 58.059,
+      "throughput_ops_sec": 29.08
+    },
+    "payment_refund_40": {
+      "p50_ms": 0.454,
+      "p95_ms": 0.761
+    },
+    "bff_datasets_api_30": {
+      "p50_ms": 2.893,
+      "p95_ms": 3.152
+    },
+    "tracemalloc_peak_kb": 452.51
+  },
+  "before_after_comparison": {
+    "saga_p50_ms_before": 67.327,
+    "saga_p50_ms_after": 32.71,
+    "saga_p95_ms_before": 85.07,
+    "saga_p95_ms_after": 49.209,
+    "saga_throughput_before_ops_sec": 14.69,
+    "saga_throughput_after_ops_sec": 29.08,
+    "refund_p95_ms_before": 3.195,
+    "refund_p95_ms_after": 0.761,
+    "bff_datasets_p95_ms_before": 29.754,
+    "bff_datasets_p95_ms_after": 3.152
+  },
+  "load_testing": {
+    "api_load_by_concurrency": [
+      {
+        "concurrency": 1,
+        "requests": 6,
+        "failed": 0,
+        "error_rate": 0.0,
+        "throughput_rps": 295.7,
+        "p50_ms": 3.083,
+        "p95_ms": 4.071,
+        "p99_ms": 4.212
+      },
+      {
+        "concurrency": 5,
+        "requests": 30,
+        "failed": 0,
+        "error_rate": 0.0,
+        "throughput_rps": 377.77,
+        "p50_ms": 8.38,
+        "p95_ms": 25.611,
+        "p99_ms": 26.502
+      },
+      {
+        "concurrency": 10,
+        "requests": 60,
+        "failed": 0,
+        "error_rate": 0.0,
+        "throughput_rps": 113.57,
+        "p50_ms": 11.501,
+        "p95_ms": 71.176,
+        "p99_ms": 513.785
+      },
+      {
+        "concurrency": 20,
+        "requests": 120,
+        "failed": 0,
+        "error_rate": 0.0,
+        "throughput_rps": 209.16,
+        "p50_ms": 12.814,
+        "p95_ms": 512.714,
+        "p99_ms": 530.14
+      }
+    ],
+    "automation_queue": {
+      "jobs_claimed": 25,
+      "throughput_jobs_sec": 452.06
+    }
+  },
+  "concurrency_safety_regression_10": {
+    "total_checks": 10,
+    "passed_checks": 10,
+    "zero_violations": true,
+    "checks": [
+      {
+        "check": "1_duplicate_refund",
+        "passed": true
+      },
+      {
+        "check": "2_shared_balance_race",
+        "passed": true
+      },
+      {
+        "check": "3_sku_stock_contention",
+        "passed": true
+      },
+      {
+        "check": "4_concurrent_address_cas",
+        "passed": true
+      },
+      {
+        "check": "5_ship_vs_cancel_cas",
+        "passed": true
+      },
+      {
+        "check": "6_recovery_vs_foreground",
+        "passed": true
+      },
+      {
+        "check": "7_stale_worker_late_write_blocked",
+        "passed": true
+      },
+      {
+        "check": "8_lease_takeover_epoch_monotonic",
+        "passed": true
+      },
+      {
+        "check": "9_duplicate_compensation_idempotent",
+        "passed": true
+      },
+      {
+        "check": "10_automation_duplicate_trigger_dedup",
+        "passed": true
+      }
+    ]
+  },
+  "stability_and_security": {
+    "short_stability_100_cycles": {
+      "note": "Short-duration local stability verification (not multi-day production soak)",
+      "memory_samples_kb_at_25_50_75_100": [
+        3.14,
+        3.15,
+        3.04,
+        2.96
+      ],
+      "peak_memory_kb": 21.58
+    },
+    "security_hardening_checks": {
+      "healthz_200": true,
+      "security_headers_present": true,
+      "readyz_200_all_dbs_ok": true,
+      "customer_blocked_from_studio_403": true,
+      "oversized_body_rejected_413": true,
+      "rate_limit_enforced_429": true
+    },
+    "all_security_checks_passed": true
+  },
+  "figures": [
+    "figures/fig1_task_success_tokens.svg",
+    "figures/fig2_concurrency_throughput_p95.svg",
+    "figures/fig3_db_query_plan_latency.svg",
+    "figures/fig4_saga_refund_latency_before_after.svg",
+    "figures/fig5_automation_worker_throughput.svg",
+    "figures/fig6_memory_stability_trend.svg",
+    "figures/fig7_cost_per_success.svg",
+    "figures/fig8_security_regression.svg"
+  ]
+}

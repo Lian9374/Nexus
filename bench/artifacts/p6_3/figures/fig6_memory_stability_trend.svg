@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340">
+<rect width="100%" height="100%" fill="#0f172a" rx="10"/>
+<text x="70" y="28" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Figure 6: Short-Duration Memory Stability Trend (100 Refund Cycles)</text>
+<text x="70" y="48" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11">Python tracemalloc current KB at 25/50/75/100 cycles (no unbounded leak)</text>
+<line x1="70" y1="270.0" x2="690" y2="270.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="274.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">0KB</text>
+<line x1="70" y1="219.5" x2="690" y2="219.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="223.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">25KB</text>
+<line x1="70" y1="169.0" x2="690" y2="169.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="173.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">50KB</text>
+<line x1="70" y1="118.5" x2="690" y2="118.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="122.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">75KB</text>
+<line x1="70" y1="68.0" x2="690" y2="68.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="72.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">100KB</text>
+<rect x="109.5" y="263.7" width="76.0" height="6.3" fill="#8b5cf6" rx="4"/>
+<text x="147.5" y="257.7" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">3.1KB</text>
+<text x="147.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">n=25</text>
+<rect x="264.5" y="263.6" width="76.0" height="6.4" fill="#8b5cf6" rx="4"/>
+<text x="302.5" y="257.6" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">3.1KB</text>
+<text x="302.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">n=50</text>
+<rect x="419.5" y="263.9" width="76.0" height="6.1" fill="#8b5cf6" rx="4"/>
+<text x="457.5" y="257.9" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">3.0KB</text>
+<text x="457.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">n=75</text>
+<rect x="574.5" y="264.0" width="76.0" height="6.0" fill="#8b5cf6" rx="4"/>
+<text x="612.5" y="258.0" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">3.0KB</text>
+<text x="612.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">n=100</text>
+</svg>

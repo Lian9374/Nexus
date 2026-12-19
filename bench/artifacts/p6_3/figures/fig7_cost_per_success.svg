@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340">
+<rect width="100%" height="100%" fill="#0f172a" rx="10"/>
+<text x="70" y="28" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Figure 7: Simulated Offline Fixture Cost / 1000 Successful Tasks (Tier 1)</text>
+<text x="70" y="48" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11">Tier 2 live-LLM cost is BLOCKED locally; chart shows deterministic fixture cost basis</text>
+<line x1="70" y1="270.0" x2="690" y2="270.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="274.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">0$</text>
+<line x1="70" y1="219.5" x2="690" y2="219.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="223.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">0$</text>
+<line x1="70" y1="169.0" x2="690" y2="169.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="173.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">1$</text>
+<line x1="70" y1="118.5" x2="690" y2="118.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="122.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">1$</text>
+<line x1="70" y1="68.0" x2="690" y2="68.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="72.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">2$</text>
+<rect x="109.5" y="132.6" width="76.0" height="137.4" fill="#ef4444" rx="4"/>
+<text x="147.5" y="126.6" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">1.0$</text>
+<text x="147.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B1 Raw</text>
+<rect x="264.5" y="112.4" width="76.0" height="157.6" fill="#f59e0b" rx="4"/>
+<text x="302.5" y="106.4" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">1.2$</text>
+<text x="302.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B2 Graph*</text>
+<rect x="419.5" y="144.8" width="76.0" height="125.2" fill="#3b82f6" rx="4"/>
+<text x="457.5" y="138.8" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">0.9$</text>
+<text x="457.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B3 Durable*</text>
+<rect x="574.5" y="158.2" width="76.0" height="111.8" fill="#10b981" rx="4"/>
+<text x="612.5" y="152.2" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">0.8$</text>
+<text x="612.5" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B4 Nexus</text>
+</svg>

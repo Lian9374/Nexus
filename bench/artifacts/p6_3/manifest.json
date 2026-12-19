@@ -1,0 +1,15 @@
+{
+  "experiment_id": "p6_3_performance_and_rc",
+  "mode": "formal",
+  "dataset_id": "nexusbench-perf-rc",
+  "dataset_version": "1.0.0",
+  "split": "before_after+load+concurrency10+security",
+  "baselines": [
+    "Version_A_PreOpt",
+    "Version_B_PostOpt"
+  ],
+  "model_reference": "offline-deterministic-tier1 (REAL_MODEL_VALIDATION=BLOCKED)",
+  "random_seed": 42,
+  "status": "COMPLETED",
+  "created_at": "2026-12-19T13:54:46.429626+00:00"
+}

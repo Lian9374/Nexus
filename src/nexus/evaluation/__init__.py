@@ -37,6 +37,13 @@ from .models import (
     TaskDifficulty,
 )
 from .oracle import IndependentBusinessOracle, IsolatedExperimentEnvironment
+from .perf_p63 import (
+    measure_version_b,
+    run_10_concurrency_safety_regressions,
+    run_full_p63_suite,
+    run_load_tests,
+    run_short_stability_and_security_audit,
+)
 from .runner import (
     BenchmarkRunner,
     RunRecord,
@@ -72,8 +79,10 @@ __all__ = [
     "TaskDifficulty",
     "build_freeze_manifest",
     "compute_baseline_metrics",
+    "measure_version_b",
     "paired_bootstrap_ci",
     "percentile",
+    "run_10_concurrency_safety_regressions",
     "run_e02_semantic_idempotency",
     "run_e03_capability_recovery",
     "run_e04_concurrency_safety",
@@ -84,4 +93,7 @@ __all__ = [
     "run_e09_multi_agent_collaboration",
     "run_e10_security_evaluation",
     "run_full_p62_suite",
+    "run_full_p63_suite",
+    "run_load_tests",
+    "run_short_stability_and_security_audit",
 ]

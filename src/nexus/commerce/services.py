@@ -6,6 +6,7 @@ distributed Saga orchestration, forward recovery, and backward compensation.
 """
 
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
@@ -35,19 +36,37 @@ def _open_db(path: Path | str) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), timeout=10.0, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=FULL")
+    # WAL + synchronous=NORMAL is process-crash-safe while removing redundant per-commit fsync stalls (P6.3 OPT-01)
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute("PRAGMA temp_store=MEMORY")
+    conn.execute("PRAGMA cache_size=-16000")
     return conn
+
+
+_CONN_LOCKS: dict[int, threading.RLock] = {}
+_CONN_LOCKS_GUARD = threading.Lock()
+
+
+def _conn_lock(conn: sqlite3.Connection) -> threading.RLock:
+    cid = id(conn)
+    with _CONN_LOCKS_GUARD:
+        lock = _CONN_LOCKS.get(cid)
+        if lock is None:
+            lock = threading.RLock()
+            _CONN_LOCKS[cid] = lock
+        return lock
 
 
 @contextmanager
 def _tx(conn: sqlite3.Connection) -> Iterator[None]:
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        yield
-        conn.commit()
-    except BaseException:
-        conn.rollback()
-        raise
+    with _conn_lock(conn):
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
 
 
 # ---------------------------------------------------------------------------
@@ -87,6 +106,8 @@ class InventoryService:
                     expires_at TEXT NOT NULL,
                     version INTEGER NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS idx_inventory_resv_tenant_sku
+                    ON inventory_reservations(tenant_id, sku_id, reservation_status);
                 """
             )
 
@@ -279,6 +300,8 @@ class FulfillmentService:
                     merchant_reference TEXT NOT NULL UNIQUE,
                     version INTEGER NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS idx_fulfillment_orders_order
+                    ON fulfillment_orders(order_id);
                 """
             )
 
@@ -447,6 +470,8 @@ class PaymentLedgerService:
                     currency TEXT NOT NULL,
                     status TEXT NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS idx_payment_refunds_order
+                    ON payment_refunds(order_id);
                 """
             )
 

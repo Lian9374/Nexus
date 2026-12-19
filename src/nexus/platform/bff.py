@@ -12,6 +12,7 @@ import threading
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from time import monotonic
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -34,7 +35,7 @@ from nexus.commerce import (
     SagaSecurityError,
     SagaStore,
 )
-from nexus.evaluation import NexusBenchDataset
+from nexus.evaluation.datasets import NexusBenchDataset
 from nexus.hooks import HookDispatcher, HookRegistry, HookSecurityError, install_builtin_hooks
 from nexus.mcp import MCPClientManager
 from nexus.plugins import PluginRegistry
@@ -92,7 +93,32 @@ class NexusPlatformBackend:
         )
         self.saga_coordinator = SagaCoordinator(self.saga_store, self.operations)
         self.workspace_runs: list[dict[str, Any]] = []
+        self._db_lock = threading.RLock()
+        # Bounded immutable metadata cache (P6.3 OPT-02; NEVER caches auth, balances, or UNKNOWN effects!)
+        self._cached_dataset_integrity: dict[str, Any] = NexusBenchDataset().validate_integrity()
         self._seed_demo_commerce_state()
+
+    def readiness_check(self) -> dict[str, Any]:
+        """Verify live DB connectivity across all persisted stores for /readyz."""
+        checks: dict[str, str] = {}
+        stores = {
+            "orders": self.orders.db,
+            "payment": self.payment.db,
+            "inventory": self.inventory.db,
+            "fulfillment": self.fulfillment.db,
+            "saga": self.saga_store.db,
+            "automation": self.automation_store.db,
+        }
+        all_ok = True
+        with self._db_lock:
+            for name, conn in stores.items():
+                try:
+                    conn.execute("SELECT 1").fetchone()
+                    checks[name] = "ok"
+                except Exception as exc:
+                    checks[name] = f"error:{exc}"
+                    all_ok = False
+        return {"ready": all_ok, "checks": checks}
 
     def _seed_demo_commerce_state(self) -> None:
         """Seed isolated synthetic demo records (ORD-1024, ORD-2001) if not already present."""
@@ -283,19 +309,52 @@ class RunningNexusPlatformServer:
         web_dir: Path | None = None,
         host: str = "127.0.0.1",
         port: int = 0,
+        max_body_bytes: int = 1_048_576,
+        rate_limit_rpm: int = 600,
     ) -> None:
         self.backend = backend
         self.web_dir = web_dir or (backend.repo_root / "web")
+        self.max_body_bytes = max_body_bytes
+        self.rate_limit_rpm = rate_limit_rpm
+        self._rate_lock = threading.Lock()
+        self._rate_buckets: dict[str, list[float]] = {}
+
+        def _check_rate_limit(key: str) -> bool:
+            now = monotonic()
+            cutoff = now - 60.0
+            with self._rate_lock:
+                bucket = [t for t in self._rate_buckets.get(key, []) if t >= cutoff]
+                if len(bucket) >= self.rate_limit_rpm:
+                    self._rate_buckets[key] = bucket
+                    return False
+                bucket.append(now)
+                self._rate_buckets[key] = bucket
+                return True
+
+        class _BodyTooLargeError(ValueError):
+            pass
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, format: str, *args: object) -> None:
                 return
 
-            def _send_json(self, code: int, payload: Any) -> None:
+            def _send_security_headers(self) -> None:
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline'")
+
+            def _send_json(
+                self, code: int, payload: Any, *, extra_headers: dict[str, str] | None = None
+            ) -> None:
                 encoded = json.dumps(payload, ensure_ascii=False).encode("utf8")
                 self.send_response(code)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(encoded)))
+                self._send_security_headers()
+                if extra_headers:
+                    for hk, hv in extra_headers.items():
+                        self.send_header(hk, hv)
                 self.end_headers()
                 self.wfile.write(encoded)
 
@@ -315,6 +374,7 @@ class RunningNexusPlatformServer:
                 self.send_response(200)
                 self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
                 self.send_header("Content-Length", str(len(data)))
+                self._send_security_headers()
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -326,6 +386,10 @@ class RunningNexusPlatformServer:
 
             def _read_json(self) -> dict[str, Any]:
                 length = int(self.headers.get("Content-Length", "0"))
+                if length > self_outer.max_body_bytes:
+                    raise _BodyTooLargeError(
+                        f"Request body {length} exceeds limit {self_outer.max_body_bytes}"
+                    )
                 if length <= 0:
                     return {}
                 raw = self.rfile.read(length)
@@ -334,15 +398,35 @@ class RunningNexusPlatformServer:
 
             def do_GET(self) -> None:
                 path = urlsplit(self.path).path
+                if path == "/healthz":
+                    self._send_json(200, {"status": "ok", "platform_version": "1.0.0"})
+                    return
+                if path == "/readyz":
+                    rc = backend.readiness_check()
+                    self._send_json(200 if rc["ready"] else 503, rc)
+                    return
                 if not path.startswith("/api/"):
                     self._send_static(path)
                     return
 
-                tenant, _, _ = self._auth()
+                tenant, actor, role = self._auth()
                 parts = [p for p in path.split("/") if p]
 
                 if parts == ["api", "v1", "health"]:
                     self._send_json(200, {"status": "ok", "platform_version": "1.0.0"})
+                    return
+                if not _check_rate_limit(f"{tenant}:{actor}"):
+                    self._send_json(
+                        429,
+                        {"error": "RATE_LIMIT_EXCEEDED"},
+                        extra_headers={"Retry-After": "1"},
+                    )
+                    return
+                if len(parts) >= 3 and parts[2] in {"studio", "benchmarks"} and role == "customer":
+                    self._send_json(
+                        403,
+                        {"error": "FORBIDDEN_ROLE", "detail": "Developer/Operator role required"},
+                    )
                     return
                 if parts == ["api", "v1", "studio", "readiness"]:
                     self._send_json(200, {"items": backend.readiness_matrix()})
@@ -373,29 +457,31 @@ class RunningNexusPlatformServer:
                     self._send_json(200, {"items": runs, "count": len(runs)})
                     return
                 if parts == ["api", "v1", "commerce", "overview"]:
-                    rows = backend.orders.db.execute(
-                        "SELECT order_id FROM commerce_orders WHERE tenant_id=?", (tenant,)
-                    ).fetchall()
-                    orders_list = [
-                        backend.orders.get_order(r["order_id"], mask_pii=True) for r in rows
-                    ]
-                    prop_rows = backend.saga_store.db.execute(
-                        "SELECT proposal_id FROM composite_proposals WHERE tenant_id=? ORDER BY created_at DESC",
-                        (tenant,),
-                    ).fetchall()
-                    props = []
-                    for pr in prop_rows:
-                        p_obj = backend.saga_store.get_proposal(pr["proposal_id"])
-                        if p_obj is not None:
-                            props.append(p_obj.to_dict(mask_pii=True))
-                    sagas = [s.to_dict() for s in backend.saga_store.list_sagas(tenant_id=tenant)]
-                    inv_rows = [
-                        dict(r)
-                        for r in backend.inventory.db.execute(
-                            "SELECT * FROM inventory_items WHERE tenant_id=?", (tenant,)
+                    with backend._db_lock:
+                        rows = backend.orders.db.execute(
+                            "SELECT order_id FROM commerce_orders WHERE tenant_id=?", (tenant,)
                         ).fetchall()
-                    ]
-                    refunds = backend.payment.list_refunds()
+                        orders_list = [
+                            backend.orders.get_order(r["order_id"], mask_pii=True) for r in rows
+                        ]
+                        prop_rows = backend.saga_store.db.execute(
+                            "SELECT proposal_id FROM composite_proposals WHERE tenant_id=? ORDER BY created_at DESC",
+                            (tenant,),
+                        ).fetchall()
+                        props = []
+                        for pr in prop_rows:
+                            p_obj = backend.saga_store.get_proposal(pr["proposal_id"])
+                            if p_obj is not None:
+                                props.append(p_obj.to_dict(mask_pii=True))
+                        sagas = [s.to_dict() for s in backend.saga_store.list_sagas(tenant_id=tenant)]
+                        inv_rows = [
+                            dict(r)
+                            for r in backend.inventory.db.execute(
+                                "SELECT * FROM inventory_items WHERE tenant_id=?", (tenant,)
+                            ).fetchall()
+                        ]
+                        refunds = backend.payment.list_refunds()
+                        metrics_snap = backend.saga_coordinator.metrics.to_dict()
                     self._send_json(
                         200,
                         {
@@ -404,13 +490,12 @@ class RunningNexusPlatformServer:
                             "sagas": sagas,
                             "inventory": inv_rows,
                             "refunds": refunds,
-                            "metrics": backend.saga_coordinator.metrics.to_dict(),
+                            "metrics": metrics_snap,
                         },
                     )
                     return
                 if parts == ["api", "v1", "benchmarks", "datasets"]:
-                    ds = NexusBenchDataset()
-                    self._send_json(200, ds.validate_integrity())
+                    self._send_json(200, backend._cached_dataset_integrity)
                     return
                 if parts == ["api", "v1", "benchmarks", "experiments"]:
                     exps: list[dict[str, Any]] = []
@@ -472,7 +557,21 @@ class RunningNexusPlatformServer:
                 path = urlsplit(self.path).path
                 tenant, actor, role = self._auth()
                 parts = [p for p in path.split("/") if p]
-                body = self._read_json()
+                if not _check_rate_limit(f"{tenant}:{actor}"):
+                    self._send_json(
+                        429,
+                        {"error": "RATE_LIMIT_EXCEEDED"},
+                        extra_headers={"Retry-After": "1"},
+                    )
+                    return
+                try:
+                    body = self._read_json()
+                except _BodyTooLargeError as exc:
+                    self._send_json(413, {"error": "PAYLOAD_TOO_LARGE", "detail": str(exc)})
+                    return
+                except json.JSONDecodeError:
+                    self._send_json(400, {"error": "INVALID_JSON"})
+                    return
 
                 try:
                     if parts == ["api", "v1", "workspace", "run"]:

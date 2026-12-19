@@ -129,7 +129,9 @@ class SagaStore:
         self.db = sqlite3.connect(str(db_path), timeout=10.0, isolation_level=None, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.execute("PRAGMA synchronous=FULL")
+        self.db.execute("PRAGMA synchronous=NORMAL")
+        self.db.execute("PRAGMA temp_store=MEMORY")
+        self.db.execute("PRAGMA cache_size=-16000")
         self._init_schema()
 
     def close(self) -> None:
@@ -204,6 +206,12 @@ class SagaStore:
                     payload_json TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS idx_saga_instances_tenant_created
+                    ON saga_instances(tenant_id, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_composite_proposals_tenant_created
+                    ON composite_proposals(tenant_id, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_saga_events_saga_seq
+                    ON saga_events(saga_id, seq);
                 """
             )
 

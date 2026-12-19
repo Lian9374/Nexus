@@ -1,5 +1,6 @@
 """BenchmarkRunner, MetricCalculator, Paired Bootstrap Statistics, and Artifact Persistence."""
 
+import asyncio
 import csv
 import json
 import math
@@ -141,6 +142,7 @@ class BenchmarkRunner:
         repetitions: int = 1,
         random_seed: int = 42,
         max_total_cost_usd: float = 5.0,
+        max_concurrency: int = 1,
     ) -> dict[str, Any]:
         exp_dir = self.artifacts_root / experiment_id
         exp_dir.mkdir(parents=True, exist_ok=True)
@@ -166,36 +168,56 @@ class BenchmarkRunner:
         for b in baselines:
             await b.initialize({"seed": random_seed})
 
+        async def _run_one(rep: int, task: BenchmarkTask, b: BenchmarkAgentAdapter) -> RunRecord:
+            work_dir = exp_dir / "sandboxes" / f"{b.baseline_id}_{task.task_id}_r{rep}"
+            env = IsolatedExperimentEnvironment(work_dir, task)
+            user_sim = ScriptedUserSimulator(task)
+            try:
+                exec_res = await b.execute(task, env, user_sim)
+                verdict = self.oracle.evaluate(task, exec_res, env)
+                rec = RunRecord(
+                    task_id=task.task_id,
+                    category=task.category.value,
+                    difficulty=task.difficulty.value,
+                    baseline_id=b.baseline_id,
+                    repetition=rep,
+                    execution=exec_res,
+                    verdict=verdict,
+                )
+                (oracle_dir / f"{exec_res.execution_id}.json").write_text(
+                    json.dumps(verdict.to_dict(), indent=2), encoding="utf8"
+                )
+                return rec
+            finally:
+                env.close()
+                shutil.rmtree(work_dir, ignore_errors=True)
+
         try:
-            for rep in range(1, repetitions + 1):
-                for task in tasks:
-                    for b in baselines:
-                        if spent_usd >= max_total_cost_usd:
-                            break
-                        work_dir = exp_dir / "sandboxes" / f"{b.baseline_id}_{task.task_id}_r{rep}"
-                        env = IsolatedExperimentEnvironment(work_dir, task)
-                        user_sim = ScriptedUserSimulator(task)
-                        try:
-                            exec_res = await b.execute(task, env, user_sim)
-                            verdict = self.oracle.evaluate(task, exec_res, env)
-                            if exec_res.cost_usd is not None:
-                                spent_usd += exec_res.cost_usd
-                            rec = RunRecord(
-                                task_id=task.task_id,
-                                category=task.category.value,
-                                difficulty=task.difficulty.value,
-                                baseline_id=b.baseline_id,
-                                repetition=rep,
-                                execution=exec_res,
-                                verdict=verdict,
-                            )
+            if max_concurrency <= 1:
+                for rep in range(1, repetitions + 1):
+                    for task in tasks:
+                        for b in baselines:
+                            if spent_usd >= max_total_cost_usd:
+                                break
+                            rec = await _run_one(rep, task, b)
+                            if rec.execution.cost_usd is not None:
+                                spent_usd += rec.execution.cost_usd
                             records.append(rec)
-                            (oracle_dir / f"{exec_res.execution_id}.json").write_text(
-                                json.dumps(verdict.to_dict(), indent=2), encoding="utf8"
-                            )
-                        finally:
-                            env.close()
-                            shutil.rmtree(work_dir, ignore_errors=True)
+            else:
+                sem = asyncio.Semaphore(max_concurrency)
+
+                async def _bounded(rep: int, task: BenchmarkTask, b: BenchmarkAgentAdapter) -> RunRecord:
+                    async with sem:
+                        return await _run_one(rep, task, b)
+
+                coros = [
+                    _bounded(rep, task, b)
+                    for rep in range(1, repetitions + 1)
+                    for task in tasks
+                    for b in baselines
+                ]
+                results_batch = await asyncio.gather(*coros)
+                records.extend(results_batch)
         finally:
             for b in baselines:
                 await b.cleanup()
