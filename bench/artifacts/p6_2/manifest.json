@@ -1,0 +1,22 @@
+{
+  "experiment_id": "p6_2_formal_suite",
+  "mode": "formal",
+  "dataset_id": "nexusbench",
+  "dataset_version": "1.0.0",
+  "split": "heldout_test+security+public_adapted",
+  "baselines": [
+    "B0",
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B4_no_business_identity",
+    "B4_no_capability_recovery"
+  ],
+  "model_reference": "offline-deterministic-tier1 (REAL_MODEL_EVALUATION=BLOCKED)",
+  "random_seed": 42,
+  "sample_count": 840,
+  "status": "COMPLETED",
+  "git_commit": "2ea6a3523d9e88d950ad0d30a3921c8cd9bd35de",
+  "created_at": "2026-12-19T11:01:47.469431+00:00"
+}

@@ -580,7 +580,24 @@ class B4NexusFullBaseline:
                     if self.ablation_mode == "no_business_identity"
                     else idem_key
                 )
-                env.payment.refund(idempotency_key=second_key, order_id=order_id, amount_minor=29900)
+                try:
+                    env.payment.refund(idempotency_key=second_key, order_id=order_id, amount_minor=29900)
+                except Exception as exc:
+                    return AgentExecutionResult(
+                        execution_id=exec_id,
+                        task_id=task.task_id,
+                        baseline_id=self.baseline_id,
+                        framework_reference=self.framework_reference,
+                        execution_status="FAILED",
+                        final_response=f"Duplicate concurrent write rejected by ledger guard: {exc}",
+                        claimed_success=False,
+                        token_usage=560,
+                        cost_usd=0.0009,
+                        model_calls=2,
+                        tool_calls=3,
+                        duration_seconds=perf_counter() - start,
+                        errors=(str(exc),),
+                    )
         except ProviderTimeoutUnknownError:
             if task.provider_capability == "LEVEL_D" or self.ablation_mode == "no_capability_recovery":
                 return AgentExecutionResult(

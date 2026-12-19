@@ -1,0 +1,21 @@
+{
+  "experiment_id": "e01_public_adapted",
+  "mode": "formal",
+  "dataset_id": "public-retail-adapted",
+  "dataset_version": "adapted-0.1",
+  "split": "public_adapted",
+  "baselines": [
+    "B0",
+    "B1",
+    "B3",
+    "B4"
+  ],
+  "model_reference": "offline-deterministic-tier1 (REAL_MODEL_EVALUATION=BLOCKED)",
+  "random_seed": 42,
+  "repetitions": 1,
+  "started_at": "2026-12-19T11:05:13.999154+00:00",
+  "finished_at": "2026-12-19T11:05:23.975277+00:00",
+  "sample_count": 40,
+  "status": "COMPLETED",
+  "notes": "PILOT / OFFLINE INFRASTRUCTURE VERIFICATION \u2014 not a formal live-LLM superiority claim."
+}

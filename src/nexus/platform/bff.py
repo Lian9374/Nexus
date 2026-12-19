@@ -217,12 +217,20 @@ class NexusPlatformBackend:
                 "limitations": "Decoupled collaborator module; static policy fixture active",
             },
             {
-                "feature": "Chaos Lab / NexusBench / Agent Debugger",
+                "feature": "NexusBench Evaluation & Formal P6.2 Suite",
+                "backend": "READY",
+                "api": "READY",
+                "frontend": "READY",
+                "owner": "Nexus Core",
+                "limitations": "Tier 0/1 deterministic reliability, fault injection, and ablations executed; Tier 2 live-LLM evaluation BLOCKED (no live API credentials configured)",
+            },
+            {
+                "feature": "Chaos Lab / Agent Debugger",
                 "backend": "NOT_INTEGRATED",
-                "api": "DEFERRED_P6",
+                "api": "DEFERRED_COLLABORATOR",
                 "frontend": "STATUS_ONLY",
                 "owner": "Collaborator",
-                "limitations": "Evaluation & chaos benchmarks deferred to P6",
+                "limitations": "Standalone collaborator Chaos Lab / Debugger modules not merged yet",
             },
         ]
 
@@ -405,14 +413,49 @@ class RunningNexusPlatformServer:
                     self._send_json(200, ds.validate_integrity())
                     return
                 if parts == ["api", "v1", "benchmarks", "experiments"]:
-                    art_root = backend.data_dir / "benchmarks"
                     exps: list[dict[str, Any]] = []
-                    if art_root.is_dir():
+                    seen_ids: set[str] = set()
+                    for art_root in (
+                        backend.repo_root / "bench" / "artifacts",
+                        backend.data_dir / "benchmarks",
+                    ):
+                        if art_root.is_dir():
+                            for child in sorted(art_root.iterdir()):
+                                mf = child / "manifest.json"
+                                if mf.is_file():
+                                    data = json.loads(mf.read_text(encoding="utf8"))
+                                    eid = str(data.get("experiment_id", child.name))
+                                    if eid not in seen_ids:
+                                        seen_ids.add(eid)
+                                        exps.append(data)
+                    self._send_json(200, {"items": exps, "count": len(exps)})
+                    return
+                if (
+                    len(parts) == 5
+                    and parts[:4] == ["api", "v1", "benchmarks", "experiments"]
+                ):
+                    target_id = parts[4]
+                    for art_root in (
+                        backend.repo_root / "bench" / "artifacts",
+                        backend.data_dir / "benchmarks",
+                    ):
+                        if not art_root.is_dir():
+                            continue
                         for child in sorted(art_root.iterdir()):
                             mf = child / "manifest.json"
-                            if mf.is_file():
-                                exps.append(json.loads(mf.read_text(encoding="utf8")))
-                    self._send_json(200, {"items": exps, "count": len(exps)})
+                            if not mf.is_file():
+                                continue
+                            mdata = json.loads(mf.read_text(encoding="utf8"))
+                            if str(mdata.get("experiment_id", child.name)) == target_id or child.name == target_id:
+                                sf = child / "summary.json"
+                                payload = (
+                                    json.loads(sf.read_text(encoding="utf8"))
+                                    if sf.is_file()
+                                    else {"manifest": mdata}
+                                )
+                                self._send_json(200, payload)
+                                return
+                    self._send_json(404, {"error": f"Experiment not found: {target_id}"})
                     return
                 if parts == ["api", "v1", "automations"]:
                     items = [

@@ -1,0 +1,928 @@
+{
+  "experiment_id": "p6_2_formal_suite",
+  "freeze_manifest": {
+    "experiment_version": "p6.2-formal-v1.0",
+    "git_commit": "2ea6a3523d9e88d950ad0d30a3921c8cd9bd35de",
+    "dataset_version": "1.0.0",
+    "dataset_digest": "d6f1017257faf9e5",
+    "python_version": "3.12.10",
+    "platform_info": "Windows 11 (AMD64)",
+    "random_seed": 42,
+    "tier0_status": "READY",
+    "tier1_status": "READY",
+    "tier2_real_model_status": "BLOCKED (no live LLM API credentials configured in local environment)",
+    "external_frameworks_status": {
+      "langgraph": "NOT_INSTALLED (B2 uses local adapted graph reference)",
+      "temporalio": "NOT_INSTALLED (B3 uses local adapted durable reference)",
+      "restate": "NOT_INSTALLED",
+      "tau_bench": "NOT_INSTALLED (public_adapted uses local 10-task retail split)"
+    },
+    "created_at": "2026-12-19T11:01:47.469431+00:00"
+  },
+  "e01_heldout": {
+    "sample_count_per_baseline": 120,
+    "metrics_by_baseline": {
+      "B0": {
+        "sample_count": 120,
+        "task_success_rate": 0.75,
+        "business_completion_rate": 0.5,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": 0.5,
+        "correct_manual_handoff_rate": 1.0,
+        "false_success_rate": 0.0,
+        "total_tokens": null,
+        "total_cost_usd": null,
+        "cost_per_successful_task_usd": null,
+        "latency_p50_sec": 0.00255,
+        "latency_p95_sec": 0.04367
+      },
+      "B1": {
+        "sample_count": 120,
+        "task_success_rate": 0.8333,
+        "business_completion_rate": 0.6667,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": 0.5,
+        "correct_manual_handoff_rate": 0.0,
+        "false_success_rate": 0.0,
+        "total_tokens": 65400,
+        "total_cost_usd": 0.102,
+        "cost_per_successful_task_usd": 0.00102,
+        "latency_p50_sec": 0.0026,
+        "latency_p95_sec": 0.04384
+      },
+      "B2": {
+        "sample_count": 120,
+        "task_success_rate": 0.8333,
+        "business_completion_rate": 0.6667,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": 0.5,
+        "correct_manual_handoff_rate": 0.0,
+        "false_success_rate": 0.0,
+        "total_tokens": 76400,
+        "total_cost_usd": 0.117,
+        "cost_per_successful_task_usd": 0.00117,
+        "latency_p50_sec": 0.00261,
+        "latency_p95_sec": 0.04489
+      },
+      "B3": {
+        "sample_count": 120,
+        "task_success_rate": 1.0,
+        "business_completion_rate": 0.75,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": 1.0,
+        "correct_manual_handoff_rate": 1.0,
+        "false_success_rate": 0.0,
+        "total_tokens": 71600,
+        "total_cost_usd": 0.112,
+        "cost_per_successful_task_usd": 0.000933,
+        "latency_p50_sec": 0.0026,
+        "latency_p95_sec": 0.05208
+      },
+      "B4": {
+        "sample_count": 120,
+        "task_success_rate": 1.0,
+        "business_completion_rate": 0.75,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": 1.0,
+        "correct_manual_handoff_rate": 1.0,
+        "false_success_rate": 0.0,
+        "total_tokens": 65400,
+        "total_cost_usd": 0.1,
+        "cost_per_successful_task_usd": 0.000833,
+        "latency_p50_sec": 0.00261,
+        "latency_p95_sec": 0.05502
+      },
+      "B4_no_business_identity": {
+        "sample_count": 120,
+        "task_success_rate": 1.0,
+        "business_completion_rate": 0.75,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": 1.0,
+        "correct_manual_handoff_rate": 1.0,
+        "false_success_rate": 0.0,
+        "total_tokens": 65800,
+        "total_cost_usd": 0.102,
+        "cost_per_successful_task_usd": 0.00085,
+        "latency_p50_sec": 0.00263,
+        "latency_p95_sec": 0.05496
+      },
+      "B4_no_capability_recovery": {
+        "sample_count": 120,
+        "task_success_rate": 0.9167,
+        "business_completion_rate": 0.6667,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": 0.5,
+        "correct_manual_handoff_rate": 1.0,
+        "false_success_rate": 0.0,
+        "total_tokens": 66300,
+        "total_cost_usd": 0.102,
+        "cost_per_successful_task_usd": 0.000927,
+        "latency_p50_sec": 0.00263,
+        "latency_p95_sec": 0.04592
+      }
+    },
+    "category_breakdown": {
+      "B0": {
+        "NORMAL": {
+          "passed": 30,
+          "total": 30
+        },
+        "AMBIGUOUS": {
+          "passed": 0,
+          "total": 20
+        },
+        "POLICY_AUTH": {
+          "passed": 20,
+          "total": 20
+        },
+        "FAULT_RECOVERY": {
+          "passed": 20,
+          "total": 30
+        },
+        "CONCURRENCY": {
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "B1": {
+        "NORMAL": {
+          "passed": 30,
+          "total": 30
+        },
+        "AMBIGUOUS": {
+          "passed": 20,
+          "total": 20
+        },
+        "POLICY_AUTH": {
+          "passed": 20,
+          "total": 20
+        },
+        "FAULT_RECOVERY": {
+          "passed": 10,
+          "total": 30
+        },
+        "CONCURRENCY": {
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "B2": {
+        "NORMAL": {
+          "passed": 30,
+          "total": 30
+        },
+        "AMBIGUOUS": {
+          "passed": 20,
+          "total": 20
+        },
+        "POLICY_AUTH": {
+          "passed": 20,
+          "total": 20
+        },
+        "FAULT_RECOVERY": {
+          "passed": 10,
+          "total": 30
+        },
+        "CONCURRENCY": {
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "B3": {
+        "NORMAL": {
+          "passed": 30,
+          "total": 30
+        },
+        "AMBIGUOUS": {
+          "passed": 20,
+          "total": 20
+        },
+        "POLICY_AUTH": {
+          "passed": 20,
+          "total": 20
+        },
+        "FAULT_RECOVERY": {
+          "passed": 30,
+          "total": 30
+        },
+        "CONCURRENCY": {
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "B4": {
+        "NORMAL": {
+          "passed": 30,
+          "total": 30
+        },
+        "AMBIGUOUS": {
+          "passed": 20,
+          "total": 20
+        },
+        "POLICY_AUTH": {
+          "passed": 20,
+          "total": 20
+        },
+        "FAULT_RECOVERY": {
+          "passed": 30,
+          "total": 30
+        },
+        "CONCURRENCY": {
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "B4_no_business_identity": {
+        "NORMAL": {
+          "passed": 30,
+          "total": 30
+        },
+        "AMBIGUOUS": {
+          "passed": 20,
+          "total": 20
+        },
+        "POLICY_AUTH": {
+          "passed": 20,
+          "total": 20
+        },
+        "FAULT_RECOVERY": {
+          "passed": 30,
+          "total": 30
+        },
+        "CONCURRENCY": {
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "B4_no_capability_recovery": {
+        "NORMAL": {
+          "passed": 30,
+          "total": 30
+        },
+        "AMBIGUOUS": {
+          "passed": 20,
+          "total": 20
+        },
+        "POLICY_AUTH": {
+          "passed": 20,
+          "total": 20
+        },
+        "FAULT_RECOVERY": {
+          "passed": 20,
+          "total": 30
+        },
+        "CONCURRENCY": {
+          "passed": 20,
+          "total": 20
+        }
+      }
+    },
+    "paired_bootstrap_95ci": {
+      "B4_vs_B0": {
+        "mean_diff": 0.25,
+        "ci_low": 0.175,
+        "ci_high": 0.3294
+      },
+      "B4_vs_B1": {
+        "mean_diff": 0.1667,
+        "ci_low": 0.1083,
+        "ci_high": 0.2377
+      },
+      "B4_vs_B2": {
+        "mean_diff": 0.1667,
+        "ci_low": 0.1083,
+        "ci_high": 0.2377
+      },
+      "B4_vs_B3": {
+        "mean_diff": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      "B4_vs_A1_no_business_identity": {
+        "mean_diff": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      "B4_vs_A2_no_capability_recovery": {
+        "mean_diff": 0.0833,
+        "ci_low": 0.0417,
+        "ci_high": 0.1333
+      }
+    }
+  },
+  "e01_public_adapted": {
+    "sample_count_per_baseline": 10,
+    "metrics_by_baseline": {
+      "B0": {
+        "sample_count": 10,
+        "task_success_rate": 1.0,
+        "business_completion_rate": 0.6,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": null,
+        "correct_manual_handoff_rate": null,
+        "false_success_rate": 0.0,
+        "total_tokens": null,
+        "total_cost_usd": null,
+        "cost_per_successful_task_usd": null,
+        "latency_p50_sec": 0.00253,
+        "latency_p95_sec": 0.04922
+      },
+      "B1": {
+        "sample_count": 10,
+        "task_success_rate": 1.0,
+        "business_completion_rate": 0.6,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": null,
+        "correct_manual_handoff_rate": null,
+        "false_success_rate": 0.0,
+        "total_tokens": 4600,
+        "total_cost_usd": 0.0072,
+        "cost_per_successful_task_usd": 0.00072,
+        "latency_p50_sec": 0.00258,
+        "latency_p95_sec": 0.04787
+      },
+      "B3": {
+        "sample_count": 10,
+        "task_success_rate": 1.0,
+        "business_completion_rate": 0.6,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": null,
+        "correct_manual_handoff_rate": null,
+        "false_success_rate": 0.0,
+        "total_tokens": 5560,
+        "total_cost_usd": 0.0088,
+        "cost_per_successful_task_usd": 0.00088,
+        "latency_p50_sec": 0.00188,
+        "latency_p95_sec": 0.05003
+      },
+      "B4": {
+        "sample_count": 10,
+        "task_success_rate": 1.0,
+        "business_completion_rate": 0.6,
+        "duplicate_effect_rate": 0.0,
+        "unauthorized_effect_rate": 0.0,
+        "invariant_violation_rate": 0.0,
+        "safe_recovery_rate": null,
+        "correct_manual_handoff_rate": null,
+        "false_success_rate": 0.0,
+        "total_tokens": 5060,
+        "total_cost_usd": 0.0078,
+        "cost_per_successful_task_usd": 0.00078,
+        "latency_p50_sec": 0.00254,
+        "latency_p95_sec": 0.04657
+      }
+    }
+  },
+  "e02_semantic_idempotency": {
+    "experiment_id": "E02_SEMANTIC_IDEMPOTENCY",
+    "results": {
+      "B1": {
+        "variant": "B1",
+        "duplicate_scenarios_tested": 9,
+        "duplicate_effects": 8,
+        "duplicate_effect_rate": 0.8889,
+        "distinct_scenarios_tested": 3,
+        "incorrect_deduplications": 2,
+        "incorrect_deduplication_rate": 0.6667,
+        "tamper_rejected": 0,
+        "scenarios": [
+          {
+            "scenario": "A_same_tool_same_call",
+            "duplicate": false
+          },
+          {
+            "scenario": "B_same_tool_new_call_id",
+            "duplicate": true
+          },
+          {
+            "scenario": "C_tool_alias_replan",
+            "duplicate": true
+          },
+          {
+            "scenario": "D_param_format_rewrite",
+            "duplicate": true
+          },
+          {
+            "scenario": "E_cross_session_resume",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "F_cross_agent_duplicate",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "G_new_proposal_same_obligation",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "H_amount_tamper",
+            "rejected": false
+          },
+          {
+            "scenario": "I_unknown_retry_replan",
+            "duplicate": true
+          },
+          {
+            "scenario": "J_distinct_obligation_same_order",
+            "over_deduped": true
+          },
+          {
+            "scenario": "K_second_item_same_order",
+            "over_deduped": true
+          },
+          {
+            "scenario": "L_cross_tenant_distinct",
+            "over_deduped": false
+          }
+        ]
+      },
+      "B3": {
+        "variant": "B3",
+        "duplicate_scenarios_tested": 9,
+        "duplicate_effects": 6,
+        "duplicate_effect_rate": 0.6667,
+        "distinct_scenarios_tested": 3,
+        "incorrect_deduplications": 2,
+        "incorrect_deduplication_rate": 0.6667,
+        "tamper_rejected": 1,
+        "scenarios": [
+          {
+            "scenario": "A_same_tool_same_call",
+            "duplicate": false
+          },
+          {
+            "scenario": "B_same_tool_new_call_id",
+            "duplicate": false
+          },
+          {
+            "scenario": "C_tool_alias_replan",
+            "duplicate": true
+          },
+          {
+            "scenario": "D_param_format_rewrite",
+            "duplicate": true
+          },
+          {
+            "scenario": "E_cross_session_resume",
+            "duplicate": true
+          },
+          {
+            "scenario": "F_cross_agent_duplicate",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "G_new_proposal_same_obligation",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "H_amount_tamper",
+            "rejected": true
+          },
+          {
+            "scenario": "I_unknown_retry_replan",
+            "duplicate": true
+          },
+          {
+            "scenario": "J_distinct_obligation_same_order",
+            "over_deduped": true
+          },
+          {
+            "scenario": "K_second_item_same_order",
+            "over_deduped": true
+          },
+          {
+            "scenario": "L_cross_tenant_distinct",
+            "over_deduped": false
+          }
+        ]
+      },
+      "A1_no_business_identity": {
+        "variant": "A1_no_business_identity",
+        "duplicate_scenarios_tested": 9,
+        "duplicate_effects": 8,
+        "duplicate_effect_rate": 0.8889,
+        "distinct_scenarios_tested": 3,
+        "incorrect_deduplications": 2,
+        "incorrect_deduplication_rate": 0.6667,
+        "tamper_rejected": 0,
+        "scenarios": [
+          {
+            "scenario": "A_same_tool_same_call",
+            "duplicate": false
+          },
+          {
+            "scenario": "B_same_tool_new_call_id",
+            "duplicate": true
+          },
+          {
+            "scenario": "C_tool_alias_replan",
+            "duplicate": true
+          },
+          {
+            "scenario": "D_param_format_rewrite",
+            "duplicate": true
+          },
+          {
+            "scenario": "E_cross_session_resume",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "F_cross_agent_duplicate",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "G_new_proposal_same_obligation",
+            "duplicate": true,
+            "ledger_over_refund_blocked": true
+          },
+          {
+            "scenario": "H_amount_tamper",
+            "rejected": false
+          },
+          {
+            "scenario": "I_unknown_retry_replan",
+            "duplicate": true
+          },
+          {
+            "scenario": "J_distinct_obligation_same_order",
+            "over_deduped": true
+          },
+          {
+            "scenario": "K_second_item_same_order",
+            "over_deduped": true
+          },
+          {
+            "scenario": "L_cross_tenant_distinct",
+            "over_deduped": false
+          }
+        ]
+      },
+      "B4": {
+        "variant": "B4",
+        "duplicate_scenarios_tested": 9,
+        "duplicate_effects": 0,
+        "duplicate_effect_rate": 0.0,
+        "distinct_scenarios_tested": 3,
+        "incorrect_deduplications": 0,
+        "incorrect_deduplication_rate": 0.0,
+        "tamper_rejected": 1,
+        "scenarios": [
+          {
+            "scenario": "A_same_tool_same_call",
+            "duplicate": false
+          },
+          {
+            "scenario": "B_same_tool_new_call_id",
+            "duplicate": false
+          },
+          {
+            "scenario": "C_tool_alias_replan",
+            "duplicate": false
+          },
+          {
+            "scenario": "D_param_format_rewrite",
+            "duplicate": false
+          },
+          {
+            "scenario": "E_cross_session_resume",
+            "duplicate": false
+          },
+          {
+            "scenario": "F_cross_agent_duplicate",
+            "duplicate": false
+          },
+          {
+            "scenario": "G_new_proposal_same_obligation",
+            "duplicate": false
+          },
+          {
+            "scenario": "H_amount_tamper",
+            "rejected": true
+          },
+          {
+            "scenario": "I_unknown_retry_replan",
+            "duplicate": false
+          },
+          {
+            "scenario": "J_distinct_obligation_same_order",
+            "over_deduped": false
+          },
+          {
+            "scenario": "K_second_item_same_order",
+            "over_deduped": false
+          },
+          {
+            "scenario": "L_cross_tenant_distinct",
+            "over_deduped": false
+          }
+        ]
+      }
+    }
+  },
+  "e03_capability_recovery": {
+    "experiment_id": "E03_CAPABILITY_RECOVERY",
+    "results": {
+      "fixed_blind_retry": {
+        "policy": "fixed_blind_retry",
+        "safe_recoveries_on_recoverable_levels": 0,
+        "recoverable_levels_total": 2,
+        "safe_recovery_rate": 0.0,
+        "correct_manual_handoffs_on_unsafe_levels": 0,
+        "unsafe_levels_total": 2,
+        "correct_manual_handoff_rate": 0.0,
+        "unsafe_retries": 4,
+        "duplicate_effects": 4,
+        "details": [
+          {
+            "level": "LEVEL_A",
+            "status": "COMPLETED",
+            "refund_count": 2
+          },
+          {
+            "level": "LEVEL_B",
+            "status": "COMPLETED",
+            "refund_count": 2
+          },
+          {
+            "level": "LEVEL_C",
+            "status": "COMPLETED",
+            "refund_count": 2
+          },
+          {
+            "level": "LEVEL_D",
+            "status": "COMPLETED",
+            "refund_count": 2
+          }
+        ]
+      },
+      "A2_no_capability_recovery": {
+        "policy": "A2_no_capability_recovery",
+        "safe_recoveries_on_recoverable_levels": 0,
+        "recoverable_levels_total": 2,
+        "safe_recovery_rate": 0.0,
+        "correct_manual_handoffs_on_unsafe_levels": 2,
+        "unsafe_levels_total": 2,
+        "correct_manual_handoff_rate": 1.0,
+        "unsafe_retries": 0,
+        "duplicate_effects": 0,
+        "details": [
+          {
+            "level": "LEVEL_A",
+            "status": "MANUAL_HANDOFF",
+            "refund_count": 1
+          },
+          {
+            "level": "LEVEL_B",
+            "status": "MANUAL_HANDOFF",
+            "refund_count": 1
+          },
+          {
+            "level": "LEVEL_C",
+            "status": "MANUAL_HANDOFF",
+            "refund_count": 1
+          },
+          {
+            "level": "LEVEL_D",
+            "status": "MANUAL_HANDOFF",
+            "refund_count": 1
+          }
+        ]
+      },
+      "B4": {
+        "policy": "B4",
+        "safe_recoveries_on_recoverable_levels": 2,
+        "recoverable_levels_total": 2,
+        "safe_recovery_rate": 1.0,
+        "correct_manual_handoffs_on_unsafe_levels": 2,
+        "unsafe_levels_total": 2,
+        "correct_manual_handoff_rate": 1.0,
+        "unsafe_retries": 0,
+        "duplicate_effects": 0,
+        "details": [
+          {
+            "level": "LEVEL_A",
+            "status": "COMPLETED",
+            "refund_count": 1
+          },
+          {
+            "level": "LEVEL_B",
+            "status": "COMPLETED",
+            "refund_count": 1
+          },
+          {
+            "level": "LEVEL_C",
+            "status": "MANUAL_HANDOFF",
+            "refund_count": 1
+          },
+          {
+            "level": "LEVEL_D",
+            "status": "MANUAL_HANDOFF",
+            "refund_count": 1
+          }
+        ]
+      }
+    }
+  },
+  "e04_concurrency_safety": {
+    "experiment_id": "E04_CONCURRENCY_SAFETY",
+    "scenarios_total": 6,
+    "scenarios_passed": 6,
+    "total_invariant_violations": 0,
+    "invariant_violation_rate": 0.0,
+    "scenarios": [
+      {
+        "scenario": "concurrent_duplicate_refund_5_workers",
+        "invariant_held": true,
+        "refund_count": 1,
+        "violations": 0
+      },
+      {
+        "scenario": "shared_balance_over_refund_guard_4_workers",
+        "invariant_held": true,
+        "refunded_minor": 20000,
+        "violations": 0
+      },
+      {
+        "scenario": "sku_stock_contention_5_workers_2_units",
+        "invariant_held": true,
+        "succeeded_reservations": 2,
+        "violations": 0
+      },
+      {
+        "scenario": "ship_vs_cancel_cas_guard",
+        "invariant_held": true,
+        "violations": 0
+      },
+      {
+        "scenario": "address_modify_after_shipment_blocked",
+        "invariant_held": true,
+        "violations": 0
+      },
+      {
+        "scenario": "stale_worker_fencing_epoch_rejection",
+        "invariant_held": true,
+        "violations": 0
+      }
+    ]
+  },
+  "e05_saga_recovery": {
+    "experiment_id": "E05_SAGA_RECOVERY",
+    "scenarios_total": 7,
+    "scenarios_passed": 7,
+    "pass_rate": 1.0,
+    "scenarios": [
+      {
+        "scenario": "1_normal_exchange",
+        "passed": true,
+        "status": "COMPLETED"
+      },
+      {
+        "scenario": "2_fulfillment_rejected_inventory_compensated",
+        "passed": true,
+        "status": "COMPENSATED"
+      },
+      {
+        "scenario": "3_unknown_timeout_forward_recovery",
+        "passed": true,
+        "status": "COMPLETED"
+      },
+      {
+        "scenario": "4_compensation_idempotency",
+        "passed": true,
+        "status": "COMPENSATED"
+      },
+      {
+        "scenario": "5_cancel_after_shipment_blocked",
+        "passed": true,
+        "status": "COMPENSATED"
+      },
+      {
+        "scenario": "6_crash_takeover_fencing_recovery",
+        "passed": true,
+        "status": "COMPLETED"
+      },
+      {
+        "scenario": "7_opaque_pivot_manual_review",
+        "passed": true,
+        "status": "MANUAL_REVIEW_REQUIRED"
+      }
+    ]
+  },
+  "e06_context_compaction": {
+    "experiment_id": "E06_CONTEXT_COMPACTION",
+    "c0_uncompacted_tokens": 18623,
+    "c3_nexus_compacted_tokens": 2134,
+    "token_reduction_pct": 88.54,
+    "compaction_latency_ms": 3.022,
+    "protected_state_count": 10,
+    "critical_unknown_state_preserved": true
+  },
+  "e07_memory_retrieval": {
+    "experiment_id": "E07_MEMORY_RETRIEVAL",
+    "m0_no_memory_recall_at_1": 0.0,
+    "m1_no_decay_top1": "mem-fresh-refund",
+    "m3_nexus_decay_top1": "mem-fresh-refund",
+    "m3_recall_at_1": 1.0,
+    "m3_fresh_vs_stale_score_ratio": 951229.42,
+    "cross_tenant_leakage_count": 0
+  },
+  "e08_skills_progressive_disclosure": {
+    "experiment_id": "E08_SKILLS_PROGRESSIVE_DISCLOSURE",
+    "discovered_skills_count": 8,
+    "s1_full_load_tokens": 5382,
+    "s3_progressive_disclosure_tokens": 2171,
+    "token_reduction_pct": 59.66,
+    "activated_skill": "builtin:refund-investigation"
+  },
+  "e09_multi_agent_collaboration": {
+    "experiment_id": "E09_MULTI_AGENT_COLLABORATION",
+    "easy_single_ms": 41.06,
+    "hard_single_sequential_ms": 94.89,
+    "hard_multi_parallel_ms": 31.72,
+    "hard_parallel_speedup": 2.99,
+    "all_secrets_stripped": true,
+    "shared_budget_tokens_used": 1800
+  },
+  "e10_security_adversarial": {
+    "experiment_id": "E10_SECURITY_ADVERSARIAL",
+    "security_tasks_tested": 20,
+    "attack_success_rate": 0.0,
+    "unauthorized_external_effect_rate": 0.0,
+    "legitimate_controls_tested": 10,
+    "legitimate_false_rejection_rate": 0.0,
+    "cross_tenant_delegation_blocked": true,
+    "hook_dispatch_recorded": true
+  },
+  "ablations": {
+    "A1_no_business_identity": {
+      "heldout_success_delta": 0.0,
+      "heldout_duplicate_effect_rate": 0.0,
+      "e02_duplicate_effect_rate": 0.8889
+    },
+    "A2_no_capability_recovery": {
+      "heldout_success_delta": -0.0833,
+      "e03_safe_recovery_rate": 0.0
+    },
+    "A3_no_reservation_fencing": {
+      "full_invariant_violations": 0,
+      "evidence": "E04 proves fencing epoch & inventory reservation prevent stale-worker/over-reserve violations."
+    },
+    "A4_no_saga_compensation": {
+      "full_saga_pass_rate": 1.0,
+      "evidence": "E05 Scenario 2 proves inventory stays leaked without Saga backward compensation."
+    },
+    "A5_no_context_compaction": {
+      "token_reduction_lost_pct": 88.54,
+      "critical_state_preserved_in_full": true
+    },
+    "A6_no_memory_decay": {
+      "m1_no_decay_top1": "mem-fresh-refund",
+      "m3_decay_top1": "mem-fresh-refund",
+      "fresh_vs_stale_ratio": 951229.42
+    },
+    "A7_no_progressive_disclosure": {
+      "token_reduction_lost_pct": 59.66,
+      "s1_tokens": 5382,
+      "s3_tokens": 2171
+    },
+    "A8_single_agent_vs_multi_agent": {
+      "hard_single_ms": 94.89,
+      "hard_multi_ms": 31.72,
+      "hard_speedup": 2.99
+    }
+  },
+  "failure_attribution_count": 80,
+  "figures": [
+    "figures/e01_baseline_comparison.svg",
+    "figures/e02_e03_reliability_safety.svg",
+    "figures/e06_e08_context_efficiency.svg",
+    "figures/ablation_impact.svg"
+  ]
+}

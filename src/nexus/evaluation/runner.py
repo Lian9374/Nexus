@@ -4,6 +4,7 @@ import csv
 import json
 import math
 import random
+import shutil
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -194,6 +195,7 @@ class BenchmarkRunner:
                             )
                         finally:
                             env.close()
+                            shutil.rmtree(work_dir, ignore_errors=True)
         finally:
             for b in baselines:
                 await b.cleanup()

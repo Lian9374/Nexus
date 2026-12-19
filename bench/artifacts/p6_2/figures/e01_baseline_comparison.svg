@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340">
+<rect width="100%" height="100%" fill="#0f172a" rx="10"/>
+<text x="70" y="28" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">E01: Held-out Test Set Task Success Rate (Tier 1 Deterministic)</text>
+<text x="70" y="48" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="11">n=120 held-out tasks | Seed=42 | Offline deterministic track (Tier 2 live LLM BLOCKED)</text>
+<line x1="70" y1="270.0" x2="690" y2="270.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="274.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">0%</text>
+<line x1="70" y1="219.5" x2="690" y2="219.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="223.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">25%</text>
+<line x1="70" y1="169.0" x2="690" y2="169.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="173.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">50%</text>
+<line x1="70" y1="118.5" x2="690" y2="118.5" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="122.5" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">75%</text>
+<line x1="70" y1="68.0" x2="690" y2="68.0" stroke="#1e293b" stroke-width="1"/>
+<text x="60" y="72.0" fill="#94a3b8" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10">100%</text>
+<rect x="96.0" y="118.5" width="71.9" height="151.5" fill="#64748b" rx="4"/>
+<text x="132.0" y="112.5" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">75.0%</text>
+<text x="132.0" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B0 Rule</text>
+<rect x="220.0" y="101.7" width="71.9" height="168.3" fill="#ef4444" rx="4"/>
+<text x="256.0" y="95.7" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">83.3%</text>
+<text x="256.0" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B1 Raw</text>
+<rect x="344.0" y="101.7" width="71.9" height="168.3" fill="#f59e0b" rx="4"/>
+<text x="380.0" y="95.7" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">83.3%</text>
+<text x="380.0" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B2 Graph*</text>
+<rect x="468.0" y="68.0" width="71.9" height="202.0" fill="#3b82f6" rx="4"/>
+<text x="504.0" y="62.0" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">100.0%</text>
+<text x="504.0" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B3 Durable*</text>
+<rect x="592.0" y="68.0" width="71.9" height="202.0" fill="#10b981" rx="4"/>
+<text x="628.0" y="62.0" fill="#f8fafc" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">100.0%</text>
+<text x="628.0" y="290" fill="#cbd5e1" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11">B4 Nexus</text>
+</svg>

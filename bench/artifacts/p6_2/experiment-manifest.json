@@ -1,0 +1,19 @@
+{
+  "experiment_version": "p6.2-formal-v1.0",
+  "git_commit": "2ea6a3523d9e88d950ad0d30a3921c8cd9bd35de",
+  "dataset_version": "1.0.0",
+  "dataset_digest": "d6f1017257faf9e5",
+  "python_version": "3.12.10",
+  "platform_info": "Windows 11 (AMD64)",
+  "random_seed": 42,
+  "tier0_status": "READY",
+  "tier1_status": "READY",
+  "tier2_real_model_status": "BLOCKED (no live LLM API credentials configured in local environment)",
+  "external_frameworks_status": {
+    "langgraph": "NOT_INSTALLED (B2 uses local adapted graph reference)",
+    "temporalio": "NOT_INSTALLED (B3 uses local adapted durable reference)",
+    "restate": "NOT_INSTALLED",
+    "tau_bench": "NOT_INSTALLED (public_adapted uses local 10-task retail split)"
+  },
+  "created_at": "2026-12-19T11:01:47.469431+00:00"
+}
