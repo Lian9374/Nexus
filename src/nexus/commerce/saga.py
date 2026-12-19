@@ -6,6 +6,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -23,6 +24,16 @@ from .models import (
 )
 from .operations import BusinessOperationRegistry, OperationContext
 from .services import ProviderConflictError, ProviderTimeoutUnknownError
+
+
+class SagaFailureDecision(StrEnum):
+    CONTINUE_NEXT_STEP = "CONTINUE_NEXT_STEP"
+    RETRY_SAFE_STEP = "RETRY_SAFE_STEP"
+    RECONCILE_CURRENT_STEP = "RECONCILE_CURRENT_STEP"
+    FINALIZE_LOCAL_STATE = "FINALIZE_LOCAL_STATE"
+    EXECUTE_COMPENSATION = "EXECUTE_COMPENSATION"
+    WAIT_FOR_AUTHORIZATION = "WAIT_FOR_AUTHORIZATION"
+    MANUAL_REVIEW_REQUIRED = "MANUAL_REVIEW_REQUIRED"
 
 
 class SagaSecurityError(PermissionError):
@@ -425,6 +436,74 @@ class SagaStore:
             return True
 
 
+class SagaFailureDecisionEngine:
+    """Deterministic failure decision engine (P5.2.13) — never delegates risk decisions to LLM."""
+
+    @staticmethod
+    def evaluate(
+        saga: SagaInstance,
+        *,
+        authorization_valid: bool = True,
+        provider_supports_reconciliation: bool = True,
+    ) -> SagaFailureDecision:
+        if not authorization_valid:
+            return SagaFailureDecision.WAIT_FOR_AUTHORIZATION
+        if any(s.step_status is StepStatus.UNKNOWN for s in saga.steps):
+            return (
+                SagaFailureDecision.RECONCILE_CURRENT_STEP
+                if provider_supports_reconciliation
+                else SagaFailureDecision.MANUAL_REVIEW_REQUIRED
+            )
+        if any(s.step_status is StepStatus.FAILED for s in saga.steps):
+            defn = SAGA_DEFINITIONS[saga.saga_type]
+            step_defs = {d.step_key: d for d in defn.steps}
+            confirmed = [s for s in saga.steps if s.step_status is StepStatus.CONFIRMED]
+            if all(step_defs[s.step_key].compensation_operation is not None for s in confirmed):
+                return SagaFailureDecision.EXECUTE_COMPENSATION
+            return SagaFailureDecision.MANUAL_REVIEW_REQUIRED
+        if saga.execution_status is SagaStatus.WAITING_RETRY:
+            return SagaFailureDecision.FINALIZE_LOCAL_STATE
+        if any(s.step_status is StepStatus.PENDING for s in saga.steps):
+            return SagaFailureDecision.CONTINUE_NEXT_STEP
+        return SagaFailureDecision.CONTINUE_NEXT_STEP
+
+
+class CrossOperationConflictDetector:
+    """Enforces cross-operation compatibility rules on shared orders/resources (P5.2.15)."""
+
+    _INCOMPATIBLE_PAIRS = frozenset(
+        {
+            ("product-exchange", "order-cancellation"),
+            ("order-cancellation", "product-exchange"),
+            ("address-modification", "order-cancellation"),
+            ("order-cancellation", "address-modification"),
+        }
+    )
+
+    def __init__(self, store: SagaStore) -> None:
+        self.store = store
+
+    def check_order_conflict(self, *, tenant_id: str, order_id: str, saga_type: str) -> None:
+        active_statuses = {
+            SagaStatus.CREATED,
+            SagaStatus.AUTHORIZED,
+            SagaStatus.RUNNING,
+            SagaStatus.WAITING_FOR_RECONCILIATION,
+            SagaStatus.WAITING_RETRY,
+            SagaStatus.COMPENSATING,
+        }
+        for existing in self.store.list_sagas(tenant_id=tenant_id):
+            if existing.order_id != order_id:
+                continue
+            if existing.execution_status not in active_statuses:
+                continue
+            if (existing.saga_type, saga_type) in self._INCOMPATIBLE_PAIRS:
+                raise SagaError(
+                    f"CROSS_OPERATION_CONFLICT: active {existing.saga_type} ({existing.saga_id}) "
+                    f"conflicts with {saga_type} on order {order_id}"
+                )
+
+
 class SagaCoordinator:
     """Orchestration-based Saga Coordinator with Forward Recovery & Controlled Compensation."""
 
@@ -435,6 +514,8 @@ class SagaCoordinator:
     ) -> None:
         self.store = store
         self.operations = operations
+        self.decision_engine = SagaFailureDecisionEngine()
+        self.conflict_detector = CrossOperationConflictDetector(store)
         self.metrics = CommerceMetrics()
 
     def create_proposal(
@@ -520,6 +601,9 @@ class SagaCoordinator:
         if datetime.now(UTC) >= prop.expires_at:
             raise SagaSecurityError(f"Proposal {proposal_id!r} expired")
         defn = SAGA_DEFINITIONS[prop.saga_type]
+        self.conflict_detector.check_order_conflict(
+            tenant_id=prop.tenant_id, order_id=prop.order_id, saga_type=prop.saga_type
+        )
         biz_id = f"{prop.tenant_id}:{prop.saga_type}:{prop.order_id}:{prop.proposal_fingerprint[:12]}"
         saga = self.store.create_saga_atomic(prop, defn, biz_id)
         self.metrics.sagas_created += 1

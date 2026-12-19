@@ -1,0 +1,30 @@
+id: saga-exception-monitor
+name: Saga Exception Monitor
+version: "1.0.0"
+description: Monitors Sagas stuck in WAITING_FOR_RECONCILIATION or MANUAL_REVIEW_REQUIRED and generates exception summaries without issuing duplicate compensations.
+enabled: false
+agent: finance-investigator
+trigger:
+  type: condition
+  check_interval_seconds: 300
+  cooldown_seconds: 600
+  condition:
+    type: stale_saga_count
+    threshold_seconds: 1800
+task:
+  objective: Inspect stuck Sagas and unresolved step effects; summarize reconciliation or manual review status.
+skills:
+  - refund-reconciliation
+allowed_tools:
+  - query_transaction_effect
+authorization:
+  mode: read_only
+execution:
+  overlap_policy: skip
+  misfire_policy: skip
+  timeout_seconds: 120
+budget:
+  max_cases: 10
+  max_model_calls: 8
+  max_tool_calls: 16
+  max_total_tokens: 20000

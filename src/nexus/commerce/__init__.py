@@ -18,7 +18,16 @@ from .models import (
     redact_address,
 )
 from .operations import BusinessOperationRegistry, OperationContext, OperationHandler
-from .saga import SAGA_DEFINITIONS, SagaCoordinator, SagaError, SagaSecurityError, SagaStore
+from .saga import (
+    SAGA_DEFINITIONS,
+    CrossOperationConflictDetector,
+    SagaCoordinator,
+    SagaError,
+    SagaFailureDecision,
+    SagaFailureDecisionEngine,
+    SagaSecurityError,
+    SagaStore,
+)
 from .services import (
     FulfillmentService,
     InventoryService,
@@ -34,6 +43,7 @@ __all__ = [
     "BusinessOperationRegistry",
     "CommerceMetrics",
     "CompositeBusinessProposal",
+    "CrossOperationConflictDetector",
     "FulfillmentService",
     "FulfillmentStatus",
     "InventoryReservationStatus",
@@ -50,6 +60,8 @@ __all__ = [
     "SagaCoordinator",
     "SagaDefinition",
     "SagaError",
+    "SagaFailureDecision",
+    "SagaFailureDecisionEngine",
     "SagaInstance",
     "SagaSecurityError",
     "SagaStatus",

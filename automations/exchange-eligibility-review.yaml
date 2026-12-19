@@ -1,0 +1,27 @@
+id: exchange-eligibility-review
+name: Exchange Eligibility Review
+version: "1.0.0"
+description: Reviews pending product exchange requests, checks warehouse acceptance and replacement stock, and prepares proposals without creating shipments.
+enabled: false
+agent: commerce-supervisor
+trigger:
+  type: schedule
+  cron: "0 10 * * *"
+  timezone: Asia/Shanghai
+task:
+  objective: Check pending exchange requests, verify replacement SKU inventory, and prepare exchange proposals for human approval.
+skills:
+  - product-exchange
+allowed_tools:
+  - query_order
+authorization:
+  mode: proposal_only
+execution:
+  overlap_policy: skip
+  misfire_policy: skip
+  timeout_seconds: 180
+budget:
+  max_cases: 20
+  max_model_calls: 10
+  max_tool_calls: 24
+  max_total_tokens: 30000

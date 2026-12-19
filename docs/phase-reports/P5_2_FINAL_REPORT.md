@@ -11,8 +11,25 @@
 
 ## 2. Verification Results
 
-- **Python Tests (`pytest -q`)**: `302 passed` (including all P5.2 independent-DB Saga, compensation, forward recovery on `UNKNOWN` timeout + local retry, ship-vs-cancel CAS race, concurrent address CAS + PII redaction, batch isolation, REST API, and all P1–P5.1 regressions).
+- **Python Tests (`pytest -q`)**: `303 passed` (including all 8 P5.2 scenarios: order cancellation, product exchange, backward compensation, `UNKNOWN` fulfillment forward recovery + local retry, concurrent address CAS + PII redaction, ship-vs-cancel CAS race, Saga crash recovery + fencing + `SagaFailureDecisionEngine` + `CrossOperationConflictDetector`, batch isolation, REST API, and all P1–P5.1 regressions).
 - **Static Checks**: `ruff check src tests examples` (0 errors), `mypy src` (0 errors across 124 source files).
 - **Java Commerce Regression (`mvn test`)**: `12 passed, 0 failures`.
-- **Live LLM Integration**: `LIVE_INTEGRATION: BLOCKED` (no live external LLM API credentials configured in local environment).
-- **P5.3 Readiness**: `READY`.
+
+```text
+IMPLEMENTATION: PASS
+CORE_TESTS: PASS
+BUSINESS_OPERATION_REGISTRY: PASS
+INVENTORY_SERVICE: PASS
+FULFILLMENT_SERVICE: PASS
+ORDER_CANCELLATION: PASS
+PRODUCT_EXCHANGE: PASS
+ADDRESS_MODIFICATION: PASS
+SAGA_COORDINATION: PASS
+COMPENSATION_ENGINE: PASS
+CROSS_OPERATION_SAFETY: PASS
+BATCH_OPERATIONS: PASS
+COMMERCE_PLATFORM_V1: PASS
+LIVE_INTEGRATION: BLOCKED (no live external LLM API credentials configured in local environment)
+RESEARCH_EVALUATION: DEFERRED
+P5_3_READINESS: READY
+```

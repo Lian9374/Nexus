@@ -15,6 +15,9 @@ from nexus.commerce import (
     PaymentLedgerService,
     RunningCommercePlatformAPI,
     SagaCoordinator,
+    SagaError,
+    SagaFailureDecision,
+    SagaFailureDecisionEngine,
     SagaSecurityError,
     SagaStatus,
     SagaStore,
@@ -314,3 +317,74 @@ def test_address_cas_conflict_batch_and_commerce_rest_api(tmp_path: Path) -> Non
                 svc.close()
 
     asyncio.run(_run())
+
+
+# ---------------------------------------------------------------------------
+# 5. Cross-Operation Conflict, Failure Decision Engine & Saga Crash Recovery (S7/S8)
+# ---------------------------------------------------------------------------
+
+
+def test_cross_operation_conflict_decision_engine_and_crash_fencing(tmp_path: Path) -> None:
+    inv, ful, pay, orders, store, coord = _setup_platform(tmp_path)
+    try:
+        inv.seed_stock(tenant_id="t1", sku_id="SKU-CONFLICT", total_stock=5)
+        orders.seed_order(order_id="ORD-6001", tenant_id="t1", paid_minor=29900)
+        ful.inject_timeout_after_commit = True
+
+        # Start exchange saga -> enters WAITING_FOR_RECONCILIATION (active!)
+        p_ex = coord.create_proposal(
+            tenant_id="t1",
+            case_id="CASE-6001",
+            saga_type="product-exchange",
+            order_id="ORD-6001",
+            input_payload={"target_sku_id": "SKU-CONFLICT", "quantity": 1},
+        )
+        coord.authorize_proposal(p_ex.proposal_id, approval_reference="APR-6001")
+        saga_ex = coord.create_saga(p_ex.proposal_id)
+        paused = coord.execute_saga(saga_ex.saga_id, owner_id="worker-a")
+        assert paused.execution_status is SagaStatus.WAITING_FOR_RECONCILIATION
+        assert paused.ownership_epoch == 1
+
+        # Deterministic Failure Decision Engine selects RECONCILE_CURRENT_STEP (or MANUAL_REVIEW if opaque)
+        assert (
+            SagaFailureDecisionEngine.evaluate(paused, provider_supports_reconciliation=True)
+            is SagaFailureDecision.RECONCILE_CURRENT_STEP
+        )
+        assert (
+            SagaFailureDecisionEngine.evaluate(paused, provider_supports_reconciliation=False)
+            is SagaFailureDecision.MANUAL_REVIEW_REQUIRED
+        )
+
+        # Cross-Operation Conflict Detector blocks concurrent order-cancellation on same active order!
+        p_can = coord.create_proposal(
+            tenant_id="t1",
+            case_id="CASE-6001-CAN",
+            saga_type="order-cancellation",
+            order_id="ORD-6001",
+            input_payload={"refund_amount_minor": 29900},
+        )
+        coord.authorize_proposal(p_can.proposal_id, approval_reference="APR-6001-CAN")
+        with pytest.raises(SagaError, match="CROSS_OPERATION_CONFLICT"):
+            coord.create_saga(p_can.proposal_id)
+
+        # Simulated crash recovery: worker-b takes over (epoch=2), completes forward; stale worker-a (epoch=1) fenced out!
+        resumed = coord.reconcile_and_resume(saga_ex.saga_id, owner_id="worker-b")
+        assert resumed.execution_status is SagaStatus.COMPLETED
+        assert resumed.ownership_epoch == 2
+        assert (
+            store.fenced_update_saga(
+                saga_ex.saga_id,
+                owner_id="worker-a",
+                expected_epoch=1,
+                status=SagaStatus.FAILED,
+                event_type="STALE_OVERWRITE",
+            )
+            is False
+        )
+        # No duplicate inventory reservation or duplicate fulfillment after takeover!
+        stock = inv.query_stock(tenant_id="t1", sku_id="SKU-CONFLICT")
+        assert stock is not None and stock["available_stock"] == 4 and stock["allocated_stock"] == 1
+        assert len(ful.list_for_order("ORD-6001")) == 1
+    finally:
+        for svc in (inv, ful, pay, orders, store):
+            svc.close()

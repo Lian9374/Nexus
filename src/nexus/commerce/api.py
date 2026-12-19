@@ -70,6 +70,32 @@ class RunningCommercePlatformAPI:
                         return
                     self._send(200, saga.to_dict())
                     return
+                if len(parts) == 5 and parts[:3] == ["v1", "commerce", "sagas"] and parts[4] == "steps":
+                    saga = coordinator.store.get_saga(parts[3])
+                    if saga is None or saga.tenant_id != tenant:
+                        self._send(404, {"error": "SAGA_NOT_FOUND"})
+                        return
+                    self._send(200, {"saga_id": saga.saga_id, "steps": [s.to_dict() for s in saga.steps]})
+                    return
+                if len(parts) == 5 and parts[:3] == ["v1", "commerce", "sagas"] and parts[4] == "compensations":
+                    saga = coordinator.store.get_saga(parts[3])
+                    if saga is None or saga.tenant_id != tenant:
+                        self._send(404, {"error": "SAGA_NOT_FOUND"})
+                        return
+                    comps = [
+                        s.to_dict()
+                        for s in saga.steps
+                        if s.compensation_reference or s.step_status.value in {"COMPENSATING", "COMPENSATED"}
+                    ]
+                    self._send(200, {"saga_id": saga.saga_id, "compensations": comps})
+                    return
+                if len(parts) == 4 and parts[:3] == ["v1", "commerce", "fulfillments"]:
+                    ful = fulfillment.get_fulfillment(parts[3])
+                    if ful is None or ful["tenant_id"] != tenant:
+                        self._send(404, {"error": "FULFILLMENT_NOT_FOUND"})
+                        return
+                    self._send(200, ful)
+                    return
                 if len(parts) == 4 and parts[:3] == ["v1", "commerce", "inventory"]:
                     stock = inventory.query_stock(tenant_id=tenant, sku_id=parts[3])
                     if stock is None:
@@ -93,6 +119,16 @@ class RunningCommercePlatformAPI:
                 parts = [p for p in urlsplit(self.path).path.split("/") if p]
                 body = self._read_json()
                 try:
+                    if len(parts) == 5 and parts[:3] == ["v1", "commerce", "proposals"] and parts[4] == "approve":
+                        prop = coordinator.store.get_proposal(parts[3])
+                        if prop is None or prop.tenant_id != tenant:
+                            self._send(404, {"error": "PROPOSAL_NOT_FOUND"})
+                            return
+                        approved = coordinator.authorize_proposal(
+                            parts[3], approval_reference=str(body.get("approval_reference", "APR-API"))
+                        )
+                        self._send(200, approved.to_dict())
+                        return
                     if len(parts) == 5 and parts[:3] == ["v1", "commerce", "sagas"]:
                         sid, action = parts[3], parts[4]
                         saga = coordinator.store.get_saga(sid)

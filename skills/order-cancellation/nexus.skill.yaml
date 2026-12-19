@@ -1,0 +1,11 @@
+version: "1.0.0"
+scope: builtin
+required_tools:
+  - query_order
+requested_permissions:
+  - commerce.order.read
+activation:
+  manual: true
+  automatic: true
+  allow_partial_tools: true
+resources: []
