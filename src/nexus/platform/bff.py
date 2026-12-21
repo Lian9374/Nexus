@@ -387,7 +387,9 @@ class RunningNexusPlatformServer:
                     "Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8"
                 )
                 self.send_header("Content-Length", str(len(data)))
-                self._send_security_headers(landing=clean == "landing/index.html")
+                self._send_security_headers(
+                    landing=clean in {"index.html", "landing/index.html"}
+                )
                 self.end_headers()
                 self.wfile.write(data)
 

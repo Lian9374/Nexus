@@ -48,7 +48,12 @@ def test_web_platform_full_stack_business_and_control_plane(tmp_path: Path) -> N
                         "media-src 'self' https://r2.motionsites.dev"
                         in landing.headers["Content-Security-Policy"]
                     )
-                    assert "r2.motionsites.dev" not in r_html.headers["Content-Security-Policy"]
+                    assert (
+                        "media-src 'self' https://r2.motionsites.dev"
+                        in r_html.headers["Content-Security-Policy"]
+                    )
+                    r_health = await client.get(f"{srv.base_url}/healthz")
+                    assert "r2.motionsites.dev" not in r_health.headers["Content-Security-Policy"]
 
                     # 2. Business Workspace live investigation
                     r_run = await client.post(

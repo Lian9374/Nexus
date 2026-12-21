@@ -1,65 +1,253 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nexus Platform v1.0 — Enterprise Agent Control Plane</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Nexus Platform v1.0 — The studio. Command durable agents.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Primary Navigation">
-      <div class="brand">
-        <span class="brand-mark">N</span>
-        <div>
-          <div class="brand-title">Nexus</div>
-          <div class="brand-sub">Platform v1.0</div>
+  <!-- Full-bleed Draftwise Motionsites background video -->
+  <div class="bg" aria-hidden="true">
+    <video class="bg-video" autoplay muted loop playsinline src="https://r2.motionsites.dev/motionsites/assets/ce6439b9963c.mp4"></video>
+    <div class="bg-scrim" id="bg-scrim"></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <!-- Top Editorial Navigation Bar -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <a href="/" class="logo" id="brand-reset" aria-label="Nexus Studio Home">Nexus</a>
+      </div>
+
+      <nav class="menu" aria-label="Studio modules">
+        <button type="button" class="menu-item" data-open-drawer="plugins">
+          <span data-i18n="nav_plugins">Plugins &amp; Skills</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="menu-item" data-open-drawer="commerce">
+          <span data-i18n="nav_commerce">Approvals</span>
+          <span class="count-pill" id="nav-approval-count">0</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="menu-item" data-open-drawer="automation">
+          <span data-i18n="nav_automation">Automations</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="menu-item" data-open-drawer="sagas">
+          <span data-i18n="nav_sagas">Saga Ledger</span>
+          <span class="chev soft" aria-hidden="true">▾</span>
+        </button>
+        <button type="button" class="menu-item" data-open-drawer="readiness">
+          <span data-i18n="nav_readiness">Benchmarks</span>
+        </button>
+        <a href="/landing/" class="menu-item">
+          <span data-i18n="nav_landing">Product Intro</span>
+        </a>
+      </nav>
+
+      <div class="topbar-right">
+        <button type="button" class="ask-link" id="btn-lang" aria-label="Toggle Language">EN / 中文</button>
+        <div class="pill-halo">
+          <button type="button" class="nav-pill" id="btn-new-chat" data-i18n="new_session">New session</button>
+        </div>
+        <button type="button" class="burger" id="btn-burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-panel">
+          <span></span><span></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Agent Studio Stage (Hero Cover -> Multi-Turn Agent Conversation) -->
+    <main class="hero-stage" id="hero-stage">
+      <!-- Return to cover bar when in active chat mode -->
+      <div class="chat-topbar" id="chat-topbar" hidden>
+        <button type="button" class="back-cover-btn" id="btn-back-cover">← <span data-i18n="back_cover">Studio cover</span></button>
+        <div class="active-agent-pill">
+          <span class="live-dot"></span>
+          <span id="active-agent-label">commerce-supervisor</span>
+          <span class="dim-sep">·</span>
+          <span id="mounted-count-label">3 plugins active</span>
+        </div>
+        <button type="button" class="clear-thread-btn" id="btn-clear-thread" data-i18n="clear_chat">Clear</button>
+      </div>
+
+      <!-- Masked Two-Line Antonio Display Headline -->
+      <h1 class="headline" id="hero-headline">
+        <span class="line-mask"><span class="line-inner" id="hl-line-1">The studio.</span></span>
+        <span class="line-mask"><span class="line-inner" id="hl-line-2">Command durable agents.</span></span>
+      </h1>
+
+      <!-- Live Multi-Turn Agent Conversation Thread -->
+      <section class="chat-thread" id="chat-thread" aria-live="polite" hidden></section>
+
+      <!-- Signature Draftwise Rotating-Rim Agent Prompt Panel -->
+      <div class="prompt-shell" id="prompt-shell">
+        <div class="prompt-rim" id="prompt-rim">
+          <div class="prompt-panel">
+            <label class="sr-only" for="prompt-input">Describe the business workflow or investigation to execute</label>
+
+            <div class="editor-area">
+              <div class="prompt-mirror" id="prompt-mirror" aria-hidden="true"><span id="mirror-text"></span><span class="red-caret" id="red-caret"></span></div>
+              <textarea
+                id="prompt-input"
+                class="prompt-textarea"
+                rows="2"
+                spellcheck="false"
+                autocomplete="off"
+              >Investigate ORD-1024 exchange eligibility and stock.</textarea>
+            </div>
+
+            <!-- Mounted Plugins / Skills / Agent Selector Bar inside the Prompt Box -->
+            <div class="composer-toolbar">
+              <div class="mounted-bar" id="mounted-bar">
+                <button type="button" class="plugin-trigger" id="btn-plugin-popover" aria-expanded="false" aria-controls="plugin-popover">
+                  <span class="plus-glyph">+</span>
+                  <span data-i18n="plugins_btn">Plugins</span>
+                  <span class="plugin-badge" id="mounted-badge">3</span>
+                </button>
+                <div class="mounted-chips" id="mounted-chips"></div>
+              </div>
+
+              <button type="button" class="send-btn" id="btn-send" aria-label="Execute Agent Run">
+                <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M7 11.5V2.5M7 2.5L3 6.5M7 2.5L11 6.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Plugin & Skill Quick-Mount Popover -->
+        <div class="plugin-popover" id="plugin-popover" role="dialog" aria-label="Mount Agent Plugins and Skills" hidden>
+          <div class="popover-head">
+            <div>
+              <strong data-i18n="mount_title">Agent Capabilities &amp; Plugins</strong>
+              <span class="popover-sub" data-i18n="mount_sub">Select active supervisor &amp; mounted domain skills</span>
+            </div>
+            <button type="button" class="popover-manage" data-open-drawer="plugins" data-i18n="all_extensions">Manage all →</button>
+          </div>
+          <div class="popover-section-label" data-i18n="active_agent">Active Agent Persona</div>
+          <div class="agent-pills" id="popover-agents"></div>
+          <div class="popover-section-label" data-i18n="domain_skills">Mountable Domain Skills &amp; MCP Packs</div>
+          <div class="skill-grid" id="popover-skills"></div>
         </div>
       </div>
 
-      <div class="mode-switch" role="tablist" aria-label="Workspace Mode">
-        <button id="mode-business" class="mode-btn active" role="tab" aria-selected="true" data-i18n="mode_business">Business</button>
-        <button id="mode-developer" class="mode-btn" role="tab" aria-selected="false" data-i18n="mode_developer">Control Plane</button>
+      <!-- Quick Starter Prompts + Draftwise Lede & Ghost/Red Buttons (Cover Mode) -->
+      <div class="hero-below" id="hero-below">
+        <div class="starter-row" id="starter-row">
+          <button type="button" class="starter-chip" data-starter="Investigate ORD-1024 exchange eligibility and replacement stock.">ORD-1024 Exchange</button>
+          <button type="button" class="starter-chip" data-starter="Audit ORD-2048 cancellation status and refund safety.">ORD-2048 Cancellation</button>
+          <button type="button" class="starter-chip" data-starter="Summarize active Sagas, SKU stock, and pending human approvals.">Warehouse &amp; Saga Audit</button>
+        </div>
+
+        <p class="lede" id="hero-lede">
+          Orchestrate your enterprise workflows. Nexus’s transaction-aware agent harness mounts domain skills, MCP tools, and safety hooks—fenced, idempotent, and ready for production.
+        </p>
+
+        <div class="cta-pair" id="cta-pair">
+          <button type="button" class="btn-ghost-pill" data-open-drawer="plugins" data-i18n="browse_plugins">Mount plugins</button>
+          <button type="button" class="btn-red-pill" data-open-drawer="commerce">
+            <span data-i18n="review_approvals">Approvals</span>
+            <span class="red-btn-count" id="cta-approval-count">0</span>
+          </button>
+        </div>
       </div>
 
-      <nav id="nav-list" class="nav-list"></nav>
+      <button type="button" class="glance-link" id="glance-link" data-open-drawer="commerce">
+        <span data-i18n="glance_text">Glance workspace drawers</span>
+        <span class="glance-chev" aria-hidden="true">⌄</span>
+      </button>
+    </main>
 
-      <div class="sidebar-footer">
-        <div class="pill-meta">
-          <span class="dot dot-ok"></span>
-          <span id="tenant-label">tenant-commerce</span>
+    <!-- Draftwise Edge-to-Edge Translucent Bottom Bar -->
+    <footer class="bottom-bar" id="bottom-bar">
+      <button type="button" class="reel-btn" id="reel-btn" data-open-drawer="readiness">
+        <span class="play-chip" aria-hidden="true">
+          <svg width="11" height="12" viewBox="0 0 11 12" fill="none">
+            <path d="M2 1.8L9.5 6L2 10.2V1.8Z" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span class="reel-text" data-i18n="reel_label">Inspect live P6.3 telemetry</span>
+      </button>
+
+      <div class="marquee-window" aria-label="Installed infrastructure capabilities">
+        <div class="marquee-track" id="marquee-track">
+          <span class="wm wm-1">CANONICAL ID</span>
+          <span class="wm wm-2">saga</span>
+          <span class="wm wm-3">fenced-wal</span>
+          <span class="wm wm-4">mcp·bridge</span>
+          <span class="wm wm-5">Skills</span>
+          <span class="wm wm-6">Recovery</span>
+          <span class="wm wm-1" aria-hidden="true">CANONICAL ID</span>
+          <span class="wm wm-2" aria-hidden="true">saga</span>
+          <span class="wm wm-3" aria-hidden="true">fenced-wal</span>
+          <span class="wm wm-4" aria-hidden="true">mcp·bridge</span>
+          <span class="wm wm-5" aria-hidden="true">Skills</span>
+          <span class="wm wm-6" aria-hidden="true">Recovery</span>
         </div>
-        <div class="pill-meta muted" id="role-label">developer_admin</div>
       </div>
-    </aside>
 
-    <div class="main-column">
-      <header class="topbar">
-        <div class="breadcrumb">
-          <span id="crumb-mode" class="muted">Business Workspace</span>
-          <span class="sep">/</span>
-          <span id="crumb-view" class="strong">Agent Workspace</span>
-        </div>
-        <div class="topbar-actions">
-          <button id="btn-refresh" class="btn btn-ghost" data-i18n="refresh">Refresh</button>
-          <button id="btn-lang" class="btn btn-ghost" aria-label="Toggle Language">EN / 中文</button>
-          <button id="btn-theme" class="btn btn-ghost" aria-label="Toggle Theme">Theme</button>
-        </div>
-      </header>
+      <div class="award-box" id="award-box">
+        <span class="award-title">Nexus RC v1.0</span>
+        <svg class="laurel-svg" viewBox="0 0 88 32" width="76" height="28" fill="none" aria-label="Zero Violations P6.3 Verified">
+          <path d="M15 26C9 22 7 15 9 7M15 26C12 20 12 13 15 7" stroke="#d4d4d4" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M73 26C79 22 81 15 79 7M73 26C76 20 76 13 73 7" stroke="#d4d4d4" stroke-width="1.2" stroke-linecap="round"/>
+          <text x="44" y="13.5" fill="#ffffff" font-size="6.4" font-weight="600" text-anchor="middle" letter-spacing="0.4">ZERO VIOLATIONS</text>
+          <text x="44" y="22.5" fill="#a3a3a3" font-size="5.6" text-anchor="middle" letter-spacing="0.3">P6.3 VERIFIED</text>
+        </svg>
+      </div>
+    </footer>
+  </div>
 
-      <main id="content" class="content" tabindex="-1"></main>
+  <!-- Mobile Navigation Glass Panel -->
+  <div class="mobile-panel" id="mobile-panel" role="dialog" aria-modal="true" aria-label="Studio Menu" hidden>
+    <div class="mobile-panel-inner">
+      <button type="button" class="mobile-link" data-open-drawer="plugins">Plugins &amp; Skills</button>
+      <button type="button" class="mobile-link" data-open-drawer="commerce">Approvals &amp; Orders</button>
+      <button type="button" class="mobile-link" data-open-drawer="automation">Automations</button>
+      <button type="button" class="mobile-link" data-open-drawer="sagas">Saga &amp; Oracles</button>
+      <button type="button" class="mobile-link" data-open-drawer="readiness">Benchmarks &amp; Readiness</button>
+      <a href="/landing/" class="mobile-link">Product Intro ↗</a>
     </div>
   </div>
 
-  <aside id="drawer" class="drawer hidden" aria-label="Detail Inspector">
-    <div class="drawer-header">
-      <h3 id="drawer-title">Details</h3>
-      <button id="drawer-close" class="btn btn-ghost" aria-label="Close">✕</button>
+  <!-- Right Slide-Over Glass Context Drawer (Plugins / Approvals / Automations / Sagas / Benchmarks) -->
+  <div class="drawer-overlay" id="drawer-overlay" hidden></div>
+  <aside class="context-drawer" id="context-drawer" aria-label="Workspace Module Drawer" hidden>
+    <div class="context-drawer-head">
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" class="d-tab" data-drawer-tab="plugins" data-i18n="tab_plugins">Plugins</button>
+        <button type="button" class="d-tab" data-drawer-tab="commerce" data-i18n="tab_commerce">Approvals</button>
+        <button type="button" class="d-tab" data-drawer-tab="automation" data-i18n="tab_automation">Automations</button>
+        <button type="button" class="d-tab" data-drawer-tab="sagas" data-i18n="tab_sagas">Sagas</button>
+        <button type="button" class="d-tab" data-drawer-tab="readiness" data-i18n="tab_readiness">Benchmarks</button>
+      </div>
+      <div class="drawer-head-actions">
+        <button type="button" class="drawer-icon-btn" id="btn-refresh" title="Refresh live state">↻</button>
+        <button type="button" class="drawer-icon-btn" id="btn-close-drawer" aria-label="Close drawer">✕</button>
+      </div>
     </div>
-    <pre id="drawer-body" class="code-viewer"></pre>
+    <div class="context-drawer-body" id="context-drawer-body"></div>
   </aside>
 
+  <!-- JSON Payload Inspector Modal -->
+  <div class="json-modal" id="json-modal" role="dialog" aria-modal="true" aria-labelledby="json-modal-title" hidden>
+    <div class="json-modal-backdrop" id="json-modal-backdrop"></div>
+    <div class="json-modal-card">
+      <div class="json-modal-head">
+        <h3 id="json-modal-title">Payload Inspector</h3>
+        <button type="button" class="drawer-icon-btn" id="json-modal-close" aria-label="Close inspector">✕</button>
+      </div>
+      <pre class="json-viewer" id="json-modal-body"></pre>
+    </div>
+  </div>
+
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
-  <script src="/app.js"></script>
 </body>
 </html>
