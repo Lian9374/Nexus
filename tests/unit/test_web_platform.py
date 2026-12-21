@@ -37,6 +37,19 @@ def test_web_platform_full_stack_business_and_control_plane(tmp_path: Path) -> N
                     assert r_js.status_code == 200
                     assert "Business Workspace" in r_js.text
 
+                    landing_redirect = await client.get(f"{srv.base_url}/landing")
+                    assert landing_redirect.status_code == 308
+                    assert landing_redirect.headers["Location"] == "/landing/"
+
+                    landing = await client.get(f"{srv.base_url}/landing/")
+                    assert landing.status_code == 200
+                    assert "Intelligence Built For Certainty" in landing.text
+                    assert (
+                        "media-src 'self' https://r2.motionsites.dev"
+                        in landing.headers["Content-Security-Policy"]
+                    )
+                    assert "r2.motionsites.dev" not in r_html.headers["Content-Security-Policy"]
+
                     # 2. Business Workspace live investigation
                     r_run = await client.post(
                         f"{srv.base_url}/api/v1/workspace/run",

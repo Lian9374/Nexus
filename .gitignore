@@ -20,3 +20,5 @@ build/
 
 # Only the provider config template is tracked.
 !/.env.example
+
+.nexus-platform-data/

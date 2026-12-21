@@ -338,11 +338,20 @@ class RunningNexusPlatformServer:
             def log_message(self, format: str, *args: object) -> None:
                 return
 
-            def _send_security_headers(self) -> None:
+            def _send_security_headers(self, *, landing: bool = False) -> None:
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("X-Frame-Options", "DENY")
                 self.send_header("Referrer-Policy", "no-referrer")
-                self.send_header("Content-Security-Policy", "default-src 'self' 'unsafe-inline'")
+                policy = "default-src 'self' 'unsafe-inline'"
+                if landing:
+                    policy = (
+                        "default-src 'self'; script-src 'self'; "
+                        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com "
+                        "https://db.onlinewebfonts.com https://cdnjs.cloudflare.com; "
+                        "font-src 'self' https://fonts.gstatic.com https://db.onlinewebfonts.com "
+                        "https://cdnjs.cloudflare.com; media-src 'self' https://r2.motionsites.dev"
+                    )
+                self.send_header("Content-Security-Policy", policy)
 
             def _send_json(
                 self, code: int, payload: Any, *, extra_headers: dict[str, str] | None = None
@@ -360,6 +369,8 @@ class RunningNexusPlatformServer:
 
             def _send_static(self, rel_path: str) -> None:
                 clean = rel_path.lstrip("/") or "index.html"
+                if clean == "landing/":
+                    clean = "landing/index.html"
                 if ".." in clean or clean.startswith(("/", "\\")):
                     self._send_json(400, {"error": "INVALID_PATH"})
                     return
@@ -372,9 +383,11 @@ class RunningNexusPlatformServer:
                 mime, _ = mimetypes.guess_type(str(target))
                 data = target.read_bytes()
                 self.send_response(200)
-                self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8")
+                self.send_header(
+                    "Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8"
+                )
                 self.send_header("Content-Length", str(len(data)))
-                self._send_security_headers()
+                self._send_security_headers(landing=clean == "landing/index.html")
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -398,6 +411,11 @@ class RunningNexusPlatformServer:
 
             def do_GET(self) -> None:
                 path = urlsplit(self.path).path
+                if path == "/landing":
+                    self.send_response(308)
+                    self.send_header("Location", "/landing/")
+                    self.end_headers()
+                    return
                 if path == "/healthz":
                     self._send_json(200, {"status": "ok", "platform_version": "1.0.0"})
                     return

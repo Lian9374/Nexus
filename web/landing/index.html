@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Nexus — Transaction-aware autonomous agent runtime and durable execution platform.">
+  <title>Nexus — Intelligence Built For Certainty</title>
+  <link rel="icon" href="./assets/logo.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://db.onlinewebfonts.com/c/8cb707a9b8a73f8a7403336b861c3074?family=BubbledotICG-FinePos" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./main.js" defer></script>
+</head>
+<body>
+  <!-- Full-bleed background video + interactive ambient depth vignette -->
+  <div class="bg" aria-hidden="true">
+    <video class="bg-video" autoplay muted loop playsinline preload="auto" poster="./assets/background.webp" tabindex="-1">
+      <source src="https://r2.motionsites.dev/motionsites/assets/bad3dfa080f0.mp4" type="video/mp4">
+      <source src="./assets/background.webm" type="video/webm">
+    </video>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- Precision architectural viewport HUD frame -->
+  <div class="hud-frame" aria-hidden="true">
+    <span class="hud-corner tl"></span>
+    <span class="hud-corner tr"></span>
+    <span class="hud-corner bl"></span>
+    <span class="hud-corner br"></span>
+    <span class="hud-meta hud-meta-left">SYS.HARNESS // V1.0-RC</span>
+    <span class="hud-meta hud-meta-right">MODE // <strong id="hud-mode-readout">AUTONOMOUS_RUNTIME</strong></span>
+  </div>
+
+  <div class="page" id="overview">
+    <!-- 1) Unified Machined Command Dock Header -->
+    <header class="header">
+      <div class="command-dock spotlight">
+        <a class="brand magnetic" href="#overview" data-pull="2" aria-label="Nexus Home">
+          <span class="brand-mark">
+            <img src="./assets/logo.webp" alt="" width="52" height="52">
+          </span>
+          <span class="brand-name">NEXUS</span>
+          <span class="brand-tag">v1.0</span>
+        </a>
+
+        <span class="dock-divider" aria-hidden="true"></span>
+
+        <nav class="nav" aria-label="Primary navigation">
+          <span class="nav-glider" aria-hidden="true"></span>
+          <a href="#overview" data-nav="Overview" aria-current="page">Overview</a>
+          <button type="button" class="nav-btn" data-nav="Simulator" data-open-palette="sim">Simulator</button>
+          <a href="https://github.com/Lian9374/Nexus/blob/main/docs/evaluation/FORMAL_BENCHMARK_REPORT.md" data-nav="Benchmarks" target="_blank" rel="noopener">Benchmarks</a>
+          <a href="https://github.com/Lian9374/Nexus#readme" data-nav="Docs" target="_blank" rel="noopener">Docs</a>
+        </nav>
+
+        <div class="dock-actions">
+          <button class="cmd-trigger" type="button" data-open-palette="all" aria-label="Open interactive command simulator">
+            <span>Simulate</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <a class="control-cta magnetic" data-pull="2.5" href="/" data-console>
+            <span>Control Plane</span>
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M3.5 10.5L10.5 3.5M10.5 3.5H4.8M10.5 3.5V9.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+
+        <button class="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2) Hero Center with Universal Interactive Mode Switcher (Replaces "Trusted by...") -->
+    <main class="hero">
+      <div class="mode-console anim" style="--d: .06s" role="tablist" aria-label="Interactive execution lens">
+        <span class="mode-glider" aria-hidden="true"></span>
+        <button class="mode-tab" type="button" role="tab" aria-selected="true" data-mode="runtime">
+          <span class="mode-dot"></span>
+          <span>Autonomous Runtime</span>
+          <kbd>1</kbd>
+        </button>
+        <button class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="atomic">
+          <span class="mode-dot"></span>
+          <span>Atomic State</span>
+          <kbd>2</kbd>
+        </button>
+        <button class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="recovery">
+          <span class="mode-dot"></span>
+          <span>Self-Healing</span>
+          <kbd>3</kbd>
+        </button>
+      </div>
+
+      <h1 class="headline" aria-live="polite">
+        <span id="headline-line-1">Intelligence</span>
+        <span id="headline-line-2">Built For Certainty</span>
+      </h1>
+
+      <p class="subhead anim" id="hero-subhead" style="--d: .24s">
+        Execute autonomous workflows that reason, transact and recover with durable state, semantic idempotency and production-grade control.
+      </p>
+
+      <div class="hero-actions anim" style="--d: .36s">
+        <a class="cta-primary magnetic" data-pull="3.5" href="/" data-console>
+          <span>Launch Workspace</span>
+          <span class="cta-arrow" aria-hidden="true">→</span>
+        </a>
+
+        <button class="cli-capsule spotlight" type="button" id="cli-copy-btn" data-copy="npx @nexus/harness init --durable" aria-label="Copy CLI quickstart command">
+          <span class="cli-prompt" aria-hidden="true">$</span>
+          <code id="cli-code-text">npx @nexus/harness init --durable</code>
+          <span class="cli-badge" id="cli-copy-badge">Copy</span>
+        </button>
+
+        <button class="sim-pill spotlight" type="button" data-open-palette="sim">
+          <svg class="bolt-icon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M9.2 1.5L3.5 9.2H8L6.8 14.5L12.5 6.8H8L9.2 1.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <span>Test Fault</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- 3) Machined 4-Cell Telemetry Bento Dock -->
+    <footer class="footer anim" style="--d: .48s" aria-label="Runtime telemetry">
+      <div class="telemetry-dock" id="telemetry-dock">
+        <div class="telemetry-bar">
+          <div class="telemetry-status">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span class="telemetry-tag">PIPELINE</span>
+            <code class="telemetry-trace" id="telemetry-trace">INTENT_OK → FENCE_EPOCH_04 → WAL_COMMIT · 0 VIOLATIONS</code>
+          </div>
+          <div class="telemetry-controls">
+            <button class="telemetry-btn" type="button" id="replay-stats-btn">↻ Replay</button>
+            <button class="telemetry-btn accent" type="button" data-open-palette="sim">
+              <svg class="bolt-icon" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M9.2 1.5L3.5 9.2H8L6.8 14.5L12.5 6.8H8L9.2 1.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+              <span>Inject Fault</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <button class="stat" type="button" data-stat-index="0" data-trace="WAL_NORMAL + COMPOSITE_INDEX · ZERO FULL-TABLE SCAN (32.7ms P50 / 49.2ms P95)" aria-pressed="false">
+            <span class="stat-laser" aria-hidden="true"></span>
+            <div class="stat-top">
+              <span class="stat-value"><span class="counter" data-target="49" data-decimals="0">49</span><span class="stat-suffix">ms</span></span>
+              <span class="stat-icon" aria-hidden="true">&lt;</span>
+            </div>
+            <div class="stat-meta">
+              <span class="stat-label">Saga Commit P95</span>
+              <span class="stat-detail">WAL Indexed · Zero Scan</span>
+            </div>
+          </button>
+
+          <button class="stat" type="button" data-stat-index="1" data-trace="WRITE-AHEAD EFFECT LEDGER + MONOTONIC OWNERSHIP EPOCH FENCING" aria-pressed="false">
+            <span class="stat-laser" aria-hidden="true"></span>
+            <div class="stat-top">
+              <span class="stat-value"><span class="counter" data-target="99.99" data-decimals="2">99.99</span><span class="stat-suffix">%</span></span>
+              <span class="stat-icon" aria-hidden="true">%</span>
+            </div>
+            <div class="stat-meta">
+              <span class="stat-label">State Consistency</span>
+              <span class="stat-detail">Effect Ledger + Fencing</span>
+            </div>
+          </button>
+
+          <button class="stat" type="button" data-stat-index="2" data-trace="CONTEXT COMPACTION (18.6K → 2.1K TOKENS) · 100% UNKNOWN STATE PRESERVED" aria-pressed="false">
+            <span class="stat-laser" aria-hidden="true"></span>
+            <div class="stat-top">
+              <span class="stat-value"><span class="counter" data-target="88.5" data-decimals="1">88.5</span><span class="stat-suffix">%</span></span>
+              <span class="stat-icon" aria-hidden="true">*</span>
+            </div>
+            <div class="stat-meta">
+              <span class="stat-label">Context Reduction</span>
+              <span class="stat-detail">Critical State Protected</span>
+            </div>
+          </button>
+
+          <button class="stat" type="button" data-stat-index="3" data-trace="CANONICAL BUSINESS IDENTITY · 0/9 REPLAN DUPLICATES · 0/3 OVER-DEDUPS" aria-pressed="false">
+            <span class="stat-laser" aria-hidden="true"></span>
+            <div class="stat-top">
+              <span class="stat-value"><span class="counter" data-target="100" data-decimals="0">100</span><span class="stat-suffix">%</span></span>
+              <span class="stat-icon" aria-hidden="true">#</span>
+            </div>
+            <div class="stat-meta">
+              <span class="stat-label">Semantic Idempotency</span>
+              <span class="stat-detail">Cross-Tool Deduplication</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Interactive ⌘K Command & Live Fault-Injection Simulator Modal -->
+  <div class="palette-modal" id="palette-modal" hidden>
+    <div class="palette-backdrop" data-close-palette></div>
+    <div class="palette-dialog" role="dialog" aria-modal="true" aria-labelledby="palette-title">
+      <div class="palette-header">
+        <div class="palette-title-group">
+          <span class="pulse-dot"></span>
+          <h2 id="palette-title">Interactive Fault &amp; Pipeline Simulator</h2>
+        </div>
+        <button class="palette-close" type="button" data-close-palette aria-label="Close simulator">ESC</button>
+      </div>
+
+      <div class="sim-scenarios" role="group" aria-label="Fault injection scenarios">
+        <button class="scenario-btn is-active" type="button" data-scenario="timeout">
+          <span class="scenario-title">01 // Network Timeout (UNKNOWN)</span>
+          <span class="scenario-sub">Drop response after commit → query-first reconcile</span>
+        </button>
+        <button class="scenario-btn" type="button" data-scenario="replan">
+          <span class="scenario-title">02 // Cross-Tool Duplicate Replan</span>
+          <span class="scenario-sub">Agent switches tool alias &amp; call ID → CID intercepts</span>
+        </button>
+        <button class="scenario-btn" type="button" data-scenario="race">
+          <span class="scenario-title">03 // 5-Worker Concurrent Race</span>
+          <span class="scenario-sub">Stale worker fencing + atomic stock reservation</span>
+        </button>
+      </div>
+
+      <div class="pipeline-stage" id="pipeline-stage">
+        <div class="pipe-node" data-step="0">
+          <span class="pipe-idx">01</span>
+          <span class="pipe-name">Agent Tool Call</span>
+          <span class="pipe-state" id="pipe-state-0">READY</span>
+        </div>
+        <div class="pipe-node" data-step="1">
+          <span class="pipe-idx">02</span>
+          <span class="pipe-name">Canonical Identity</span>
+          <span class="pipe-state" id="pipe-state-1">STANDBY</span>
+        </div>
+        <div class="pipe-node" data-step="2">
+          <span class="pipe-idx">03</span>
+          <span class="pipe-name">Fenced WAL Ledger</span>
+          <span class="pipe-state" id="pipe-state-2">STANDBY</span>
+        </div>
+        <div class="pipe-node" data-step="3">
+          <span class="pipe-idx">04</span>
+          <span class="pipe-name">Verified Outcome</span>
+          <span class="pipe-state" id="pipe-state-3">STANDBY</span>
+        </div>
+      </div>
+
+      <div class="sim-console">
+        <div class="sim-log" id="sim-log">Select a fault scenario above or click "Run Trace" to inspect deterministic execution.</div>
+        <button class="sim-run-btn" type="button" id="sim-run-btn">▶ Run Trace</button>
+      </div>
+
+      <div class="palette-footer">
+        <a href="/" class="palette-link" data-console>Open Enterprise Control Plane →</a>
+        <a href="https://github.com/Lian9374/Nexus/blob/main/docs/evaluation/FORMAL_BENCHMARK_REPORT.md" target="_blank" rel="noopener" class="palette-link">P6.2 / P6.3 Benchmark Report ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Sheet -->
+  <div class="drawer" hidden>
+    <div class="overlay" aria-hidden="true"></div>
+    <div class="sheet" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Navigation">
+      <nav aria-label="Mobile navigation">
+        <a href="#overview" data-nav="Overview" aria-current="page">Overview</a>
+        <button type="button" class="sheet-btn" data-open-palette="sim">Interactive Simulator</button>
+        <a href="https://github.com/Lian9374/Nexus/blob/main/docs/evaluation/FORMAL_BENCHMARK_REPORT.md" data-nav="Benchmarks" target="_blank" rel="noopener">Benchmarks</a>
+        <a href="https://github.com/Lian9374/Nexus#readme" data-nav="Docs" target="_blank" rel="noopener">Docs</a>
+        <a class="control-cta mobile-cta" href="/" data-console>Launch Control Plane →</a>
+      </nav>
+    </div>
+  </div>
+</body>
+</html>
