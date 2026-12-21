@@ -4,15 +4,15 @@ const I18N = {
   en: {
     workspace_label: "Business Workspace",
     control_label: "Developer Control Plane",
-    hl_1: "The studio.",
-    hl_2: "Command durable agents.",
+    hl_1: "Agent Studio",
+    hl_2: "Command With Certainty",
     nav_plugins: "Plugins & Skills",
     nav_commerce: "Approvals",
     nav_automation: "Automations",
     nav_sagas: "Saga Ledger",
     nav_readiness: "Benchmarks",
-    nav_landing: "Product Intro",
-    new_session: "New session",
+    nav_landing: "Landing ↗",
+    new_session: "+ New Session",
     back_cover: "Studio cover",
     clear_chat: "Clear",
     plugins_btn: "Plugins",
@@ -21,10 +21,9 @@ const I18N = {
     all_extensions: "Manage all →",
     active_agent: "Active Agent Persona",
     domain_skills: "Mountable Domain Skills & MCP Packs",
-    browse_plugins: "Mount plugins",
-    review_approvals: "Approvals",
-    glance_text: "Glance workspace drawers",
-    reel_label: "Inspect live P6.3 telemetry",
+    browse_plugins: "Mount Plugins",
+    review_approvals: "Pending Approvals",
+    reel_label: "WAL_ONLINE // P6.3 TELEMETRY",
     tab_plugins: "Plugins",
     tab_commerce: "Approvals",
     tab_automation: "Automations",
@@ -42,15 +41,15 @@ const I18N = {
   zh: {
     workspace_label: "企业业务工作台 (Business Workspace)",
     control_label: "开发者控制平面",
-    hl_1: "智能体工作室",
+    hl_1: "NEXUS 智能体舱",
     hl_2: "确定性执行每一笔业务",
     nav_plugins: "插件与技能",
     nav_commerce: "待办审批",
     nav_automation: "自动化任务",
     nav_sagas: "Saga 账本",
-    nav_readiness: "评测与就绪度",
-    nav_landing: "产品落地页",
-    new_session: "新建会话",
+    nav_readiness: "评测矩阵",
+    nav_landing: "落地页 ↗",
+    new_session: "+ 新建会话",
     back_cover: "返回封面",
     clear_chat: "清空",
     plugins_btn: "插件仓",
@@ -61,8 +60,7 @@ const I18N = {
     domain_skills: "可挂载领域技能 (Skills & MCP)",
     browse_plugins: "配置插件与技能",
     review_approvals: "待审批提案",
-    glance_text: "展开业务与控制抽屉",
-    reel_label: "查看 P6.3 实时性能与评测",
+    reel_label: "WAL_ONLINE // P6.3 实时遥测",
     tab_plugins: "插件与钩子",
     tab_commerce: "审批与订单",
     tab_automation: "自动化",
@@ -208,24 +206,13 @@ function runEntranceChoreography() {
     return a;
   };
 
-  anim(document.getElementById("hl-line-1"), [{ transform: "translateY(108%)" }, { transform: "translateY(0)" }], 100, 950, expo);
-  anim(document.getElementById("hl-line-2"), [{ transform: "translateY(108%)" }, { transform: "translateY(0)" }], 200, 950, expo);
-  anim(document.querySelector(".logo"), [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], 320, 620, quart);
-
-  document.querySelectorAll(".menu-item").forEach((item, idx) => {
-    anim(item, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], 380 + idx * 35, 560, quart);
-  });
-
-  anim(document.getElementById("btn-lang"), [{ opacity: 0 }, { opacity: 0.85 }], 600, 520, quart);
-  anim(document.querySelector(".pill-halo"), [{ opacity: 0, transform: "scale(0.95)" }, { opacity: 1, transform: "none" }], 640, 580, settle);
-  anim(document.getElementById("btn-burger"), [{ opacity: 0 }, { opacity: 1 }], 680, 500, quart);
-  anim(document.getElementById("prompt-shell"), [{ opacity: 0, transform: "translateY(26px) scale(0.985)" }, { opacity: 1, transform: "none" }], 460, 980, settle);
-  anim(sendBtn, [{ opacity: 0, transform: "scale(0.75)" }, { opacity: 1, transform: "none" }], 820, 620, expo);
-  anim(document.getElementById("hero-below"), [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], 880, 760, settle);
-  anim(document.getElementById("glance-link"), [{ opacity: 0 }, { opacity: 1 }], 1150, 620, quart);
-  anim(document.getElementById("reel-btn"), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], 1180, 620, quart);
-  anim(document.querySelector(".marquee-window"), [{ opacity: 0 }, { opacity: 1 }], 1220, 680, quart);
-  const lastAnim = anim(document.getElementById("award-box"), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], 1320, 640, quart);
+  anim(document.getElementById("hl-line-1"), [{ transform: "translateY(108%)" }, { transform: "translateY(0)" }], 80, 900, expo);
+  anim(document.getElementById("hl-line-2"), [{ transform: "translateY(108%)" }, { transform: "translateY(0)" }], 180, 900, expo);
+  anim(document.getElementById("topbar"), [{ opacity: 0, transform: "translateY(-14px)" }, { opacity: 1, transform: "none" }], 240, 660, settle);
+  anim(document.getElementById("prompt-shell"), [{ opacity: 0, transform: "translateY(22px) scale(0.985)" }, { opacity: 1, transform: "none" }], 380, 880, settle);
+  anim(sendBtn, [{ opacity: 0, transform: "scale(0.75)" }, { opacity: 1, transform: "none" }], 720, 560, expo);
+  anim(document.getElementById("hero-below"), [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], 780, 720, settle);
+  const lastAnim = anim(document.getElementById("bottom-bar"), [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], 960, 640, quart);
 
   /* Typewriter write-on for prompt text with crimson caret leading */
   promptInput.value = "";
@@ -415,7 +402,10 @@ async function submitPrompt() {
   if (!text) return;
 
   sendBtn.classList.add("is-pulsing");
+  promptRim.classList.add("is-executing");
   setTimeout(() => sendBtn.classList.remove("is-pulsing"), 260);
+  const sendRect = sendBtn.getBoundingClientRect();
+  emitMatrixPulse(sendRect.left + sendRect.width / 2, sendRect.top + sendRect.height / 2, "emerald");
   document.getElementById("plugin-popover").hidden = true;
 
   const mountedSnapshot = [...state.mountedSkills];
@@ -454,6 +444,8 @@ async function submitPrompt() {
     renderChatThread();
   } catch (err) {
     toast(`Agent run failed: ${err.message}`);
+  } finally {
+    promptRim.classList.remove("is-executing");
   }
 }
 
@@ -774,6 +766,8 @@ document.addEventListener("click", async (e) => {
       const sid = actEl.dataset.id;
       if (state.mountedSkills.has(sid)) state.mountedSkills.delete(sid);
       else state.mountedSkills.add(sid);
+      const r = actEl.getBoundingClientRect();
+      emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2, "cyan");
       renderChrome();
       if (!contextDrawer.hidden && state.drawerTab === "plugins") renderDrawerBody();
     } else if (act === "toggle-hook") {
@@ -784,6 +778,8 @@ document.addEventListener("click", async (e) => {
       await refreshAll();
     } else if (act === "approve-proposal") {
       const pid = actEl.dataset.id;
+      const r = actEl.getBoundingClientRect();
+      emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2, "emerald");
       const res = await api(`/api/v1/commerce/proposals/${pid}/approve`, { method: "POST" });
       toast(`Saga executed: ${res.saga.execution_status}`);
       await refreshAll();
@@ -902,7 +898,173 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+/* 7) 60fps Procedural Interactive Dot-Matrix Wave & Signal Pulse Canvas (Unified with Landing Page) */
+const matrixPulses = [];
+
+function emitMatrixPulse(x, y, palette = "emerald") {
+  matrixPulses.push({
+    x,
+    y,
+    born: performance.now(),
+    palette,
+  });
+  if (matrixPulses.length > 6) matrixPulses.shift();
+}
+
+function initMatrixCanvas() {
+  const canvas = document.getElementById("matrix-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      pointer.tx = e.clientX;
+      pointer.ty = e.clientY;
+      pointer.active = true;
+    },
+    { passive: true }
+  );
+  document.documentElement.addEventListener("pointerleave", () => {
+    pointer.active = false;
+  });
+
+  function drawFrame(now) {
+    ctx.clearRect(0, 0, width, height);
+    const t = now * 0.001;
+
+    if (pointer.active) {
+      if (pointer.x < -1000) {
+        pointer.x = pointer.tx;
+        pointer.y = pointer.ty;
+      } else {
+        pointer.x += (pointer.tx - pointer.x) * 0.14;
+        pointer.y += (pointer.ty - pointer.y) * 0.14;
+      }
+    } else {
+      pointer.x = -9999;
+      pointer.y = -9999;
+    }
+
+    /* Prune finished shockwave pulses */
+    for (let i = matrixPulses.length - 1; i >= 0; i--) {
+      if (now - matrixPulses[i].born > 1650) matrixPulses.splice(i, 1);
+    }
+
+    const spacing = 24;
+    const cols = Math.ceil(width / spacing) + 1;
+    const rows = Math.ceil(height / spacing) + 1;
+    const cx = width * 0.5;
+    const cy = height * 0.48;
+
+    for (let r = 0; r < rows; r++) {
+      const baseY = r * spacing;
+      const ny = (baseY - cy) / Math.max(height, 1);
+
+      for (let c = 0; c < cols; c++) {
+        const baseX = c * spacing;
+        const nx = (baseX - cx) / Math.max(width, 1);
+
+        /* Sculptural 3D harmonic wave topography (echoing Landing dot-matrix wave) */
+        const wave1 = Math.sin(nx * 4.6 + t * 0.85) * Math.cos(ny * 3.8 - t * 0.65);
+        const wave2 = Math.sin((nx * 1.1 - ny * 1.3) * 5.2 + t * 1.05) * 0.55;
+        const crest = (wave1 + wave2 + 1.55) / 3.1; // 0..1
+
+        let dx = 0;
+        let dy = Math.sin(nx * 4.2 + t * 0.9) * 2.2;
+        let hoverBoost = 0;
+
+        /* Cursor proximity lens */
+        const pdx = baseX - pointer.x;
+        const pdy = baseY - pointer.y;
+        const pDistSq = pdx * pdx + pdy * pdy;
+        if (pDistSq < 34000) {
+          const pDist = Math.sqrt(pDistSq) || 1;
+          const falloff = 1 - pDist / 184;
+          hoverBoost = falloff * falloff;
+          dx += (pdx / pDist) * hoverBoost * 4.2;
+          dy += (pdy / pDist) * hoverBoost * 4.2;
+        }
+
+        /* Active execution shockwave rings */
+        let pulseBoost = 0;
+        let pulseCyan = false;
+        for (let p = 0; p < matrixPulses.length; p++) {
+          const mp = matrixPulses[p];
+          const age = (now - mp.born) * 0.001;
+          const radius = age * 540;
+          const dist = Math.hypot(baseX - mp.x, baseY - mp.y);
+          const ringDelta = Math.abs(dist - radius);
+          if (ringDelta < 46) {
+            const local = (1 - ringDelta / 46) * Math.max(0, 1 - age / 1.65);
+            if (local > pulseBoost) {
+              pulseBoost = local;
+              pulseCyan = mp.palette === "cyan";
+            }
+          }
+        }
+
+        const x = baseX + dx;
+        const y = baseY + dy;
+        const energy = Math.min(1, crest * 0.55 + hoverBoost * 0.85 + pulseBoost);
+        const radius = 0.85 + energy * 1.45;
+
+        if (pulseBoost > 0.16 || hoverBoost > 0.18) {
+          const alpha = Math.min(0.92, 0.22 + energy * 0.72);
+          ctx.fillStyle = pulseCyan
+            ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
+            : `rgba(16, 185, 129, ${alpha.toFixed(3)})`;
+        } else if (crest > 0.76) {
+          const alpha = 0.16 + (crest - 0.76) * 0.9;
+          ctx.fillStyle = `rgba(16, 185, 129, ${alpha.toFixed(3)})`;
+        } else {
+          const alpha = 0.07 + crest * 0.16;
+          ctx.fillStyle = `rgba(203, 213, 225, ${alpha.toFixed(3)})`;
+        }
+
+        /* Crisp square pixel dots on high crests to echo Bubbledot / Geist Pixel aesthetic */
+        if (energy > 0.62) {
+          const s = radius * 1.75;
+          ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
+        } else {
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    if (!reduceMotion.matches) {
+      requestAnimationFrame(drawFrame);
+    }
+  }
+
+  requestAnimationFrame(drawFrame);
+}
+
 /* Boot */
+initMatrixCanvas();
 syncPromptMirror();
 runEntranceChoreography();
 refreshAll();
+setTimeout(() => {
+  emitMatrixPulse(window.innerWidth * 0.5, window.innerHeight * 0.48, "emerald");
+}, 520);
