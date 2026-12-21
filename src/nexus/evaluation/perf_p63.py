@@ -33,7 +33,6 @@ from nexus.commerce import (
     SagaStatus,
     SagaStore,
 )
-from nexus.platform.bff import NexusPlatformBackend, RunningNexusPlatformServer
 
 from .formal_p62 import _render_bar_chart_svg
 from .runner import percentile
@@ -135,6 +134,8 @@ def measure_version_b(work_dir: Path, *, repo_root: Path | None = None) -> dict[
     for s in (inv, ful, pay, ords, ss):
         s.close()
 
+    from nexus.platform.bff import NexusPlatformBackend, RunningNexusPlatformServer
+
     backend = NexusPlatformBackend(work_dir / "bff_vb", repo_root=root)
     api_lat_ms: list[float] = []
     try:
@@ -174,6 +175,8 @@ def measure_version_b(work_dir: Path, *, repo_root: Path | None = None) -> dict[
 
 def run_load_tests(work_dir: Path, *, repo_root: Path | None = None) -> dict[str, Any]:
     """Run Load Tests across concurrency 1, 5, 10, 20 for Read API, Automation Queue, and Mixed."""
+    from nexus.platform.bff import NexusPlatformBackend, RunningNexusPlatformServer
+
     root = repo_root or Path(__file__).resolve().parents[3]
     work_dir.mkdir(parents=True, exist_ok=True)
     backend = NexusPlatformBackend(work_dir / "load_bff", repo_root=root)
@@ -424,6 +427,8 @@ def run_short_stability_and_security_audit(work_dir: Path, *, repo_root: Path | 
     tracemalloc.stop()
 
     # Security hardening verification on live RunningNexusPlatformServer
+    from nexus.platform.bff import NexusPlatformBackend, RunningNexusPlatformServer
+
     backend = NexusPlatformBackend(work_dir / "sec_bff", repo_root=root)
     sec_checks: dict[str, bool] = {}
     try:
