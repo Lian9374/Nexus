@@ -20,7 +20,7 @@ from nexus.core.stream import MessageComplete, TextDelta
 from nexus.core.tools import EffectCertainty, EffectClass, ToolDefinition, ToolResult, ToolStatus
 from nexus.core.wire import RunContext, TraceContext
 
-from .config import ProviderSettings, compose_gateway, load_provider
+from .config import ProviderSelection, ProviderSettings, compose_gateway, load_provider
 from .errors import GatewayError
 from .gateway import (
     Capabilities,
@@ -227,9 +227,9 @@ async def offline(
 
 
 async def live(
-    dialect: Dialect, observer: InMemoryTelemetry, *, followup: bool = False
+    provider: ProviderSelection, observer: InMemoryTelemetry, *, followup: bool = False
 ) -> list[dict[str, object]]:
-    settings = load_provider(dialect)
+    settings = load_provider(provider, dotenv_path=Path(".env"))
     native = next(iter(settings.options.models.values()))
     # No configured price is invented for a relay. Keep a fixed six-call, 400-output-token ceiling.
     budget_limit = BudgetLimit(
@@ -332,7 +332,7 @@ async def live(
     # The configured model name is a documented non-secret model identifier in this evidence.
     return [
         {
-            "provider": dialect,
+            "provider": provider,
             "model": native,
             "pricing": "unknown",
             "attempt_cap": 2 if followup else 6,
@@ -347,7 +347,7 @@ async def run(args: argparse.Namespace) -> None:
     observer = InMemoryTelemetry()
     try:
         rows = await (
-            live(cast(Dialect, args.provider), observer, followup=args.followup)
+            live(cast(ProviderSelection, args.provider), observer, followup=args.followup)
             if args.mode == "live"
             else offline(args.mode, args.fixture_dir, observer)
         )
@@ -375,7 +375,9 @@ def main() -> None:
     parser.add_argument(
         "--followup", action="store_true", help="Two bounded multi-tool and history checks"
     )
-    parser.add_argument("--provider", choices=("anthropic", "chat"), default="anthropic")
+    parser.add_argument(
+        "--provider", choices=("anthropic", "chat", "deepseek"), default="deepseek"
+    )
     parser.add_argument("--fixture-dir", type=Path, default=Path("tests/fixtures/model"))
     parser.add_argument("--output", type=Path, required=True)
     asyncio.run(run(parser.parse_args()))

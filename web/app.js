@@ -91,6 +91,7 @@ const state = {
   readiness: [],
   benchmarks: [],
   datasetInfo: null,
+  llm: { mode: "offline", provider: "offline", model: "deterministic-sandbox" },
   inspectorMap: new Map(),
 };
 
@@ -242,7 +243,7 @@ function runEntranceChoreography() {
 /* 3) Backend Data Sync & Uniform Controls Rendering */
 async function refreshAll() {
   try {
-    const [comm, auto, agents, skills, hooks, mcp, ready, ds, exps] = await Promise.all([
+    const [comm, auto, agents, skills, hooks, mcp, ready, ds, exps, llm] = await Promise.all([
       api("/api/v1/commerce/overview"),
       api("/api/v1/automations"),
       api("/api/v1/studio/agents"),
@@ -252,6 +253,7 @@ async function refreshAll() {
       api("/api/v1/studio/readiness"),
       api("/api/v1/benchmarks/datasets"),
       api("/api/v1/benchmarks/experiments"),
+      api("/api/v1/studio/llm"),
     ]);
     state.commerce = comm;
     state.automations = auto;
@@ -262,6 +264,7 @@ async function refreshAll() {
     state.readiness = ready.items || [];
     state.datasetInfo = ds;
     state.benchmarks = exps.items || [];
+    state.llm = llm || state.llm;
     renderChrome();
     if (!document.getElementById("context-drawer").hidden) {
       renderDrawerBody();
@@ -372,9 +375,13 @@ function renderChatThread() {
         </div>`;
       }
 
+      const llmLabel =
+        m.llm && m.llm.mode === "live"
+          ? ` · ${esc(m.llm.model)} (${esc(m.llm.input_tokens || 0)}→${esc(m.llm.output_tokens || 0)} tok)`
+          : "";
       return `<div class="msg-agent">
         <div class="agent-head">
-          <span><strong>${esc(m.agent)}</strong> · Run ${esc(m.run_id)}</span>
+          <span><strong>${esc(m.agent)}</strong> · Run ${esc(m.run_id)}${llmLabel}</span>
           <button type="button" class="act-btn" data-act="inspect" data-key="${esc(inspectKey)}">${esc(t("inspect"))}</button>
         </div>
         <div class="trace-strip">${traceHtml}</div>
@@ -413,7 +420,11 @@ async function submitPrompt() {
   try {
     const res = await api("/api/v1/workspace/run", {
       method: "POST",
-      body: JSON.stringify({ prompt: text }),
+      body: JSON.stringify({
+        prompt: text,
+        agent_id: state.activeAgent,
+        skills: mountedSnapshot,
+      }),
     });
     await refreshAll();
 
@@ -427,6 +438,7 @@ async function submitPrompt() {
       run_id: res.run_id,
       summary: res.summary,
       tool_trace: res.tool_trace || [],
+      llm: res.llm || null,
       matchingProposal,
       raw: res,
     });

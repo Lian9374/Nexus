@@ -194,11 +194,14 @@ class HttpTransport:
             ),
         )
 
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
     async def __aenter__(self) -> "HttpTransport":
         return self
 
     async def __aexit__(self, *error: object) -> None:
-        await self._client.aclose()
+        await self.aclose()
 
     @asynccontextmanager
     async def open(

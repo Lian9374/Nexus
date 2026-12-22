@@ -1,14 +1,22 @@
 """P5.3 full-stack integration & security tests: Unified BFF API + Web Console assets."""
 
 import asyncio
+import json
 from pathlib import Path
 
 import httpx
+import pytest
 
+from nexus.model.config import detect_live_selection, load_provider, parse_dotenv
+from nexus.model.smoke import FixtureBytes
+from nexus.model.transport import HttpTransport
 from nexus.platform import NexusPlatformBackend, RunningNexusPlatformServer
 
 
-def test_web_platform_full_stack_business_and_control_plane(tmp_path: Path) -> None:
+def test_web_platform_full_stack_business_and_control_plane(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NEXUS_MODEL_PROVIDER", "offline")
     async def _run() -> None:
         backend = NexusPlatformBackend(tmp_path / "platform-data")
         try:
@@ -149,7 +157,95 @@ def test_web_platform_full_stack_business_and_control_plane(tmp_path: Path) -> N
                         )
                     ).json()["items"]
                     assert any(r["backend"] == "NOT_INTEGRATED" for r in ready)
+
+                    llm_info = (
+                        await client.get(f"{srv.base_url}/api/v1/studio/llm", headers=dev_headers)
+                    ).json()
+                    assert llm_info["mode"] == "offline"
         finally:
             backend.close()
 
     asyncio.run(_run())
+
+
+def test_deepseek_provider_config_and_multi_turn_workspace_tool_calling(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "NEXUS_MODEL_PROVIDER=deepseek\n"
+        "DEEPSEEK_API_KEY=sk-synthetic-deepseek-key\n"
+        "DEEPSEEK_MODEL=deepseek-chat\n"
+        "DEEPSEEK_BASE_URL=https://api.deepseek.com\n",
+        encoding="utf-8",
+    )
+    parsed = parse_dotenv(env_file)
+    assert detect_live_selection(parsed) == "deepseek"
+    settings = load_provider("deepseek", environ=parsed)
+    assert settings.options.base_url == "https://api.deepseek.com/v1"
+    assert settings.options.max_token_field == "max_tokens"
+    assert settings.options.models[settings.alias] == "deepseek-chat"
+
+    call_count = 0
+    captured_payloads: list[dict[str, object]] = []
+
+    async def mock_deepseek(req: httpx.Request) -> httpx.Response:
+        nonlocal call_count
+        call_count += 1
+        assert str(req.url) == "https://api.deepseek.com/v1/chat/completions"
+        assert req.headers["authorization"] == "Bearer sk-synthetic-deepseek-key"
+        body = json.loads(req.content.decode("utf-8"))
+        assert "max_tokens" in body and "max_completion_tokens" not in body
+        captured_payloads.append(body)
+
+        if call_count == 1:
+            sse = (
+                'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"","tool_calls":[{"index":0,"id":"call_ds_1","type":"function","function":{"name":"query_order","arguments":""}}]}}]}\n\n'
+                'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"order_id\\":\\"ORD-1024\\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":180,"completion_tokens":20,"total_tokens":200,"prompt_cache_hit_tokens":64}}\n\n'
+                "data: [DONE]\n\n"
+            ).encode("utf-8")
+        else:
+            sse = (
+                'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"已通过 DeepSeek 核查 ORD-1024（状态 PAID，实付 69900 分），请在审批栏授权换货 Saga。"},"finish_reason":null}]}\n\n'
+                'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":260,"completion_tokens":32,"total_tokens":292,"prompt_cache_hit_tokens":128}}\n\n'
+                "data: [DONE]\n\n"
+            ).encode("utf-8")
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            stream=FixtureBytes(sse, size=64),
+        )
+
+    backend = NexusPlatformBackend(tmp_path / "ds-data")
+    transport = HttpTransport(transport=httpx.MockTransport(mock_deepseek))
+    try:
+        status = backend.llm_status(environ=parsed)
+        assert status == {
+            "mode": "live",
+            "provider": "deepseek",
+            "model": "deepseek-chat",
+            "base_url": "https://api.deepseek.com/v1",
+        }
+        assert "sk-synthetic" not in json.dumps(status)
+
+        rec = backend.run_workspace_query(
+            tenant_id="tenant-commerce",
+            actor_id="operator-1",
+            prompt="核查 ORD-1024 换货资格",
+            agent_id="commerce-supervisor",
+            skills=["product-exchange"],
+            environ=parsed,
+            transport=transport,
+        )
+        assert call_count == 2
+        assert rec["llm"]["mode"] == "live"
+        assert rec["llm"]["provider"] == "deepseek"
+        assert rec["llm"]["model"] == "deepseek-chat"
+        assert rec["llm"]["input_tokens"] == 440
+        assert rec["llm"]["output_tokens"] == 52
+        assert rec["llm"]["cached_input_tokens"] == 192
+        assert rec["tool_trace"] == [
+            {"tool": "query_order", "status": "SUCCESS", "evidence_ref": "order:ORD-1024"}
+        ]
+        assert "DeepSeek" in rec["summary"]
+    finally:
+        asyncio.run(transport.aclose())
+        backend.close()

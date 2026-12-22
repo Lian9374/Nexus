@@ -6,6 +6,7 @@ Inventory/Fulfillment/Payment/Order Services). No static mock dashboards.
 """
 
 import argparse
+import asyncio
 import json
 import mimetypes
 import threading
@@ -35,11 +36,25 @@ from nexus.commerce import (
     SagaSecurityError,
     SagaStore,
 )
+from nexus.core.messages import FinishReason, Message, Role, TextBlock, ToolResultBlock
+from nexus.core.model import ModelRequest, ToolChoice
+from nexus.core.tools import EffectCertainty, EffectClass, ToolDefinition, ToolResult, ToolStatus
+from nexus.core.wire import RunContext, TraceContext
 from nexus.evaluation.datasets import NexusBenchDataset
 from nexus.hooks import HookDispatcher, HookRegistry, HookSecurityError, install_builtin_hooks
 from nexus.mcp import MCPClientManager
+from nexus.model.config import (
+    ProviderSelection,
+    compose_gateway,
+    detect_live_selection,
+    load_provider,
+    resolve_environ,
+)
+from nexus.model.errors import GatewayError
+from nexus.model.gateway import RetryPolicy, collect_stream
+from nexus.model.transport import HttpTransport, Limits
 from nexus.plugins import PluginRegistry
-from nexus.skills import SkillRegistry
+from nexus.skills import SkillRegistry, split_frontmatter
 
 
 class NexusPlatformBackend:
@@ -191,8 +206,42 @@ class NexusPlatformBackend:
         self.orders.close()
         self.saga_store.close()
 
+    def llm_status(self, *, environ: dict[str, str] | None = None) -> dict[str, Any]:
+        """Inspect live LLM configuration (DeepSeek / Anthropic / OpenAI) from .env & environment."""
+        env = resolve_environ(environ, dotenv_path=self.repo_root / ".env")
+        selection = detect_live_selection(env)
+        if selection is None:
+            return {
+                "mode": "offline",
+                "provider": "offline",
+                "model": "deterministic-sandbox",
+                "base_url": None,
+            }
+        try:
+            settings = load_provider(selection, environ=env)
+            native_model = next(iter(settings.options.models.values()))
+            return {
+                "mode": "live",
+                "provider": selection,
+                "model": native_model,
+                "base_url": settings.options.base_url,
+            }
+        except GatewayError:
+            return {
+                "mode": "offline",
+                "provider": "offline",
+                "model": "deterministic-sandbox",
+                "base_url": None,
+            }
+
     def readiness_matrix(self) -> list[dict[str, str]]:
         """Honest Feature Readiness Matrix distinguishing verified Nexus modules vs collaborator modules."""
+        llm = self.llm_status()
+        llm_note = (
+            f"Live LLM active: {llm['provider']} ({llm['model']})"
+            if llm["mode"] == "live"
+            else "Live LLM requires external API credentials in .env (deterministic mode active offline)"
+        )
         return [
             {
                 "feature": "Agent Runtime & Context Compaction (P1 / P4.1)",
@@ -200,7 +249,7 @@ class NexusPlatformBackend:
                 "api": "READY",
                 "frontend": "READY",
                 "owner": "Nexus Core",
-                "limitations": "Live LLM requires external API credentials (deterministic mode active offline)",
+                "limitations": llm_note,
             },
             {
                 "feature": "Skills, Hooks, MCP & Plugins (P4.2 / P4.3)",
@@ -260,18 +309,434 @@ class NexusPlatformBackend:
             },
         ]
 
-    def run_workspace_query(self, *, tenant_id: str, actor_id: str, prompt: str) -> dict[str, Any]:
-        """Deterministic business workspace investigation wired to real Order/Inventory/Saga stores."""
+    def _workspace_tools(self) -> tuple[ToolDefinition, ...]:
+        return (
+            ToolDefinition(
+                name="query_order",
+                description="Query masked order payment status and fulfillment records by order_id (or ALL).",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "order_id": {
+                            "type": "string",
+                            "description": "Order ID such as ORD-1024 or ORD-2048, or ALL",
+                        }
+                    },
+                    "required": ["order_id"],
+                    "additionalProperties": False,
+                },
+                tool_version="1",
+                effect=EffectClass.READ_ONLY,
+                permission_ref="commerce.orders.read",
+                timeout_seconds=10,
+            ),
+            ToolDefinition(
+                name="query_inventory",
+                description="Query warehouse SKU stock availability by sku_id (e.g. SKU-HEADPHONES-WHITE, SKU-KEYBOARD, or ALL).",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "sku_id": {
+                            "type": "string",
+                            "description": "SKU identifier or ALL",
+                        }
+                    },
+                    "required": ["sku_id"],
+                    "additionalProperties": False,
+                },
+                tool_version="1",
+                effect=EffectClass.READ_ONLY,
+                permission_ref="commerce.inventory.read",
+                timeout_seconds=10,
+            ),
+            ToolDefinition(
+                name="query_sagas",
+                description="Query active/completed distributed Sagas, pending human-approval proposals, and refunds for an order_id (or ALL).",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "order_id": {
+                            "type": "string",
+                            "description": "Order ID such as ORD-1024 or ORD-2048, or ALL",
+                        }
+                    },
+                    "required": ["order_id"],
+                    "additionalProperties": False,
+                },
+                tool_version="1",
+                effect=EffectClass.READ_ONLY,
+                permission_ref="commerce.sagas.read",
+                timeout_seconds=10,
+            ),
+            ToolDefinition(
+                name="draft_proposal",
+                description="Draft a WAITING_FOR_APPROVAL composite Saga proposal for human authorization (never executes funds/stock directly).",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "order_id": {"type": "string", "description": "Order ID, e.g. ORD-1024"},
+                        "saga_type": {
+                            "type": "string",
+                            "enum": ["product-exchange", "order-cancellation"],
+                        },
+                        "target_sku_id": {
+                            "type": "string",
+                            "description": "Replacement SKU for product-exchange",
+                        },
+                        "refund_amount_minor": {
+                            "type": "integer",
+                            "description": "Estimated refund in minor units (cents/fen)",
+                        },
+                    },
+                    "required": ["order_id", "saga_type"],
+                    "additionalProperties": False,
+                },
+                tool_version="1",
+                effect=EffectClass.WRITE,
+                permission_ref="commerce.proposals.draft",
+                timeout_seconds=10,
+            ),
+        )
+
+    def _execute_workspace_tool(
+        self, *, tenant_id: str, tool_name: str, args: dict[str, Any]
+    ) -> tuple[dict[str, Any], str]:
+        with self._db_lock:
+            if tool_name == "query_order":
+                oid = str(args.get("order_id", "ALL")).strip()
+                if oid.upper() == "ALL":
+                    rows = self.orders.db.execute(
+                        "SELECT order_id FROM commerce_orders WHERE tenant_id=?", (tenant_id,)
+                    ).fetchall()
+                    items = [self.orders.get_order(r["order_id"], mask_pii=True) for r in rows]
+                    return {"orders": items}, f"orders:{len(items)}"
+                order = self.orders.get_order(oid, mask_pii=True)
+                ful_rows = [
+                    dict(r)
+                    for r in self.fulfillment.db.execute(
+                        "SELECT fulfillment_id, order_id, fulfillment_status, version FROM fulfillment_orders WHERE tenant_id=? AND order_id=?",
+                        (tenant_id, oid),
+                    ).fetchall()
+                ]
+                return {"order": order, "fulfillments": ful_rows}, f"order:{oid}"
+
+            if tool_name == "query_inventory":
+                sku = str(args.get("sku_id", "ALL")).strip()
+                if sku.upper() == "ALL":
+                    inv_rows = [
+                        dict(r)
+                        for r in self.inventory.db.execute(
+                            "SELECT * FROM inventory_items WHERE tenant_id=?", (tenant_id,)
+                        ).fetchall()
+                    ]
+                    return {"inventory": inv_rows}, f"skus:{len(inv_rows)}"
+                stock = self.inventory.query_stock(tenant_id=tenant_id, sku_id=sku)
+                return {"stock": stock}, f"sku:{sku}"
+
+            if tool_name == "query_sagas":
+                oid = str(args.get("order_id", "ALL")).strip()
+                all_sagas = [s.to_dict() for s in self.saga_store.list_sagas(tenant_id=tenant_id)]
+                prop_rows = self.saga_store.db.execute(
+                    "SELECT proposal_id FROM composite_proposals WHERE tenant_id=? ORDER BY created_at DESC",
+                    (tenant_id,),
+                ).fetchall()
+                all_props = []
+                for pr in prop_rows:
+                    p_obj = self.saga_store.get_proposal(pr["proposal_id"])
+                    if p_obj is not None:
+                        all_props.append(p_obj.to_dict(mask_pii=True))
+                if oid.upper() != "ALL":
+                    all_sagas = [s for s in all_sagas if s["order_id"] == oid]
+                    all_props = [p for p in all_props if p["order_id"] == oid]
+                return {
+                    "proposals": all_props,
+                    "sagas": all_sagas,
+                    "refunds": self.payment.list_refunds(),
+                }, f"sagas:{len(all_sagas)}/props:{len(all_props)}"
+
+            if tool_name == "draft_proposal":
+                oid = str(args.get("order_id", "")).strip()
+                saga_type = str(args.get("saga_type", "")).strip()
+                order = self.orders.get_order(oid, mask_pii=True)
+                if order is None or order.get("tenant_id") != tenant_id:
+                    return {"error": f"Order {oid} not found in tenant"}, f"order_missing:{oid}"
+                existing = self.saga_store.db.execute(
+                    "SELECT proposal_id FROM composite_proposals WHERE tenant_id=? AND order_id=? AND saga_type=? AND status NOT IN ('APPROVED', 'REJECTED')",
+                    (tenant_id, oid, saga_type),
+                ).fetchone()
+                if existing is not None:
+                    p_obj = self.saga_store.get_proposal(existing["proposal_id"])
+                    assert p_obj is not None
+                    return {"proposal": p_obj.to_dict(mask_pii=True), "reused": True}, f"proposal:{p_obj.proposal_id}"
+                est_refund = int(args.get("refund_amount_minor") or 0)
+                if saga_type == "product-exchange":
+                    target_sku = str(args.get("target_sku_id") or "SKU-HEADPHONES-WHITE")
+                    payload: dict[str, Any] = {
+                        "target_sku_id": target_sku,
+                        "quantity": 1,
+                        "exchange_id": f"EX-{uuid4().hex[:6].upper()}",
+                    }
+                else:
+                    ful = self.fulfillment.db.execute(
+                        "SELECT fulfillment_id, version FROM fulfillment_orders WHERE tenant_id=? AND order_id=? LIMIT 1",
+                        (tenant_id, oid),
+                    ).fetchone()
+                    if est_refund <= 0:
+                        est_refund = int(order.get("paid_minor") or 0)
+                    payload = {
+                        "fulfillment_id": ful["fulfillment_id"] if ful else "",
+                        "expected_fulfillment_version": ful["version"] if ful else 1,
+                        "refund_amount_minor": est_refund,
+                    }
+                created = self.saga_coordinator.create_proposal(
+                    tenant_id=tenant_id,
+                    case_id=f"CASE-{oid}",
+                    saga_type=saga_type,
+                    order_id=oid,
+                    input_payload=payload,
+                    estimated_refund_minor=est_refund,
+                )
+                return {"proposal": created.to_dict(mask_pii=True), "reused": False}, f"proposal:{created.proposal_id}"
+
+        return {"error": f"Unknown tool: {tool_name}"}, "unknown_tool"
+
+    def _build_system_prompt(self, *, tenant_id: str, agent_id: str, skills: list[str]) -> str:
+        agent_def = self.agent_registry.get(agent_id)
+        persona = (
+            f"You are Nexus Agent '{agent_def.agent_id}' ({agent_def.description}).\n{agent_def.role_prompt}"
+            if agent_def is not None
+            else f"You are Nexus Enterprise Agent '{agent_id}'."
+        )
+        skill_snippets: list[str] = []
+        skill_set = set(skills)
+        for s in self.skill_registry.list():
+            if s.name in skill_set or s.skill_id in skill_set:
+                body = ""
+                if s.source_path.is_file():
+                    _, md_body = split_frontmatter(s.source_path.read_text(encoding="utf-8-sig"))
+                    body = md_body.strip()[:600]
+                skill_snippets.append(f"[Skill: {s.name}] {s.description}\n{body}".strip())
+        skills_block = (
+            "\n\nMounted Domain Skills (Level-2 Progressive Disclosure):\n" + "\n\n".join(skill_snippets)
+            if skill_snippets
+            else ""
+        )
+        return (
+            f"{persona}\n"
+            f"Active Tenant: {tenant_id}. Known demo orders include ORD-1024 and ORD-2048; SKUs include SKU-HEADPHONES-WHITE and SKU-KEYBOARD.\n"
+            "Rules:\n"
+            "1. Always inspect live database state using tools (query_order, query_inventory, query_sagas) before stating facts.\n"
+            "2. Never execute external funds or stock changes directly; use draft_proposal when a proposal is needed and instruct the operator to click Approve & Execute Saga.\n"
+            "3. Respond concisely and clearly in the same language as the user's prompt."
+            f"{skills_block}"
+        )
+
+    async def _run_live_llm(
+        self,
+        *,
+        selection: ProviderSelection,
+        env: dict[str, str],
+        run_id: str,
+        tenant_id: str,
+        prompt: str,
+        agent_id: str,
+        skills: list[str],
+        transport: HttpTransport | None = None,
+    ) -> tuple[str, list[dict[str, str]], dict[str, Any]]:
+        settings = load_provider(selection, environ=env)
+        native_model = next(iter(settings.options.models.values()))
+        ctx = RunContext(
+            session_id=f"session-{run_id}",
+            run_id=run_id,
+            trace=TraceContext(trace_id=uuid4().hex, span_id=uuid4().hex[:16]),
+        )
+        tools = self._workspace_tools()
+        sys_text = self._build_system_prompt(tenant_id=tenant_id, agent_id=agent_id, skills=skills)
+        messages: list[Message] = [
+            Message(
+                message_id=f"sys-{uuid4().hex[:8]}",
+                role=Role.SYSTEM,
+                sequence=0,
+                session_id=ctx.session_id,
+                run_id=run_id,
+                source="studio",
+                created_at=datetime.now(UTC),
+                blocks=(TextBlock(text=sys_text),),
+            ),
+            Message(
+                message_id=f"usr-{uuid4().hex[:8]}",
+                role=Role.USER,
+                sequence=1,
+                session_id=ctx.session_id,
+                run_id=run_id,
+                source="studio",
+                created_at=datetime.now(UTC),
+                blocks=(TextBlock(text=prompt),),
+            ),
+        ]
+        tool_trace: list[dict[str, str]] = []
+        total_in = 0
+        total_out = 0
+        total_cached = 0
+        seq = 2
+
+        owns_transport = transport is None
+        active_transport = transport or HttpTransport(
+            Limits(connect=10, read=45, first_content=35, content_idle=35)
+        )
+        try:
+            gateway = compose_gateway(
+                settings, active_transport, retry=RetryPolicy(attempts=2)
+            )
+            final_text = ""
+            for round_idx in range(4):
+                req = ModelRequest(
+                    model_id=settings.alias,
+                    messages=tuple(messages),
+                    context=ctx,
+                    tools=tools,
+                    tool_choice=ToolChoice.AUTO,
+                    max_output_tokens=min(settings.capabilities.max_output_tokens or 1024, 1024),
+                    timeout_seconds=45,
+                    request_id=f"req-{run_id}-{round_idx}",
+                )
+                resp = await collect_stream(gateway, req)
+                total_in += resp.usage.input_tokens or 0
+                total_out += resp.usage.output_tokens or 0
+                total_cached += resp.usage.cached_input_tokens or 0
+
+                assistant_msg = resp.message.evolve(sequence=seq)
+                seq += 1
+                messages.append(assistant_msg)
+
+                if resp.finish_reason is FinishReason.TOOL_CALLS and assistant_msg.tool_calls:
+                    result_blocks: list[ToolResultBlock] = []
+                    for call in assistant_msg.tool_calls:
+                        raw_args = dict(call.arguments or {})
+                        output, evidence_ref = self._execute_workspace_tool(
+                            tenant_id=tenant_id, tool_name=call.name, args=raw_args
+                        )
+                        tool_trace.append(
+                            {
+                                "tool": call.name,
+                                "status": "SUCCESS",
+                                "evidence_ref": evidence_ref,
+                            }
+                        )
+                        result_blocks.append(
+                            ToolResultBlock(
+                                result=ToolResult(
+                                    call_id=call.call_id,
+                                    execution_id=f"exec-{uuid4().hex[:10]}",
+                                    run_id=run_id,
+                                    status=ToolStatus.SUCCESS,
+                                    certainty=EffectCertainty.NONE,
+                                    duration_seconds=0.0,
+                                    content=output,
+                                )
+                            )
+                        )
+                    messages.append(
+                        Message(
+                            message_id=f"tool-{uuid4().hex[:8]}",
+                            role=Role.TOOL,
+                            sequence=seq,
+                            session_id=ctx.session_id,
+                            run_id=run_id,
+                            source="dispatcher",
+                            created_at=datetime.now(UTC),
+                            blocks=tuple(result_blocks),
+                        )
+                    )
+                    seq += 1
+                    continue
+
+                final_text = "".join(
+                    b.text for b in assistant_msg.blocks if isinstance(b, TextBlock)
+                ).strip()
+                break
+
+            meta = {
+                "mode": "live",
+                "provider": selection,
+                "model": native_model,
+                "input_tokens": total_in,
+                "output_tokens": total_out,
+                "cached_input_tokens": total_cached,
+            }
+            return final_text or "Completed live tool investigation.", tool_trace, meta
+        finally:
+            if owns_transport:
+                await active_transport.aclose()
+
+    def run_workspace_query(
+        self,
+        *,
+        tenant_id: str,
+        actor_id: str,
+        prompt: str,
+        agent_id: str = "commerce-supervisor",
+        skills: list[str] | None = None,
+        environ: dict[str, str] | None = None,
+        transport: HttpTransport | None = None,
+    ) -> dict[str, Any]:
+        """Execute workspace investigation via Live LLM (DeepSeek/Anthropic/OpenAI) when configured, else deterministic sandbox."""
         run_id = "run-" + uuid4().hex[:10]
         now = datetime.now(UTC).isoformat()
         order_id = "ORD-2048" if "2048" in prompt else "ORD-1024"
-        order = self.orders.get_order(order_id, mask_pii=True)
-        stock = self.inventory.query_stock(tenant_id=tenant_id, sku_id="SKU-HEADPHONES-WHITE")
-        sagas = [
-            s.to_dict()
-            for s in self.saga_store.list_sagas(tenant_id=tenant_id)
-            if s.order_id == order_id
-        ]
+        mounted_skills = list(skills or [])
+
+        env = resolve_environ(environ, dotenv_path=self.repo_root / ".env")
+        selection = detect_live_selection(env)
+
+        if selection is not None:
+            try:
+                summary, tool_trace, llm_meta = asyncio.run(
+                    self._run_live_llm(
+                        selection=selection,
+                        env=env,
+                        run_id=run_id,
+                        tenant_id=tenant_id,
+                        prompt=prompt,
+                        agent_id=agent_id,
+                        skills=mounted_skills,
+                        transport=transport,
+                    )
+                )
+            except GatewayError as exc:
+                raise ValueError(
+                    f"{selection} API error ({exc.info.code}, HTTP {exc.status or 'n/a'})"
+                ) from None
+            with self._db_lock:
+                order = self.orders.get_order(order_id, mask_pii=True)
+                stock = self.inventory.query_stock(
+                    tenant_id=tenant_id, sku_id="SKU-HEADPHONES-WHITE"
+                )
+            record = {
+                "run_id": run_id,
+                "tenant_id": tenant_id,
+                "actor_id": actor_id,
+                "agent_id": agent_id,
+                "skills": mounted_skills,
+                "prompt": prompt,
+                "summary": summary,
+                "order": order,
+                "inventory": stock,
+                "tool_trace": tool_trace,
+                "llm": llm_meta,
+                "created_at": now,
+            }
+            self.workspace_runs.insert(0, record)
+            return record
+
+        with self._db_lock:
+            order = self.orders.get_order(order_id, mask_pii=True)
+            stock = self.inventory.query_stock(tenant_id=tenant_id, sku_id="SKU-HEADPHONES-WHITE")
+            sagas = [
+                s.to_dict()
+                for s in self.saga_store.list_sagas(tenant_id=tenant_id)
+                if s.order_id == order_id
+            ]
         tool_trace = [
             {"tool": "query_order", "status": "SUCCESS", "evidence_ref": f"order:{order_id}"},
             {"tool": "query_inventory", "status": "SUCCESS", "evidence_ref": "sku:SKU-HEADPHONES-WHITE"},
@@ -288,11 +753,14 @@ class NexusPlatformBackend:
             "run_id": run_id,
             "tenant_id": tenant_id,
             "actor_id": actor_id,
+            "agent_id": agent_id,
+            "skills": mounted_skills,
             "prompt": prompt,
             "summary": summary,
             "order": order,
             "inventory": stock,
             "tool_trace": tool_trace,
+            "llm": {"mode": "offline", "provider": "offline", "model": "deterministic-sandbox"},
             "created_at": now,
         }
         self.workspace_runs.insert(0, record)
@@ -448,6 +916,9 @@ class RunningNexusPlatformServer:
                         {"error": "FORBIDDEN_ROLE", "detail": "Developer/Operator role required"},
                     )
                     return
+                if parts == ["api", "v1", "studio", "llm"]:
+                    self._send_json(200, backend.llm_status())
+                    return
                 if parts == ["api", "v1", "studio", "readiness"]:
                     self._send_json(200, {"items": backend.readiness_matrix()})
                     return
@@ -599,8 +1070,19 @@ class RunningNexusPlatformServer:
                         if not prompt:
                             self._send_json(400, {"error": "EMPTY_PROMPT"})
                             return
+                        agent_id = str(body.get("agent_id", "commerce-supervisor")).strip() or "commerce-supervisor"
+                        raw_skills = body.get("skills")
+                        skills = (
+                            [str(s) for s in raw_skills if isinstance(s, str)]
+                            if isinstance(raw_skills, list)
+                            else []
+                        )
                         rec = backend.run_workspace_query(
-                            tenant_id=tenant, actor_id=actor, prompt=prompt
+                            tenant_id=tenant,
+                            actor_id=actor,
+                            prompt=prompt,
+                            agent_id=agent_id,
+                            skills=skills,
                         )
                         self._send_json(200, rec)
                         return
