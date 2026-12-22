@@ -1,30 +1,29 @@
-/* Nexus Platform v1.0 — Draftwise-Inspired Agent Studio, Plugin Mounter & Live Workspace */
+/* Nexus Platform v1.0 — Minimal 640px Agent Studio, Skill Mounter & Live Workspace */
 
 const I18N = {
   en: {
     workspace_label: "Business Workspace",
     control_label: "Developer Control Plane",
-    hl_1: "Agent Studio",
-    hl_2: "Command With Certainty",
-    nav_plugins: "Plugins & Skills",
+    hl_1: "Nexus Studio",
     nav_commerce: "Approvals",
     nav_automation: "Automations",
-    nav_sagas: "Saga Ledger",
+    nav_sagas: "Sagas",
     nav_readiness: "Benchmarks",
-    nav_landing: "Landing ↗",
-    new_session: "+ New Session",
-    back_cover: "Studio cover",
-    clear_chat: "Clear",
-    plugins_btn: "Plugins",
-    mount_title: "Agent Capabilities & Plugins",
-    mount_sub: "Select active supervisor & mounted domain skills",
-    all_extensions: "Manage all →",
-    active_agent: "Active Agent Persona",
-    domain_skills: "Mountable Domain Skills & MCP Packs",
-    browse_plugins: "Mount Plugins",
-    review_approvals: "Pending Approvals",
-    reel_label: "WAL_ONLINE // P6.3 TELEMETRY",
-    tab_plugins: "Plugins",
+    new_session: "New Chat",
+    back_cover: "Back",
+    clear_chat: "Reset",
+    plugins_btn: "Skills",
+    mount_title: "Agent & Mounted Skills",
+    all_extensions: "Hooks & Extensions →",
+    active_agent: "Supervisor",
+    domain_skills: "Skills",
+    st_1_title: "ORD-1024 Exchange",
+    st_1_desc: "Check stock & proposal",
+    st_2_title: "ORD-2048 Cancel",
+    st_2_desc: "Verify shipment & refund",
+    st_3_title: "Saga & Inventory",
+    st_3_desc: "Audit active transactions",
+    tab_plugins: "Skills",
     tab_commerce: "Approvals",
     tab_automation: "Automations",
     tab_sagas: "Sagas",
@@ -41,31 +40,30 @@ const I18N = {
   zh: {
     workspace_label: "企业业务工作台 (Business Workspace)",
     control_label: "开发者控制平面",
-    hl_1: "NEXUS 智能体舱",
-    hl_2: "确定性执行每一笔业务",
-    nav_plugins: "插件与技能",
-    nav_commerce: "待办审批",
-    nav_automation: "自动化任务",
-    nav_sagas: "Saga 账本",
-    nav_readiness: "评测矩阵",
-    nav_landing: "落地页 ↗",
-    new_session: "+ 新建会话",
-    back_cover: "返回封面",
-    clear_chat: "清空",
-    plugins_btn: "插件仓",
-    mount_title: "Agent 能力与插件挂载",
-    mount_sub: "选择当前主控智能体并挂载领域技能包",
-    all_extensions: "全部扩展 →",
-    active_agent: "当前主控智能体",
-    domain_skills: "可挂载领域技能 (Skills & MCP)",
-    browse_plugins: "配置插件与技能",
-    review_approvals: "待审批提案",
-    reel_label: "WAL_ONLINE // P6.3 实时遥测",
-    tab_plugins: "插件与钩子",
-    tab_commerce: "审批与订单",
+    hl_1: "NEXUS 工作台",
+    nav_commerce: "审批",
+    nav_automation: "自动化",
+    nav_sagas: "Saga",
+    nav_readiness: "评测",
+    new_session: "新对话",
+    back_cover: "返回",
+    clear_chat: "重置",
+    plugins_btn: "技能",
+    mount_title: "智能体与挂载技能",
+    all_extensions: "钩子与扩展 →",
+    active_agent: "主控智能体",
+    domain_skills: "领域技能",
+    st_1_title: "ORD-1024 换货核查",
+    st_1_desc: "检查库存与换货提案",
+    st_2_title: "ORD-2048 取消核查",
+    st_2_desc: "核验发货与退款安全",
+    st_3_title: "Saga 与库存总览",
+    st_3_desc: "审计进行中事务与审批",
+    tab_plugins: "技能",
+    tab_commerce: "审批",
     tab_automation: "自动化",
-    tab_sagas: "Saga 账本",
-    tab_readiness: "评测矩阵",
+    tab_sagas: "Saga",
+    tab_readiness: "评测",
     approve_exec: "批准并执行 Saga",
     reject: "驳回",
     inspect: "详情",
@@ -80,7 +78,7 @@ const I18N = {
 const state = {
   lang: "en",
   inChat: false,
-  drawerTab: "plugins",
+  drawerTab: "commerce",
   activeAgent: "commerce-supervisor",
   mountedSkills: new Set(["product-exchange", "refund-investigation"]),
   messages: [],
@@ -133,7 +131,7 @@ function toast(msg) {
   el.className = "toast";
   el.textContent = msg;
   root.appendChild(el);
-  setTimeout(() => el.remove(), 3400);
+  setTimeout(() => el.remove(), 3200);
 }
 
 function badgeClass(status) {
@@ -148,7 +146,7 @@ function badge(status) {
   return `<span class="badge ${badgeClass(status)}">${esc(status)}</span>`;
 }
 
-/* 1) Draftwise Synchronized Textarea Mirror & Crimson Caret */
+/* 1) Synchronized Textarea Mirror & Emerald Caret */
 const promptInput = document.getElementById("prompt-input");
 const mirrorText = document.getElementById("mirror-text");
 const redCaret = document.getElementById("red-caret");
@@ -169,7 +167,7 @@ function syncPromptMirror() {
   promptInput.addEventListener(ev, syncPromptMirror);
 });
 
-/* 2) Draftwise Staggered Web Animations API Entrance + Write-On Prompt */
+/* 2) Clean Staggered Entrance + Write-On Prompt */
 function runEntranceChoreography() {
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const initialPrompt = promptInput.value;
@@ -184,11 +182,10 @@ function runEntranceChoreography() {
     document.documentElement.classList.remove("is-entering");
     promptRim.classList.add("rim-live");
     syncPromptMirror();
-  }, 2500);
+  }, 2200);
 
   const expo = "cubic-bezier(0.16, 1, 0.3, 1)";
   const settle = "cubic-bezier(0.22, 1, 0.36, 1)";
-  const quart = "cubic-bezier(0.25, 1, 0.5, 1)";
 
   const anim = (el, keyframes, delayMs, durationMs, easing) => {
     if (!el) return null;
@@ -198,23 +195,22 @@ function runEntranceChoreography() {
       easing,
       fill: "both",
     });
-    a.finished.then(() => {
-      el.style.opacity = "1";
-      el.style.transform = "none";
-      a.cancel();
-    }).catch(() => {});
+    a.finished
+      .then(() => {
+        el.style.opacity = "1";
+        el.style.transform = "none";
+        a.cancel();
+      })
+      .catch(() => {});
     return a;
   };
 
-  anim(document.getElementById("hl-line-1"), [{ transform: "translateY(108%)" }, { transform: "translateY(0)" }], 80, 900, expo);
-  anim(document.getElementById("hl-line-2"), [{ transform: "translateY(108%)" }, { transform: "translateY(0)" }], 180, 900, expo);
-  anim(document.getElementById("topbar"), [{ opacity: 0, transform: "translateY(-14px)" }, { opacity: 1, transform: "none" }], 240, 660, settle);
-  anim(document.getElementById("prompt-shell"), [{ opacity: 0, transform: "translateY(22px) scale(0.985)" }, { opacity: 1, transform: "none" }], 380, 880, settle);
-  anim(sendBtn, [{ opacity: 0, transform: "scale(0.75)" }, { opacity: 1, transform: "none" }], 720, 560, expo);
-  anim(document.getElementById("hero-below"), [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], 780, 720, settle);
-  const lastAnim = anim(document.getElementById("bottom-bar"), [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], 960, 640, quart);
+  anim(document.getElementById("topbar"), [{ opacity: 0, transform: "translateY(-10px)" }, { opacity: 1, transform: "none" }], 60, 560, settle);
+  anim(document.getElementById("hl-line-1"), [{ transform: "translateY(108%)" }, { transform: "translateY(0)" }], 120, 760, expo);
+  anim(document.getElementById("prompt-shell"), [{ opacity: 0, transform: "translateY(16px) scale(0.99)" }, { opacity: 1, transform: "none" }], 240, 720, settle);
+  anim(sendBtn, [{ opacity: 0, transform: "scale(0.82)" }, { opacity: 1, transform: "none" }], 520, 480, expo);
+  const lastAnim = anim(document.getElementById("hero-below"), [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], 580, 620, settle);
 
-  /* Typewriter write-on for prompt text with crimson caret leading */
   promptInput.value = "";
   mirrorText.textContent = "";
   redCaret.style.opacity = "1";
@@ -229,19 +225,21 @@ function runEntranceChoreography() {
         syncPromptMirror();
         clearInterval(writer);
       }
-    }, 18);
-  }, 820);
+    }, 16);
+  }, 560);
 
   if (lastAnim) {
-    lastAnim.finished.then(() => {
-      clearTimeout(failsafe);
-      document.documentElement.classList.remove("is-entering");
-      promptRim.classList.add("rim-live");
-    }).catch(() => {});
+    lastAnim.finished
+      .then(() => {
+        clearTimeout(failsafe);
+        document.documentElement.classList.remove("is-entering");
+        promptRim.classList.add("rim-live");
+      })
+      .catch(() => {});
   }
 }
 
-/* 3) Backend Data Sync & Mounted Capabilities Rendering */
+/* 3) Backend Data Sync & Uniform Controls Rendering */
 async function refreshAll() {
   try {
     const [comm, auto, agents, skills, hooks, mcp, ready, ds, exps] = await Promise.all([
@@ -283,33 +281,16 @@ function renderChrome() {
     el.textContent = t(el.getAttribute("data-i18n"));
   });
   document.getElementById("hl-line-1").textContent = t("hl_1");
-  document.getElementById("hl-line-2").textContent = t("hl_2");
 
   const pendingCount = pendingProposals().length;
   document.getElementById("nav-approval-count").textContent = String(pendingCount);
-  document.getElementById("cta-approval-count").textContent = String(pendingCount);
 
-  /* Mounted chips inside the prompt toolbar */
-  const mountedList = [...state.mountedSkills];
-  const totalMounted = 1 + mountedList.length; // active persona + mounted skills
-  document.getElementById("mounted-badge").textContent = String(totalMounted);
+  const skillCount = state.mountedSkills.size;
+  document.getElementById("composer-agent-name").textContent = state.activeAgent;
+  document.getElementById("mounted-badge").textContent = String(skillCount);
   document.getElementById("active-agent-label").textContent = state.activeAgent;
-  document.getElementById("mounted-count-label").textContent = `${mountedList.length} skills mounted`;
-
-  const chipsEl = document.getElementById("mounted-chips");
-  const agentChip = `<button type="button" class="mount-chip is-agent" data-act="open-popover" title="Active Supervisor">@${esc(state.activeAgent)}</button>`;
-  const skillChips = mountedList
-    .slice(0, 3)
-    .map(
-      (sid) =>
-        `<button type="button" class="mount-chip" data-act="toggle-skill" data-id="${esc(sid)}" title="Click to unmount">${esc(sid)} ×</button>`
-    )
-    .join("");
-  const extraChip =
-    mountedList.length > 3
-      ? `<span class="mount-chip">+${mountedList.length - 3}</span>`
-      : "";
-  chipsEl.innerHTML = agentChip + skillChips + extraChip;
+  document.getElementById("mounted-count-label").textContent =
+    state.lang === "zh" ? `${skillCount} 项技能` : `${skillCount} skills`;
 
   renderPluginPopover();
 }
@@ -322,7 +303,7 @@ function renderPluginPopover() {
     .map((a) => {
       const id = a.agent_id || a.name;
       const active = id === state.activeAgent ? "active" : "";
-      return `<button type="button" class="agent-choice ${active}" data-act="select-agent" data-id="${esc(id)}">@${esc(id)}</button>`;
+      return `<button type="button" class="agent-choice ${active}" data-act="select-agent" data-id="${esc(id)}">${esc(id)}</button>`;
     })
     .join("");
 
@@ -336,6 +317,14 @@ function renderPluginPopover() {
       </button>`;
     })
     .join("");
+}
+
+function togglePluginPopover(forceState) {
+  const pop = document.getElementById("plugin-popover");
+  const btn = document.getElementById("btn-plugin-popover");
+  const nextHidden = typeof forceState === "boolean" ? !forceState : !pop.hidden;
+  pop.hidden = nextHidden;
+  btn.setAttribute("aria-expanded", String(!nextHidden));
 }
 
 /* 4) Live Multi-Turn Agent Conversation Execution */
@@ -355,7 +344,7 @@ function renderChatThread() {
         return `<div class="msg-user">
           <div>${esc(m.text)}</div>
           <div class="msg-user-meta">
-            <span class="mini-tag">@${esc(m.agent)}</span>
+            <span class="mini-tag">${esc(m.agent)}</span>
             ${tags}
           </div>
         </div>`;
@@ -385,7 +374,7 @@ function renderChatThread() {
 
       return `<div class="msg-agent">
         <div class="agent-head">
-          <span><strong>@${esc(m.agent)}</strong> · Run ${esc(m.run_id)}</span>
+          <span><strong>${esc(m.agent)}</strong> · Run ${esc(m.run_id)}</span>
           <button type="button" class="act-btn" data-act="inspect" data-key="${esc(inspectKey)}">${esc(t("inspect"))}</button>
         </div>
         <div class="trace-strip">${traceHtml}</div>
@@ -403,10 +392,10 @@ async function submitPrompt() {
 
   sendBtn.classList.add("is-pulsing");
   promptRim.classList.add("is-executing");
-  setTimeout(() => sendBtn.classList.remove("is-pulsing"), 260);
+  setTimeout(() => sendBtn.classList.remove("is-pulsing"), 240);
   const sendRect = sendBtn.getBoundingClientRect();
-  emitMatrixPulse(sendRect.left + sendRect.width / 2, sendRect.top + sendRect.height / 2, "emerald");
-  document.getElementById("plugin-popover").hidden = true;
+  emitMatrixPulse(sendRect.left + sendRect.width / 2, sendRect.top + sendRect.height / 2);
+  togglePluginPopover(false);
 
   const mountedSnapshot = [...state.mountedSkills];
   state.messages.push({
@@ -457,13 +446,13 @@ promptInput.addEventListener("keydown", (e) => {
   }
 });
 
-/* 5) Slide-Over Glass Context Drawer Rendering (Plugins / Approvals / Automations / Sagas / Benchmarks) */
+/* 5) Slide-Over Glass Context Drawer Rendering (Approvals / Automations / Sagas / Skills / Benchmarks) */
 const contextDrawer = document.getElementById("context-drawer");
 const drawerOverlay = document.getElementById("drawer-overlay");
 
 function openContextDrawer(tab) {
   state.drawerTab = tab || state.drawerTab;
-  document.getElementById("plugin-popover").hidden = true;
+  togglePluginPopover(false);
   document.getElementById("mobile-panel").hidden = true;
   drawerOverlay.hidden = false;
   contextDrawer.hidden = false;
@@ -523,7 +512,7 @@ function renderDrawerBody() {
 
     body.innerHTML = `
       <div class="d-card">
-        <div class="d-card-title"><span>Domain Skills &amp; Composer Plugins (${state.skills.length})</span></div>
+        <div class="d-card-title"><span>Domain Skills (${state.skills.length})</span></div>
         ${skillsRows}
       </div>
       <div class="d-card">
@@ -593,7 +582,7 @@ function renderDrawerBody() {
         (item) => `<div class="d-row">
           <div>
             <strong>${esc(item.name)}</strong> ${badge(item.status)}
-            <div class="d-sub">${esc(item.trigger_type)} · Agent @${esc(item.target_agent)}</div>
+            <div class="d-sub">${esc(item.trigger_type)} · Agent ${esc(item.target_agent)}</div>
           </div>
           <div class="d-actions">
             <button type="button" class="act-btn" data-act="auto-enable" data-id="${esc(item.automation_id)}">${esc(t("enable"))}</button>
@@ -666,14 +655,14 @@ function renderDrawerBody() {
         ${sagaRows}
       </div>
       <div class="d-card">
-        <div class="d-card-title"><span>Independent Inventory &amp; Refund Oracles (Refunds: ${c.refunds.length})</span></div>
+        <div class="d-card-title"><span>Inventory &amp; Refund Oracles (Refunds: ${c.refunds.length})</span></div>
         ${invRows}
       </div>
     `;
     return;
   }
 
-  /* Benchmarks & Honest Readiness Matrix */
+  /* Benchmarks & Feature Readiness Matrix */
   const expRows =
     state.benchmarks
       .map((ex, idx) => {
@@ -745,10 +734,14 @@ document.addEventListener("click", async (e) => {
 
   const actEl = e.target.closest("[data-act]");
   if (!actEl) {
-    /* Close plugin popover when clicking outside */
     const pop = document.getElementById("plugin-popover");
-    if (!pop.hidden && !e.target.closest("#plugin-popover") && !e.target.closest("#btn-plugin-popover")) {
-      pop.hidden = true;
+    if (
+      !pop.hidden &&
+      !e.target.closest("#plugin-popover") &&
+      !e.target.closest("#btn-plugin-popover") &&
+      !e.target.closest("#btn-agent-pill")
+    ) {
+      togglePluginPopover(false);
     }
     return;
   }
@@ -756,18 +749,17 @@ document.addEventListener("click", async (e) => {
   const act = actEl.dataset.act;
   try {
     if (act === "open-popover") {
-      const pop = document.getElementById("plugin-popover");
-      pop.hidden = !pop.hidden;
+      togglePluginPopover();
     } else if (act === "select-agent") {
       state.activeAgent = actEl.dataset.id;
       renderChrome();
-      toast(`Active supervisor switched to @${state.activeAgent}`);
+      toast(`Supervisor switched to ${state.activeAgent}`);
     } else if (act === "toggle-skill") {
       const sid = actEl.dataset.id;
       if (state.mountedSkills.has(sid)) state.mountedSkills.delete(sid);
       else state.mountedSkills.add(sid);
       const r = actEl.getBoundingClientRect();
-      emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2, "cyan");
+      emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2);
       renderChrome();
       if (!contextDrawer.hidden && state.drawerTab === "plugins") renderDrawerBody();
     } else if (act === "toggle-hook") {
@@ -779,7 +771,7 @@ document.addEventListener("click", async (e) => {
     } else if (act === "approve-proposal") {
       const pid = actEl.dataset.id;
       const r = actEl.getBoundingClientRect();
-      emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2, "emerald");
+      emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2);
       const res = await api(`/api/v1/commerce/proposals/${pid}/approve`, { method: "POST" });
       toast(`Saga executed: ${res.saga.execution_status}`);
       await refreshAll();
@@ -843,8 +835,7 @@ document.addEventListener("click", async (e) => {
 
 /* Topbar & Modal Controls */
 document.getElementById("btn-plugin-popover").addEventListener("click", () => {
-  const pop = document.getElementById("plugin-popover");
-  pop.hidden = !pop.hidden;
+  togglePluginPopover();
 });
 document.getElementById("btn-close-drawer").addEventListener("click", closeContextDrawer);
 drawerOverlay.addEventListener("click", closeContextDrawer);
@@ -892,23 +883,22 @@ burgerBtn.addEventListener("click", () => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     document.getElementById("json-modal").hidden = true;
-    document.getElementById("plugin-popover").hidden = true;
+    togglePluginPopover(false);
     mobilePanel.hidden = true;
     closeContextDrawer();
   }
 });
 
-/* 7) 60fps Procedural Interactive Dot-Matrix Wave & Signal Pulse Canvas (Unified with Landing Page) */
+/* 7) Calm Architectural Dot-Matrix Backdrop Canvas */
 const matrixPulses = [];
 
-function emitMatrixPulse(x, y, palette = "emerald") {
+function emitMatrixPulse(x, y) {
   matrixPulses.push({
     x,
     y,
     born: performance.now(),
-    palette,
   });
-  if (matrixPulses.length > 6) matrixPulses.shift();
+  if (matrixPulses.length > 5) matrixPulses.shift();
 }
 
 function initMatrixCanvas() {
@@ -949,7 +939,7 @@ function initMatrixCanvas() {
 
   function drawFrame(now) {
     ctx.clearRect(0, 0, width, height);
-    const t = now * 0.001;
+    const time = now * 0.001;
 
     if (pointer.active) {
       if (pointer.x < -1000) {
@@ -964,12 +954,11 @@ function initMatrixCanvas() {
       pointer.y = -9999;
     }
 
-    /* Prune finished shockwave pulses */
     for (let i = matrixPulses.length - 1; i >= 0; i--) {
-      if (now - matrixPulses[i].born > 1650) matrixPulses.splice(i, 1);
+      if (now - matrixPulses[i].born > 1500) matrixPulses.splice(i, 1);
     }
 
-    const spacing = 24;
+    const spacing = 28;
     const cols = Math.ceil(width / spacing) + 1;
     const rows = Math.ceil(height / spacing) + 1;
     const cx = width * 0.5;
@@ -983,72 +972,57 @@ function initMatrixCanvas() {
         const baseX = c * spacing;
         const nx = (baseX - cx) / Math.max(width, 1);
 
-        /* Sculptural 3D harmonic wave topography (echoing Landing dot-matrix wave) */
-        const wave1 = Math.sin(nx * 4.6 + t * 0.85) * Math.cos(ny * 3.8 - t * 0.65);
-        const wave2 = Math.sin((nx * 1.1 - ny * 1.3) * 5.2 + t * 1.05) * 0.55;
-        const crest = (wave1 + wave2 + 1.55) / 3.1; // 0..1
+        const wave1 = Math.sin(nx * 4.2 + time * 0.72) * Math.cos(ny * 3.6 - time * 0.55);
+        const wave2 = Math.sin((nx - ny * 1.2) * 4.8 + time * 0.88) * 0.45;
+        const crest = (wave1 + wave2 + 1.45) / 2.9;
 
         let dx = 0;
-        let dy = Math.sin(nx * 4.2 + t * 0.9) * 2.2;
+        let dy = Math.sin(nx * 3.8 + time * 0.75) * 1.4;
         let hoverBoost = 0;
 
-        /* Cursor proximity lens */
         const pdx = baseX - pointer.x;
         const pdy = baseY - pointer.y;
         const pDistSq = pdx * pdx + pdy * pdy;
-        if (pDistSq < 34000) {
+        if (pDistSq < 26000) {
           const pDist = Math.sqrt(pDistSq) || 1;
-          const falloff = 1 - pDist / 184;
+          const falloff = 1 - pDist / 161;
           hoverBoost = falloff * falloff;
-          dx += (pdx / pDist) * hoverBoost * 4.2;
-          dy += (pdy / pDist) * hoverBoost * 4.2;
+          dx += (pdx / pDist) * hoverBoost * 2.8;
+          dy += (pdy / pDist) * hoverBoost * 2.8;
         }
 
-        /* Active execution shockwave rings */
         let pulseBoost = 0;
-        let pulseCyan = false;
         for (let p = 0; p < matrixPulses.length; p++) {
           const mp = matrixPulses[p];
           const age = (now - mp.born) * 0.001;
-          const radius = age * 540;
+          const radius = age * 520;
           const dist = Math.hypot(baseX - mp.x, baseY - mp.y);
           const ringDelta = Math.abs(dist - radius);
-          if (ringDelta < 46) {
-            const local = (1 - ringDelta / 46) * Math.max(0, 1 - age / 1.65);
-            if (local > pulseBoost) {
-              pulseBoost = local;
-              pulseCyan = mp.palette === "cyan";
-            }
+          if (ringDelta < 42) {
+            const local = (1 - ringDelta / 42) * Math.max(0, 1 - age / 1.5);
+            if (local > pulseBoost) pulseBoost = local;
           }
         }
 
         const x = baseX + dx;
         const y = baseY + dy;
-        const energy = Math.min(1, crest * 0.55 + hoverBoost * 0.85 + pulseBoost);
-        const radius = 0.85 + energy * 1.45;
+        const energy = Math.min(1, crest * 0.48 + hoverBoost * 0.75 + pulseBoost);
+        const dotRadius = 0.8 + energy * 1.1;
 
-        if (pulseBoost > 0.16 || hoverBoost > 0.18) {
-          const alpha = Math.min(0.92, 0.22 + energy * 0.72);
-          ctx.fillStyle = pulseCyan
-            ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
-            : `rgba(16, 185, 129, ${alpha.toFixed(3)})`;
-        } else if (crest > 0.76) {
-          const alpha = 0.16 + (crest - 0.76) * 0.9;
+        if (pulseBoost > 0.16 || hoverBoost > 0.2) {
+          const alpha = Math.min(0.78, 0.18 + energy * 0.58);
+          ctx.fillStyle = `rgba(16, 185, 129, ${alpha.toFixed(3)})`;
+        } else if (crest > 0.8) {
+          const alpha = 0.11 + (crest - 0.8) * 0.55;
           ctx.fillStyle = `rgba(16, 185, 129, ${alpha.toFixed(3)})`;
         } else {
-          const alpha = 0.07 + crest * 0.16;
+          const alpha = 0.042 + crest * 0.1;
           ctx.fillStyle = `rgba(203, 213, 225, ${alpha.toFixed(3)})`;
         }
 
-        /* Crisp square pixel dots on high crests to echo Bubbledot / Geist Pixel aesthetic */
-        if (energy > 0.62) {
-          const s = radius * 1.75;
-          ctx.fillRect(x - s * 0.5, y - s * 0.5, s, s);
-        } else {
-          ctx.beginPath();
-          ctx.arc(x, y, radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.beginPath();
+        ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -1065,6 +1039,3 @@ initMatrixCanvas();
 syncPromptMirror();
 runEntranceChoreography();
 refreshAll();
-setTimeout(() => {
-  emitMatrixPulse(window.innerWidth * 0.5, window.innerHeight * 0.48, "emerald");
-}, 520);

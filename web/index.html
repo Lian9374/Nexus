@@ -14,22 +14,14 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <!-- Procedural 60fps Interactive Dot-Matrix & Signal Pulse Canvas (Unified with Landing Page) -->
+  <!-- Calm Interactive Dot-Matrix Backdrop -->
   <div class="bg" aria-hidden="true">
     <canvas id="matrix-canvas" class="matrix-canvas"></canvas>
     <div class="bg-scrim" id="bg-scrim"></div>
   </div>
 
-  <!-- Precision Viewport HUD Frame (Matching Landing Page) -->
-  <div class="hud-frame" aria-hidden="true">
-    <span class="hud-corner tl"></span>
-    <span class="hud-corner tr"></span>
-    <span class="hud-corner bl"></span>
-    <span class="hud-corner br"></span>
-  </div>
-
   <div class="stage" id="stage">
-    <!-- 1) Unified Machined Obsidian Command Dock Header -->
+    <!-- 1) Clean Single-Axis Top Navigation Bar -->
     <header class="topbar" id="topbar">
       <div class="command-dock">
         <a href="/" class="brand" id="brand-reset" aria-label="Nexus Studio Home">
@@ -37,15 +29,9 @@
             <img src="/landing/assets/logo.webp" alt="" width="52" height="52">
           </span>
           <span class="brand-name">NEXUS</span>
-          <span class="brand-tag">STUDIO</span>
         </a>
 
-        <span class="dock-divider" aria-hidden="true"></span>
-
-        <nav class="menu" aria-label="Studio modules">
-          <button type="button" class="menu-item" data-open-drawer="plugins">
-            <span data-i18n="nav_plugins">Plugins &amp; Skills</span>
-          </button>
+        <nav class="menu" aria-label="Workspace modules">
           <button type="button" class="menu-item" data-open-drawer="commerce">
             <span data-i18n="nav_commerce">Approvals</span>
             <span class="count-pill" id="nav-approval-count">0</span>
@@ -54,19 +40,16 @@
             <span data-i18n="nav_automation">Automations</span>
           </button>
           <button type="button" class="menu-item" data-open-drawer="sagas">
-            <span data-i18n="nav_sagas">Saga Ledger</span>
+            <span data-i18n="nav_sagas">Sagas</span>
           </button>
           <button type="button" class="menu-item" data-open-drawer="readiness">
             <span data-i18n="nav_readiness">Benchmarks</span>
           </button>
-          <a href="/landing/" class="menu-item">
-            <span data-i18n="nav_landing">Landing ↗</span>
-          </a>
         </nav>
 
         <div class="topbar-right">
           <button type="button" class="lang-btn" id="btn-lang" aria-label="Toggle Language">EN / 中文</button>
-          <button type="button" class="new-session-btn" id="btn-new-chat" data-i18n="new_session">+ New Session</button>
+          <button type="button" class="new-session-btn" id="btn-new-chat" data-i18n="new_session">New Chat</button>
           <button type="button" class="burger" id="btn-burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-panel">
             <span></span><span></span>
           </button>
@@ -74,34 +57,33 @@
       </div>
     </header>
 
-    <!-- 2) Center Agent Studio Stage (Cover -> Multi-Turn Agent Conversation) -->
+    <!-- 2) Strictly Aligned 640px Central Agent Workspace -->
     <main class="hero-stage" id="hero-stage">
-      <!-- Active Chat Mode Header Strip -->
+      <!-- Active Conversation Header Bar (Chat Mode only) -->
       <div class="chat-topbar" id="chat-topbar" hidden>
-        <button type="button" class="back-cover-btn" id="btn-back-cover">← <span data-i18n="back_cover">Studio cover</span></button>
+        <button type="button" class="back-cover-btn" id="btn-back-cover">← <span data-i18n="back_cover">Back</span></button>
         <div class="active-agent-pill">
           <span class="live-dot"></span>
           <span id="active-agent-label">commerce-supervisor</span>
           <span class="dim-sep">·</span>
-          <span id="mounted-count-label">2 skills mounted</span>
+          <span id="mounted-count-label">2 skills</span>
         </div>
-        <button type="button" class="clear-thread-btn" id="btn-clear-thread" data-i18n="clear_chat">Clear</button>
+        <button type="button" class="clear-thread-btn" id="btn-clear-thread" data-i18n="clear_chat">Reset</button>
       </div>
 
-      <!-- Solid White Retro Dot-Matrix Headline (Unified with Landing Page) -->
+      <!-- Concise Studio Title (Cover Mode only) -->
       <h1 class="headline" id="hero-headline">
-        <span class="line-mask"><span class="line-inner" id="hl-line-1">Agent Studio</span></span>
-        <span class="line-mask"><span class="line-inner" id="hl-line-2">Command With Certainty</span></span>
+        <span class="line-mask"><span class="line-inner" id="hl-line-1">Nexus Studio</span></span>
       </h1>
 
       <!-- Live Multi-Turn Agent Conversation Thread -->
       <section class="chat-thread" id="chat-thread" aria-live="polite" hidden></section>
 
-      <!-- Rotating Emerald/Titanium Conic-Rim Agent Prompt Panel -->
+      <!-- 640px Agent Composer Box -->
       <div class="prompt-shell" id="prompt-shell">
         <div class="prompt-rim" id="prompt-rim">
           <div class="prompt-panel">
-            <label class="sr-only" for="prompt-input">Describe the business workflow or investigation to execute</label>
+            <label class="sr-only" for="prompt-input">Enter business task or investigation</label>
 
             <div class="editor-area">
               <div class="prompt-mirror" id="prompt-mirror" aria-hidden="true"><span id="mirror-text"></span><span class="emerald-caret" id="red-caret"></span></div>
@@ -114,15 +96,20 @@
               >Investigate ORD-1024 exchange eligibility and stock.</textarea>
             </div>
 
-            <!-- Mounted Plugins / Skills / Agent Selector Bar inside the Prompt Box -->
+            <!-- Uniform Non-Overflowing Composer Toolbar -->
             <div class="composer-toolbar">
-              <div class="mounted-bar" id="mounted-bar">
-                <button type="button" class="plugin-trigger" id="btn-plugin-popover" aria-expanded="false" aria-controls="plugin-popover">
-                  <span class="plus-glyph">+</span>
-                  <span data-i18n="plugins_btn">Plugins</span>
-                  <span class="plugin-badge" id="mounted-badge">3</span>
+              <div class="composer-controls">
+                <button type="button" class="control-pill is-agent" id="btn-agent-pill" data-act="open-popover">
+                  <span class="live-dot"></span>
+                  <span id="composer-agent-name">commerce-supervisor</span>
+                  <span class="pill-chev" aria-hidden="true">▾</span>
                 </button>
-                <div class="mounted-chips" id="mounted-chips"></div>
+
+                <button type="button" class="control-pill" id="btn-plugin-popover" aria-expanded="false" aria-controls="plugin-popover">
+                  <span class="plus-glyph">+</span>
+                  <span data-i18n="plugins_btn">Skills</span>
+                  <span class="plugin-badge" id="mounted-badge">2</span>
+                </button>
               </div>
 
               <button type="button" class="send-btn" id="btn-send" aria-label="Execute Agent Run">
@@ -134,99 +121,45 @@
           </div>
         </div>
 
-        <!-- Floating Plugin & Skill Quick-Mount Popover -->
-        <div class="plugin-popover" id="plugin-popover" role="dialog" aria-label="Mount Agent Plugins and Skills" hidden>
+        <!-- Floating Capability & Skill Picker Popover -->
+        <div class="plugin-popover" id="plugin-popover" role="dialog" aria-label="Agent Capabilities and Skills" hidden>
           <div class="popover-head">
-            <div>
-              <strong data-i18n="mount_title">Agent Capabilities &amp; Plugins</strong>
-              <span class="popover-sub" data-i18n="mount_sub">Select active supervisor &amp; mounted domain skills</span>
-            </div>
-            <button type="button" class="popover-manage" data-open-drawer="plugins" data-i18n="all_extensions">Manage all →</button>
+            <strong data-i18n="mount_title">Agent &amp; Mounted Skills</strong>
+            <button type="button" class="popover-manage" data-open-drawer="plugins" data-i18n="all_extensions">Hooks &amp; Extensions →</button>
           </div>
-          <div class="popover-section-label" data-i18n="active_agent">Active Agent Persona</div>
+          <div class="popover-section-label" data-i18n="active_agent">Supervisor</div>
           <div class="agent-pills" id="popover-agents"></div>
-          <div class="popover-section-label" data-i18n="domain_skills">Mountable Domain Skills &amp; MCP Packs</div>
+          <div class="popover-section-label" data-i18n="domain_skills">Skills</div>
           <div class="skill-grid" id="popover-skills"></div>
         </div>
       </div>
 
-      <!-- Quick Starter Prompts + Lede & Machined Squircle Action Pair (Cover Mode) -->
-      <div class="hero-below" id="hero-below">
-        <div class="starter-row" id="starter-row">
-          <button type="button" class="starter-chip" data-starter="Investigate ORD-1024 exchange eligibility and replacement stock.">ORD-1024 Exchange</button>
-          <button type="button" class="starter-chip" data-starter="Audit ORD-2048 cancellation status and refund safety.">ORD-2048 Cancellation</button>
-          <button type="button" class="starter-chip" data-starter="Summarize active Sagas, SKU stock, and pending human approvals.">Warehouse &amp; Saga Audit</button>
-        </div>
-
-        <p class="lede" id="hero-lede">
-          Mount domain skills, MCP tools, and safety hooks into one transaction-aware conversational harness—fenced, idempotent, and auditable.
-        </p>
-
-        <div class="cta-pair" id="cta-pair">
-          <button type="button" class="btn-obsidian-sq" data-open-drawer="plugins">
-            <span data-i18n="browse_plugins">Mount Plugins</span>
-          </button>
-          <button type="button" class="btn-emerald-sq" data-open-drawer="commerce">
-            <span class="live-dot"></span>
-            <span data-i18n="review_approvals">Pending Approvals</span>
-            <span class="emerald-btn-count" id="cta-approval-count">0</span>
-          </button>
-        </div>
+      <!-- Pixel-Aligned 3-Column Equal-Width Quick Starters (640px) -->
+      <div class="starter-grid" id="hero-below">
+        <button type="button" class="starter-card" data-starter="Investigate ORD-1024 exchange eligibility and replacement stock.">
+          <span class="starter-title" data-i18n="st_1_title">ORD-1024 Exchange</span>
+          <span class="starter-desc" data-i18n="st_1_desc">Check stock &amp; proposal</span>
+        </button>
+        <button type="button" class="starter-card" data-starter="Audit ORD-2048 cancellation status and refund safety.">
+          <span class="starter-title" data-i18n="st_2_title">ORD-2048 Cancel</span>
+          <span class="starter-desc" data-i18n="st_2_desc">Verify shipment &amp; refund</span>
+        </button>
+        <button type="button" class="starter-card" data-starter="Summarize active Sagas, SKU stock, and pending human approvals.">
+          <span class="starter-title" data-i18n="st_3_title">Saga &amp; Inventory</span>
+          <span class="starter-desc" data-i18n="st_3_desc">Audit active transactions</span>
+        </button>
       </div>
     </main>
-
-    <!-- 3) Machined Obsidian Bottom Telemetry Bar -->
-    <footer class="bottom-bar" id="bottom-bar">
-      <div class="telemetry-strip">
-        <button type="button" class="reel-btn" id="reel-btn" data-open-drawer="readiness">
-          <span class="status-led" aria-hidden="true"></span>
-          <span class="reel-text" data-i18n="reel_label">WAL_ONLINE // P6.3 TELEMETRY</span>
-        </button>
-
-        <div class="marquee-window" aria-label="Installed infrastructure capabilities">
-          <div class="marquee-track" id="marquee-track">
-            <span class="wm">CANONICAL_ID</span>
-            <span class="wm">·</span>
-            <span class="wm">SAGA_COORDINATOR</span>
-            <span class="wm">·</span>
-            <span class="wm">FENCED_WAL</span>
-            <span class="wm">·</span>
-            <span class="wm">MCP_BRIDGE</span>
-            <span class="wm">·</span>
-            <span class="wm">PROGRESSIVE_SKILLS</span>
-            <span class="wm">·</span>
-            <span class="wm">CAPABILITY_RECOVERY</span>
-            <span class="wm" aria-hidden="true">·</span>
-            <span class="wm" aria-hidden="true">CANONICAL_ID</span>
-            <span class="wm" aria-hidden="true">·</span>
-            <span class="wm" aria-hidden="true">SAGA_COORDINATOR</span>
-            <span class="wm" aria-hidden="true">·</span>
-            <span class="wm" aria-hidden="true">FENCED_WAL</span>
-            <span class="wm" aria-hidden="true">·</span>
-            <span class="wm" aria-hidden="true">MCP_BRIDGE</span>
-            <span class="wm" aria-hidden="true">·</span>
-            <span class="wm" aria-hidden="true">PROGRESSIVE_SKILLS</span>
-            <span class="wm" aria-hidden="true">·</span>
-            <span class="wm" aria-hidden="true">CAPABILITY_RECOVERY</span>
-          </div>
-        </div>
-
-        <div class="award-box" id="award-box">
-          <span class="verified-chip">0 VIOLATIONS · RC v1.0</span>
-        </div>
-      </div>
-    </footer>
   </div>
 
   <!-- Mobile Navigation Glass Panel -->
   <div class="mobile-panel" id="mobile-panel" role="dialog" aria-modal="true" aria-label="Studio Menu" hidden>
     <div class="mobile-panel-inner">
-      <button type="button" class="mobile-link" data-open-drawer="plugins">Plugins &amp; Skills</button>
-      <button type="button" class="mobile-link" data-open-drawer="commerce">Approvals &amp; Orders</button>
+      <button type="button" class="mobile-link" data-open-drawer="commerce">Approvals</button>
       <button type="button" class="mobile-link" data-open-drawer="automation">Automations</button>
-      <button type="button" class="mobile-link" data-open-drawer="sagas">Saga &amp; Oracles</button>
-      <button type="button" class="mobile-link" data-open-drawer="readiness">Benchmarks &amp; Readiness</button>
-      <a href="/landing/" class="mobile-link">Product Landing ↗</a>
+      <button type="button" class="mobile-link" data-open-drawer="sagas">Sagas</button>
+      <button type="button" class="mobile-link" data-open-drawer="plugins">Skills &amp; Hooks</button>
+      <button type="button" class="mobile-link" data-open-drawer="readiness">Benchmarks</button>
     </div>
   </div>
 
@@ -235,10 +168,10 @@
   <aside class="context-drawer" id="context-drawer" aria-label="Workspace Module Drawer" hidden>
     <div class="context-drawer-head">
       <div class="drawer-tabs" role="tablist">
-        <button type="button" class="d-tab" data-drawer-tab="plugins" data-i18n="tab_plugins">Plugins</button>
         <button type="button" class="d-tab" data-drawer-tab="commerce" data-i18n="tab_commerce">Approvals</button>
         <button type="button" class="d-tab" data-drawer-tab="automation" data-i18n="tab_automation">Automations</button>
         <button type="button" class="d-tab" data-drawer-tab="sagas" data-i18n="tab_sagas">Sagas</button>
+        <button type="button" class="d-tab" data-drawer-tab="plugins" data-i18n="tab_plugins">Skills</button>
         <button type="button" class="d-tab" data-drawer-tab="readiness" data-i18n="tab_readiness">Benchmarks</button>
       </div>
       <div class="drawer-head-actions">
