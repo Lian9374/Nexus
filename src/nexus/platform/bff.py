@@ -143,7 +143,7 @@ class NexusPlatformBackend:
                 tenant_id="tenant-commerce",
                 status="PAID",
                 paid_minor=69900,
-                shipping_address_ref="Shanghai Pudong Century Ave 100",
+                shipping_address_ref="上海市浦东新区世纪大道100号",
             )
             self.payment.seed_payment(order_id="ORD-1024", paid_minor=69900)
             self.inventory.seed_stock(
@@ -156,7 +156,7 @@ class NexusPlatformBackend:
                 tenant_id="tenant-commerce",
                 order_id="ORD-1024",
                 merchant_reference="orig-ful-1024",
-                shipping_address_ref="Shanghai Pudong Century Ave 100",
+                shipping_address_ref="上海市浦东新区世纪大道100号",
             )
             prop = self.saga_coordinator.create_proposal(
                 tenant_id="tenant-commerce",
@@ -175,14 +175,14 @@ class NexusPlatformBackend:
                 tenant_id="tenant-commerce",
                 status="PAID",
                 paid_minor=29900,
-                shipping_address_ref="Beijing Chaoyang Tech Park 88",
+                shipping_address_ref="北京市朝阳区科技园88号",
             )
             self.payment.seed_payment(order_id="ORD-2048", paid_minor=29900)
             f2 = self.fulfillment.create_fulfillment(
                 tenant_id="tenant-commerce",
                 order_id="ORD-2048",
                 merchant_reference="orig-ful-2048",
-                shipping_address_ref="Beijing Chaoyang Tech Park 88",
+                shipping_address_ref="北京市朝阳区科技园88号",
             )
             self.saga_coordinator.create_proposal(
                 tenant_id="tenant-commerce",
@@ -526,8 +526,8 @@ class NexusPlatformBackend:
             f"Active Tenant: {tenant_id}. Known demo orders include ORD-1024 and ORD-2048; SKUs include SKU-HEADPHONES-WHITE and SKU-KEYBOARD.\n"
             "Rules:\n"
             "1. Always inspect live database state using tools (query_order, query_inventory, query_sagas) before stating facts.\n"
-            "2. Never execute external funds or stock changes directly; use draft_proposal when a proposal is needed and instruct the operator to click Approve & Execute Saga.\n"
-            "3. Respond concisely and clearly in the same language as the user's prompt."
+            "2. Never execute external funds or stock changes directly; use draft_proposal when a proposal is needed and instruct the operator to click 批准并执行 Saga / Approve & Execute Saga.\n"
+            "3. Respond clearly and concisely in Simplified Chinese by default (or English if the user writes in English). Format CNY amounts cleanly (e.g. ¥699.00 / 69,900 分) and explain statuses in plain terms."
             f"{skills_block}"
         )
 

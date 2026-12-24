@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050608">
-  <title>Nexus Platform v1.0 — Agent Studio</title>
+  <title>Nexus Platform v1.0 — 智能体工作台</title>
   <link rel="icon" href="/landing/assets/logo.webp" type="image/webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,33 +24,33 @@
     <!-- 1) Clean Single-Axis Top Navigation Bar -->
     <header class="topbar" id="topbar">
       <div class="command-dock">
-        <a href="/" class="brand" id="brand-reset" aria-label="Nexus Studio Home">
+        <a href="/" class="brand" id="brand-reset" aria-label="Nexus 工作台首页">
           <span class="brand-mark">
             <img src="/landing/assets/logo.webp" alt="" width="52" height="52">
           </span>
           <span class="brand-name">NEXUS</span>
         </a>
 
-        <nav class="menu" aria-label="Workspace modules">
+        <nav class="menu" aria-label="工作台功能模块">
           <button type="button" class="menu-item" data-open-drawer="commerce">
-            <span data-i18n="nav_commerce">Approvals</span>
+            <span data-i18n="nav_commerce">审批</span>
             <span class="count-pill" id="nav-approval-count">0</span>
           </button>
           <button type="button" class="menu-item" data-open-drawer="automation">
-            <span data-i18n="nav_automation">Automations</span>
+            <span data-i18n="nav_automation">自动化</span>
           </button>
           <button type="button" class="menu-item" data-open-drawer="sagas">
-            <span data-i18n="nav_sagas">Sagas</span>
+            <span data-i18n="nav_sagas">Saga 账本</span>
           </button>
           <button type="button" class="menu-item" data-open-drawer="readiness">
-            <span data-i18n="nav_readiness">Benchmarks</span>
+            <span data-i18n="nav_readiness">评测</span>
           </button>
         </nav>
 
         <div class="topbar-right">
-          <button type="button" class="lang-btn" id="btn-lang" aria-label="Toggle Language">EN / 中文</button>
-          <button type="button" class="new-session-btn" id="btn-new-chat" data-i18n="new_session">New Chat</button>
-          <button type="button" class="burger" id="btn-burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-panel">
+          <button type="button" class="lang-btn" id="btn-lang" aria-label="切换中英文">中 / EN</button>
+          <button type="button" class="new-session-btn" id="btn-new-chat" data-i18n="new_session">新对话</button>
+          <button type="button" class="burger" id="btn-burger" aria-label="打开菜单" aria-expanded="false" aria-controls="mobile-panel">
             <span></span><span></span>
           </button>
         </div>
@@ -61,19 +61,19 @@
     <main class="hero-stage" id="hero-stage">
       <!-- Active Conversation Header Bar (Chat Mode only) -->
       <div class="chat-topbar" id="chat-topbar" hidden>
-        <button type="button" class="back-cover-btn" id="btn-back-cover">← <span data-i18n="back_cover">Back</span></button>
+        <button type="button" class="back-cover-btn" id="btn-back-cover">← <span data-i18n="back_cover">返回</span></button>
         <div class="active-agent-pill">
           <span class="live-dot"></span>
-          <span id="active-agent-label">commerce-supervisor</span>
+          <span id="active-agent-label">电商售后主管</span>
           <span class="dim-sep">·</span>
-          <span id="mounted-count-label">2 skills</span>
+          <span id="mounted-count-label">2 项技能</span>
         </div>
-        <button type="button" class="clear-thread-btn" id="btn-clear-thread" data-i18n="clear_chat">Reset</button>
+        <button type="button" class="clear-thread-btn" id="btn-clear-thread" data-i18n="clear_chat">重置</button>
       </div>
 
       <!-- Concise Studio Title (Cover Mode only) -->
       <h1 class="headline" id="hero-headline">
-        <span class="line-mask"><span class="line-inner" id="hl-line-1">Nexus Studio</span></span>
+        <span class="line-mask"><span class="line-inner" id="hl-line-1">NEXUS 智能工作台</span></span>
       </h1>
 
       <!-- Live Multi-Turn Agent Conversation Thread -->
@@ -83,7 +83,7 @@
       <div class="prompt-shell" id="prompt-shell">
         <div class="prompt-rim" id="prompt-rim">
           <div class="prompt-panel">
-            <label class="sr-only" for="prompt-input">Enter business task or investigation</label>
+            <label class="sr-only" for="prompt-input">输入售后调查或业务任务</label>
 
             <div class="editor-area">
               <div class="prompt-mirror" id="prompt-mirror" aria-hidden="true"><span id="mirror-text"></span><span class="emerald-caret" id="red-caret"></span></div>
@@ -93,7 +93,7 @@
                 rows="2"
                 spellcheck="false"
                 autocomplete="off"
-              >Investigate ORD-1024 exchange eligibility and stock.</textarea>
+              >请帮我核查订单 ORD-1024 的换货资格、白耳机库存及待审批提案。</textarea>
             </div>
 
             <!-- Uniform Non-Overflowing Composer Toolbar -->
@@ -101,18 +101,18 @@
               <div class="composer-controls">
                 <button type="button" class="control-pill is-agent" id="btn-agent-pill" data-act="open-popover">
                   <span class="live-dot"></span>
-                  <span id="composer-agent-name">commerce-supervisor</span>
+                  <span id="composer-agent-name">电商售后主管</span>
                   <span class="pill-chev" aria-hidden="true">▾</span>
                 </button>
 
                 <button type="button" class="control-pill" id="btn-plugin-popover" aria-expanded="false" aria-controls="plugin-popover">
                   <span class="plus-glyph">+</span>
-                  <span data-i18n="plugins_btn">Skills</span>
+                  <span data-i18n="plugins_btn">技能</span>
                   <span class="plugin-badge" id="mounted-badge">2</span>
                 </button>
               </div>
 
-              <button type="button" class="send-btn" id="btn-send" aria-label="Execute Agent Run">
+              <button type="button" class="send-btn" id="btn-send" aria-label="发送并执行">
                 <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                   <path d="M7 11.5V2.5M7 2.5L3 6.5M7 2.5L11 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -122,61 +122,61 @@
         </div>
 
         <!-- Floating Capability & Skill Picker Popover -->
-        <div class="plugin-popover" id="plugin-popover" role="dialog" aria-label="Agent Capabilities and Skills" hidden>
+        <div class="plugin-popover" id="plugin-popover" role="dialog" aria-label="智能体与技能挂载" hidden>
           <div class="popover-head">
-            <strong data-i18n="mount_title">Agent &amp; Mounted Skills</strong>
-            <button type="button" class="popover-manage" data-open-drawer="plugins" data-i18n="all_extensions">Hooks &amp; Extensions →</button>
+            <strong data-i18n="mount_title">智能体与挂载技能</strong>
+            <button type="button" class="popover-manage" data-open-drawer="plugins" data-i18n="all_extensions">安全钩子与扩展 →</button>
           </div>
-          <div class="popover-section-label" data-i18n="active_agent">Supervisor</div>
+          <div class="popover-section-label" data-i18n="active_agent">主控智能体</div>
           <div class="agent-pills" id="popover-agents"></div>
-          <div class="popover-section-label" data-i18n="domain_skills">Skills</div>
+          <div class="popover-section-label" data-i18n="domain_skills">领域技能</div>
           <div class="skill-grid" id="popover-skills"></div>
         </div>
       </div>
 
       <!-- Pixel-Aligned 3-Column Equal-Width Quick Starters (640px) -->
       <div class="starter-grid" id="hero-below">
-        <button type="button" class="starter-card" data-starter="Investigate ORD-1024 exchange eligibility and replacement stock.">
-          <span class="starter-title" data-i18n="st_1_title">ORD-1024 Exchange</span>
-          <span class="starter-desc" data-i18n="st_1_desc">Check stock &amp; proposal</span>
+        <button type="button" class="starter-card" data-starter-key="st_1_prompt">
+          <span class="starter-title" data-i18n="st_1_title">ORD-1024 换货核查</span>
+          <span class="starter-desc" data-i18n="st_1_desc">查实付、白耳机库存与提案</span>
         </button>
-        <button type="button" class="starter-card" data-starter="Audit ORD-2048 cancellation status and refund safety.">
-          <span class="starter-title" data-i18n="st_2_title">ORD-2048 Cancel</span>
-          <span class="starter-desc" data-i18n="st_2_desc">Verify shipment &amp; refund</span>
+        <button type="button" class="starter-card" data-starter-key="st_2_prompt">
+          <span class="starter-title" data-i18n="st_2_title">ORD-2048 取消核查</span>
+          <span class="starter-desc" data-i18n="st_2_desc">核验发货状态与退款安全</span>
         </button>
-        <button type="button" class="starter-card" data-starter="Summarize active Sagas, SKU stock, and pending human approvals.">
-          <span class="starter-title" data-i18n="st_3_title">Saga &amp; Inventory</span>
-          <span class="starter-desc" data-i18n="st_3_desc">Audit active transactions</span>
+        <button type="button" class="starter-card" data-starter-key="st_3_prompt">
+          <span class="starter-title" data-i18n="st_3_title">全局订单与库存盘点</span>
+          <span class="starter-desc" data-i18n="st_3_desc">汇总订单、库存与 Saga</span>
         </button>
       </div>
     </main>
   </div>
 
   <!-- Mobile Navigation Glass Panel -->
-  <div class="mobile-panel" id="mobile-panel" role="dialog" aria-modal="true" aria-label="Studio Menu" hidden>
+  <div class="mobile-panel" id="mobile-panel" role="dialog" aria-modal="true" aria-label="工作台菜单" hidden>
     <div class="mobile-panel-inner">
-      <button type="button" class="mobile-link" data-open-drawer="commerce">Approvals</button>
-      <button type="button" class="mobile-link" data-open-drawer="automation">Automations</button>
-      <button type="button" class="mobile-link" data-open-drawer="sagas">Sagas</button>
-      <button type="button" class="mobile-link" data-open-drawer="plugins">Skills &amp; Hooks</button>
-      <button type="button" class="mobile-link" data-open-drawer="readiness">Benchmarks</button>
+      <button type="button" class="mobile-link" data-open-drawer="commerce" data-i18n="nav_commerce">审批</button>
+      <button type="button" class="mobile-link" data-open-drawer="automation" data-i18n="nav_automation">自动化</button>
+      <button type="button" class="mobile-link" data-open-drawer="sagas" data-i18n="nav_sagas">Saga 账本</button>
+      <button type="button" class="mobile-link" data-open-drawer="plugins" data-i18n="tab_plugins">技能与钩子</button>
+      <button type="button" class="mobile-link" data-open-drawer="readiness" data-i18n="nav_readiness">评测</button>
     </div>
   </div>
 
   <!-- Right Slide-Over Glass Context Drawer -->
   <div class="drawer-overlay" id="drawer-overlay" hidden></div>
-  <aside class="context-drawer" id="context-drawer" aria-label="Workspace Module Drawer" hidden>
+  <aside class="context-drawer" id="context-drawer" aria-label="工作台模块抽屉" hidden>
     <div class="context-drawer-head">
       <div class="drawer-tabs" role="tablist">
-        <button type="button" class="d-tab" data-drawer-tab="commerce" data-i18n="tab_commerce">Approvals</button>
-        <button type="button" class="d-tab" data-drawer-tab="automation" data-i18n="tab_automation">Automations</button>
-        <button type="button" class="d-tab" data-drawer-tab="sagas" data-i18n="tab_sagas">Sagas</button>
-        <button type="button" class="d-tab" data-drawer-tab="plugins" data-i18n="tab_plugins">Skills</button>
-        <button type="button" class="d-tab" data-drawer-tab="readiness" data-i18n="tab_readiness">Benchmarks</button>
+        <button type="button" class="d-tab" data-drawer-tab="commerce" data-i18n="tab_commerce">审批</button>
+        <button type="button" class="d-tab" data-drawer-tab="automation" data-i18n="tab_automation">自动化</button>
+        <button type="button" class="d-tab" data-drawer-tab="sagas" data-i18n="tab_sagas">Saga</button>
+        <button type="button" class="d-tab" data-drawer-tab="plugins" data-i18n="tab_plugins">技能</button>
+        <button type="button" class="d-tab" data-drawer-tab="readiness" data-i18n="tab_readiness">评测</button>
       </div>
       <div class="drawer-head-actions">
-        <button type="button" class="drawer-icon-btn" id="btn-refresh" title="Refresh live state">↻</button>
-        <button type="button" class="drawer-icon-btn" id="btn-close-drawer" aria-label="Close drawer">✕</button>
+        <button type="button" class="drawer-icon-btn" id="btn-refresh" title="刷新实时状态">↻</button>
+        <button type="button" class="drawer-icon-btn" id="btn-close-drawer" aria-label="关闭抽屉">✕</button>
       </div>
     </div>
     <div class="context-drawer-body" id="context-drawer-body"></div>
@@ -187,8 +187,8 @@
     <div class="json-modal-backdrop" id="json-modal-backdrop"></div>
     <div class="json-modal-card">
       <div class="json-modal-head">
-        <h3 id="json-modal-title">Payload Inspector</h3>
-        <button type="button" class="drawer-icon-btn" id="json-modal-close" aria-label="Close inspector">✕</button>
+        <h3 id="json-modal-title">结构化数据检视</h3>
+        <button type="button" class="drawer-icon-btn" id="json-modal-close" aria-label="关闭检视器">✕</button>
       </div>
       <pre class="json-viewer" id="json-modal-body"></pre>
     </div>

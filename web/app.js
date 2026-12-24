@@ -1,10 +1,77 @@
-/* Nexus Platform v1.0 — Minimal 640px Agent Studio, Skill Mounter & Live Workspace */
+/* Nexus Platform v1.0 — 中文优先、支持中英实时切换的 640px 智能体工作台 */
 
 const I18N = {
+  zh: {
+    workspace_label: "企业业务工作台 (Business Workspace)",
+    control_label: "开发者控制平面",
+    hl_1: "NEXUS 智能工作台",
+    default_prompt: "请帮我核查订单 ORD-1024 的换货资格、白耳机库存及待审批提案。",
+    nav_commerce: "审批",
+    nav_automation: "自动化",
+    nav_sagas: "Saga 账本",
+    nav_readiness: "评测",
+    new_session: "新对话",
+    back_cover: "返回",
+    clear_chat: "重置",
+    plugins_btn: "技能",
+    mount_title: "智能体与挂载技能",
+    all_extensions: "安全钩子与扩展 →",
+    active_agent: "主控智能体",
+    domain_skills: "领域技能",
+    st_1_title: "ORD-1024 换货核查",
+    st_1_desc: "查实付、白耳机库存与提案",
+    st_1_prompt: "请核查订单 ORD-1024 的实付金额、白耳机库存以及待审批换货提案。",
+    st_2_title: "ORD-2048 取消核查",
+    st_2_desc: "核验发货状态与退款安全",
+    st_2_prompt: "请核查订单 ORD-2048 的发货状态、取消资格以及退款安全边界。",
+    st_3_title: "全局订单与库存盘点",
+    st_3_desc: "汇总订单、库存与 Saga",
+    st_3_prompt: "请汇总当前所有订单、商品库存、待审批提案以及进行中的 Saga 状态。",
+    tab_plugins: "技能",
+    tab_commerce: "审批",
+    tab_automation: "自动化",
+    tab_sagas: "Saga",
+    tab_readiness: "评测",
+    approve_exec: "批准并执行 Saga",
+    reject: "驳回",
+    inspect: "详情",
+    enable: "启用",
+    pause: "暂停",
+    run_now: "立即运行",
+    reconcile: "核对恢复",
+    locked_core: "核心锁定",
+    mounted_ok: "已挂载 ✓",
+    mount_add: "挂载 +",
+    ask_agent: "让 Agent 核查 →",
+    metrics_btn: "指标详情",
+    disable_btn: "停用",
+    proposal_word: "提案",
+    order_word: "订单",
+    refund_word: "预计退款",
+    paid_word: "实付",
+    addr_word: "收货地址（已脱敏）",
+    sec_skills: "领域技能",
+    sec_hooks: "生命周期安全钩子",
+    sec_approvals: "复合业务 Saga 待审批提案",
+    sec_orders: "订单列表（PII 地址脱敏）",
+    sec_automations: "定时与事件监控自动化",
+    sec_jobs: "持久化防重任务队列",
+    sec_sagas: "分布式 Saga 执行账本",
+    sec_inventory: "独立库存与退款账本",
+    sec_benchmarks: "NexusBench 正式评测实验",
+    sec_readiness: "系统模块就绪度矩阵",
+    empty_proposals: "暂无业务提案。",
+    empty_jobs: "尚未触发自动化任务作业。",
+    empty_sagas: "尚未执行 Saga。请在「审批」中批准提案以触发跨 5 库分布式执行。",
+    empty_exps: "未发现持久化评测实验记录。",
+    json_modal_default: "结构化数据检视",
+    exp_modal_prefix: "评测实验：",
+  },
   en: {
     workspace_label: "Business Workspace",
     control_label: "Developer Control Plane",
     hl_1: "Nexus Studio",
+    default_prompt: "Investigate ORD-1024 exchange eligibility, stock, and pending proposals.",
     nav_commerce: "Approvals",
     nav_automation: "Automations",
     nav_sagas: "Sagas",
@@ -19,10 +86,13 @@ const I18N = {
     domain_skills: "Skills",
     st_1_title: "ORD-1024 Exchange",
     st_1_desc: "Check stock & proposal",
+    st_1_prompt: "Investigate ORD-1024 exchange eligibility, replacement stock, and pending proposals.",
     st_2_title: "ORD-2048 Cancel",
     st_2_desc: "Verify shipment & refund",
-    st_3_title: "Saga & Inventory",
-    st_3_desc: "Audit active transactions",
+    st_2_prompt: "Audit ORD-2048 cancellation eligibility, shipment status, and refund safety.",
+    st_3_title: "Orders & Inventory",
+    st_3_desc: "Audit all orders & Sagas",
+    st_3_prompt: "Summarize all active orders, SKU inventory, pending proposals, and running Sagas.",
     tab_plugins: "Skills",
     tab_commerce: "Approvals",
     tab_automation: "Automations",
@@ -36,47 +106,91 @@ const I18N = {
     run_now: "Run Now",
     reconcile: "Reconcile",
     locked_core: "Core Locked",
-  },
-  zh: {
-    workspace_label: "企业业务工作台 (Business Workspace)",
-    control_label: "开发者控制平面",
-    hl_1: "NEXUS 工作台",
-    nav_commerce: "审批",
-    nav_automation: "自动化",
-    nav_sagas: "Saga",
-    nav_readiness: "评测",
-    new_session: "新对话",
-    back_cover: "返回",
-    clear_chat: "重置",
-    plugins_btn: "技能",
-    mount_title: "智能体与挂载技能",
-    all_extensions: "钩子与扩展 →",
-    active_agent: "主控智能体",
-    domain_skills: "领域技能",
-    st_1_title: "ORD-1024 换货核查",
-    st_1_desc: "检查库存与换货提案",
-    st_2_title: "ORD-2048 取消核查",
-    st_2_desc: "核验发货与退款安全",
-    st_3_title: "Saga 与库存总览",
-    st_3_desc: "审计进行中事务与审批",
-    tab_plugins: "技能",
-    tab_commerce: "审批",
-    tab_automation: "自动化",
-    tab_sagas: "Saga",
-    tab_readiness: "评测",
-    approve_exec: "批准并执行 Saga",
-    reject: "驳回",
-    inspect: "详情",
-    enable: "启用",
-    pause: "暂停",
-    run_now: "立即运行",
-    reconcile: "核对恢复",
-    locked_core: "核心锁定",
+    mounted_ok: "Mounted ✓",
+    mount_add: "Mount +",
+    ask_agent: "Ask Agent →",
+    metrics_btn: "Metrics",
+    disable_btn: "Disable",
+    proposal_word: "Proposal",
+    order_word: "Order",
+    refund_word: "Refund",
+    paid_word: "Paid",
+    addr_word: "Address",
+    sec_skills: "Domain Skills",
+    sec_hooks: "Lifecycle Security Hooks",
+    sec_approvals: "Composite Saga Approvals",
+    sec_orders: "Orders (PII-Masked Shipping Addresses)",
+    sec_automations: "Autonomous Schedules & Event Monitors",
+    sec_jobs: "Persistent Fenced Job Queue",
+    sec_sagas: "Distributed Saga Ledger",
+    sec_inventory: "Inventory & Refund Oracles",
+    sec_benchmarks: "NexusBench Formal Suites",
+    sec_readiness: "Feature Readiness Matrix",
+    empty_proposals: "No proposals yet.",
+    empty_jobs: "No automation jobs triggered yet.",
+    empty_sagas: "No Sagas executed yet. Approve a proposal to run a live 5-DB Saga.",
+    empty_exps: "No persisted benchmark manifests found.",
+    json_modal_default: "Structured Record Inspector",
+    exp_modal_prefix: "Experiment: ",
   },
 };
 
+const ZH_AGENT_NAMES = {
+  "commerce-supervisor": "电商售后主管",
+  "order-investigator": "订单调查员",
+  "finance-investigator": "财务核查员",
+  "policy-researcher": "售后政策研究员",
+  "result-reviewer": "结果复核员",
+};
+
+const ZH_SKILL_NAMES = {
+  "product-exchange": "商品换货",
+  "refund-investigation": "退款调查",
+  "order-cancellation": "订单取消",
+  "address-modification": "地址修改",
+  "order-audit": "订单审计",
+  "policy-analysis": "政策合规分析",
+  "refund-reconciliation": "退款对账恢复",
+  "trace-analysis": "轨迹诊断分析",
+};
+
+const ZH_SAGA_TYPES = {
+  "product-exchange": "商品换货",
+  "order-cancellation": "取消订单退款",
+  "address-modification": "修改收货地址",
+};
+
+const ZH_STATUS = {
+  PAID: "已支付",
+  EXCHANGED: "已换货",
+  CANCELLED: "已取消",
+  PENDING_APPROVAL: "待人工审批",
+  WAITING_FOR_APPROVAL: "待人工审批",
+  APPROVED: "已批准",
+  REJECTED: "已驳回",
+  COMPLETED: "已完成",
+  CONFIRMED: "已确认",
+  COMPENSATED: "已补偿回滚",
+  ENABLED: "已启用",
+  PAUSED: "已暂停",
+  DRAFT: "草稿",
+  READY: "已就绪",
+  NOT_INTEGRATED: "未集成",
+  UNKNOWN: "状态未知",
+  MANUAL_REVIEW_REQUIRED: "需人工核单",
+  WAL_SYNC: "WAL 同步",
+};
+
+const ZH_TOOL_NAMES = {
+  query_order: "查询订单",
+  query_inventory: "查询库存",
+  query_sagas: "查询提案与 Saga",
+  query_saga: "查询 Saga",
+  draft_proposal: "起草待审批提案",
+};
+
 const state = {
-  lang: "en",
+  lang: "zh",
   inChat: false,
   drawerTab: "commerce",
   activeAgent: "commerce-supervisor",
@@ -103,6 +217,28 @@ function esc(val) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function displayAgent(id) {
+  return state.lang === "zh" ? ZH_AGENT_NAMES[id] || id : id;
+}
+
+function displaySkill(name) {
+  return state.lang === "zh" ? ZH_SKILL_NAMES[name] || name : name;
+}
+
+function displaySagaType(kind) {
+  return state.lang === "zh" ? ZH_SAGA_TYPES[kind] || kind : kind;
+}
+
+function displayTool(name) {
+  return state.lang === "zh" ? ZH_TOOL_NAMES[name] || name : name;
+}
+
+function formatMoney(minor) {
+  const n = Number(minor || 0);
+  const yuan = (n / 100).toFixed(2);
+  return state.lang === "zh" ? `¥${yuan}（${n} 分）` : `¥${yuan} (${n} minor)`;
 }
 
 function storeInspectable(key, obj) {
@@ -137,14 +273,16 @@ function toast(msg) {
 
 function badgeClass(status) {
   const s = String(status || "").toUpperCase();
-  if (["COMPLETED", "CONFIRMED", "APPROVED", "ENABLED", "READY", "EXCHANGED", "SUCCESS"].includes(s)) return "badge-ok";
+  if (["COMPLETED", "CONFIRMED", "APPROVED", "ENABLED", "READY", "EXCHANGED", "SUCCESS", "PAID"].includes(s)) return "badge-ok";
   if (["UNKNOWN", "WAITING_FOR_RECONCILIATION", "WAITING_FOR_APPROVAL", "PENDING_APPROVAL", "DRAFT", "PAUSED", "COMPENSATED", "NOT_INTEGRATED"].includes(s)) return "badge-warn";
   if (["FAILED", "CANCELLED", "MANUAL_REVIEW_REQUIRED", "DISABLED", "REJECTED"].includes(s)) return "badge-err";
   return "badge-info";
 }
 
 function badge(status) {
-  return `<span class="badge ${badgeClass(status)}">${esc(status)}</span>`;
+  const raw = String(status || "").toUpperCase();
+  const label = state.lang === "zh" ? ZH_STATUS[raw] || status : status;
+  return `<span class="badge ${badgeClass(raw)}">${esc(label)}</span>`;
 }
 
 /* 1) Synchronized Textarea Mirror & Emerald Caret */
@@ -226,8 +364,8 @@ function runEntranceChoreography() {
         syncPromptMirror();
         clearInterval(writer);
       }
-    }, 16);
-  }, 560);
+    }, 18);
+  }, 520);
 
   if (lastAnim) {
     lastAnim.finished
@@ -270,7 +408,7 @@ async function refreshAll() {
       renderDrawerBody();
     }
   } catch (err) {
-    toast(`Sync error: ${err.message}`);
+    toast(state.lang === "zh" ? `状态同步失败：${err.message}` : `Sync error: ${err.message}`);
   }
 }
 
@@ -280,6 +418,9 @@ function pendingProposals() {
 }
 
 function renderChrome() {
+  document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+  document.getElementById("btn-lang").textContent = state.lang === "zh" ? "中 / EN" : "EN / 中文";
+
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(el.getAttribute("data-i18n"));
   });
@@ -289,9 +430,10 @@ function renderChrome() {
   document.getElementById("nav-approval-count").textContent = String(pendingCount);
 
   const skillCount = state.mountedSkills.size;
-  document.getElementById("composer-agent-name").textContent = state.activeAgent;
+  const agentLabel = displayAgent(state.activeAgent);
+  document.getElementById("composer-agent-name").textContent = agentLabel;
   document.getElementById("mounted-badge").textContent = String(skillCount);
-  document.getElementById("active-agent-label").textContent = state.activeAgent;
+  document.getElementById("active-agent-label").textContent = agentLabel;
   document.getElementById("mounted-count-label").textContent =
     state.lang === "zh" ? `${skillCount} 项技能` : `${skillCount} skills`;
 
@@ -306,7 +448,7 @@ function renderPluginPopover() {
     .map((a) => {
       const id = a.agent_id || a.name;
       const active = id === state.activeAgent ? "active" : "";
-      return `<button type="button" class="agent-choice ${active}" data-act="select-agent" data-id="${esc(id)}">${esc(id)}</button>`;
+      return `<button type="button" class="agent-choice ${active}" data-act="select-agent" data-id="${esc(id)}" title="${esc(id)}">${esc(displayAgent(id))}</button>`;
     })
     .join("");
 
@@ -314,8 +456,8 @@ function renderPluginPopover() {
     .map((s) => {
       const cleanName = s.name || String(s.skill_id || "").replace(/^builtin:/, "");
       const mounted = state.mountedSkills.has(cleanName);
-      return `<button type="button" class="skill-toggle ${mounted ? "mounted" : ""}" data-act="toggle-skill" data-id="${esc(cleanName)}">
-        <span>${esc(cleanName)}</span>
+      return `<button type="button" class="skill-toggle ${mounted ? "mounted" : ""}" data-act="toggle-skill" data-id="${esc(cleanName)}" title="${esc(cleanName)}">
+        <span>${esc(displaySkill(cleanName))}</span>
         <span>${mounted ? "✓" : "+"}</span>
       </button>`;
     })
@@ -343,18 +485,18 @@ function renderChatThread() {
   thread.innerHTML = state.messages
     .map((m, idx) => {
       if (m.role === "user") {
-        const tags = m.skills.map((s) => `<span class="mini-tag">${esc(s)}</span>`).join("");
+        const tags = m.skills.map((s) => `<span class="mini-tag">${esc(displaySkill(s))}</span>`).join("");
         return `<div class="msg-user">
           <div>${esc(m.text)}</div>
           <div class="msg-user-meta">
-            <span class="mini-tag">${esc(m.agent)}</span>
+            <span class="mini-tag">${esc(displayAgent(m.agent))}</span>
             ${tags}
           </div>
         </div>`;
       }
 
       const traceHtml = (m.tool_trace || [])
-        .map((tr) => `<span class="trace-chip">✓ ${esc(tr.tool)} · ${esc(tr.evidence_ref)}</span>`)
+        .map((tr) => `<span class="trace-chip">✓ ${esc(displayTool(tr.tool))} · ${esc(tr.evidence_ref)}</span>`)
         .join("");
 
       const inspectKey = storeInspectable(`msg-${idx}`, m.raw);
@@ -364,8 +506,8 @@ function renderChatThread() {
         const canApprove = !["APPROVED", "REJECTED"].includes(String(p.status).toUpperCase());
         proposalCard = `<div class="inline-proposal-card">
           <div class="inline-prop-info">
-            <strong>Proposal ${esc(p.proposal_id)} (${esc(p.saga_type)})</strong>
-            <span>Order ${esc(p.order_id)} · Refund ${esc(p.estimated_refund_minor)} minor · ${esc(p.status)}</span>
+            <strong>${esc(t("proposal_word"))} ${esc(p.proposal_id)}（${esc(displaySagaType(p.saga_type))}）</strong>
+            <span>${esc(t("order_word"))} ${esc(p.order_id)} · ${esc(t("refund_word"))} ${esc(formatMoney(p.estimated_refund_minor))} · ${badge(p.status)}</span>
           </div>
           ${
             canApprove
@@ -381,7 +523,7 @@ function renderChatThread() {
           : "";
       return `<div class="msg-agent">
         <div class="agent-head">
-          <span><strong>${esc(m.agent)}</strong> · Run ${esc(m.run_id)}${llmLabel}</span>
+          <span><strong>${esc(displayAgent(m.agent))}</strong> · ${esc(m.run_id)}${llmLabel}</span>
           <button type="button" class="act-btn" data-act="inspect" data-key="${esc(inspectKey)}">${esc(t("inspect"))}</button>
         </div>
         <div class="trace-strip">${traceHtml}</div>
@@ -444,7 +586,7 @@ async function submitPrompt() {
     });
     renderChatThread();
   } catch (err) {
-    toast(`Agent run failed: ${err.message}`);
+    toast(state.lang === "zh" ? `智能体执行失败：${err.message}` : `Agent run failed: ${err.message}`);
   } finally {
     promptRim.classList.remove("is-executing");
   }
@@ -490,12 +632,12 @@ function renderDrawerBody() {
         const mounted = state.mountedSkills.has(cleanName);
         return `<div class="d-row">
           <div>
-            <strong>${esc(cleanName)}</strong> ${badge(s.status || "ENABLED")}
-            <div class="d-sub">${esc(s.description || "")}</div>
+            <strong>${esc(displaySkill(cleanName))}</strong> ${badge(s.status || "ENABLED")}
+            <div class="d-sub">${esc(cleanName)} · ${esc(s.description || "")}</div>
           </div>
           <div class="d-actions">
             <button type="button" class="act-btn ${mounted ? "primary" : ""}" data-act="toggle-skill" data-id="${esc(cleanName)}">
-              ${mounted ? "Mounted ✓" : "Mount +"}
+              ${esc(mounted ? t("mounted_ok") : t("mount_add"))}
             </button>
           </div>
         </div>`;
@@ -515,7 +657,7 @@ function renderDrawerBody() {
             ${
               locked
                 ? `<button type="button" class="act-btn" disabled>${esc(t("locked_core"))}</button>`
-                : `<button type="button" class="act-btn" data-act="toggle-hook" data-id="${esc(h.hook_id)}" data-next="${nextAction}">${h.enabled ? "Disable" : "Enable"}</button>`
+                : `<button type="button" class="act-btn" data-act="toggle-hook" data-id="${esc(h.hook_id)}" data-next="${nextAction}">${esc(h.enabled ? t("disable_btn") : t("enable"))}</button>`
             }
           </div>
         </div>`;
@@ -524,11 +666,11 @@ function renderDrawerBody() {
 
     body.innerHTML = `
       <div class="d-card">
-        <div class="d-card-title"><span>Domain Skills (${state.skills.length})</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_skills"))} (${state.skills.length})</span></div>
         ${skillsRows}
       </div>
       <div class="d-card">
-        <div class="d-card-title"><span>Lifecycle Security Hooks (${state.hooks.length})</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_hooks"))} (${state.hooks.length})</span></div>
         ${hooksRows}
       </div>
     `;
@@ -544,8 +686,8 @@ function renderDrawerBody() {
           const pending = !["APPROVED", "REJECTED"].includes(String(p.status).toUpperCase());
           return `<div class="d-row">
             <div>
-              <strong>${esc(p.saga_type)}</strong> · ${esc(p.order_id)} ${badge(p.status)}
-              <div class="d-sub">${esc(p.proposal_id)} · Refund ${esc(p.estimated_refund_minor)} minor</div>
+              <strong>${esc(displaySagaType(p.saga_type))}</strong> · ${esc(p.order_id)} ${badge(p.status)}
+              <div class="d-sub">${esc(p.proposal_id)} · ${esc(t("refund_word"))} ${esc(formatMoney(p.estimated_refund_minor))}</div>
             </div>
             <div class="d-actions">
               ${
@@ -558,17 +700,17 @@ function renderDrawerBody() {
             </div>
           </div>`;
         })
-        .join("") || `<div class="d-sub">No proposals yet.</div>`;
+        .join("") || `<div class="d-sub">${esc(t("empty_proposals"))}</div>`;
 
     const orderRows = c.orders
       .map(
         (o) => `<div class="d-row">
           <div>
             <strong>${esc(o.order_id)}</strong> ${badge(o.status)}
-            <div class="d-sub">Paid ${esc(o.paid_minor)} ${esc(o.currency)} · Address: ${esc(o.shipping_address_ref)}</div>
+            <div class="d-sub">${esc(t("paid_word"))} ${esc(formatMoney(o.paid_minor))} · ${esc(t("addr_word"))}：${esc(o.shipping_address_ref)}</div>
           </div>
           <div class="d-actions">
-            <button type="button" class="act-btn" data-act="ask-order" data-order="${esc(o.order_id)}">Ask Agent →</button>
+            <button type="button" class="act-btn" data-act="ask-order" data-order="${esc(o.order_id)}">${esc(t("ask_agent"))}</button>
           </div>
         </div>`
       )
@@ -576,11 +718,11 @@ function renderDrawerBody() {
 
     body.innerHTML = `
       <div class="d-card">
-        <div class="d-card-title"><span>Composite Saga Approvals (${c.proposals.length})</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_approvals"))} (${c.proposals.length})</span></div>
         ${propRows}
       </div>
       <div class="d-card">
-        <div class="d-card-title"><span>Orders (PII-Masked Shipping Addresses)</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_orders"))}</span></div>
         ${orderRows}
       </div>
     `;
@@ -594,7 +736,7 @@ function renderDrawerBody() {
         (item) => `<div class="d-row">
           <div>
             <strong>${esc(item.name)}</strong> ${badge(item.status)}
-            <div class="d-sub">${esc(item.trigger_type)} · Agent ${esc(item.target_agent)}</div>
+            <div class="d-sub">${esc(item.trigger_type)} · ${esc(displayAgent(item.target_agent))}</div>
           </div>
           <div class="d-actions">
             <button type="button" class="act-btn" data-act="auto-enable" data-id="${esc(item.automation_id)}">${esc(t("enable"))}</button>
@@ -615,15 +757,15 @@ function renderDrawerBody() {
             </div>
           </div>`
         )
-        .join("") || `<div class="d-sub">No automation jobs triggered yet.</div>`;
+        .join("") || `<div class="d-sub">${esc(t("empty_jobs"))}</div>`;
 
     body.innerHTML = `
       <div class="d-card">
-        <div class="d-card-title"><span>Autonomous Schedules &amp; Event Monitors (${a.automations.length})</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_automations"))} (${a.automations.length})</span></div>
         ${autoRows}
       </div>
       <div class="d-card">
-        <div class="d-card-title"><span>Persistent Fenced Job Queue (${a.jobs.length})</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_jobs"))} (${a.jobs.length})</span></div>
         ${jobRows}
       </div>
     `;
@@ -636,10 +778,11 @@ function renderDrawerBody() {
       c.sagas
         .map((s, idx) => {
           const k = storeInspectable(`saga-${idx}`, s);
+          const stepsLabel = state.lang === "zh" ? `${(s.steps || []).length} 个步骤` : `${(s.steps || []).length} steps`;
           return `<div class="d-row">
             <div>
-              <strong>${esc(s.saga_type)}</strong> · ${esc(s.order_id)} ${badge(s.execution_status)}
-              <div class="d-sub">${esc(s.saga_id)} · Epoch ${esc(s.ownership_epoch)} · ${(s.steps || []).length} steps</div>
+              <strong>${esc(displaySagaType(s.saga_type))}</strong> · ${esc(s.order_id)} ${badge(s.execution_status)}
+              <div class="d-sub">${esc(s.saga_id)} · Epoch ${esc(s.ownership_epoch)} · ${esc(stepsLabel)}</div>
             </div>
             <div class="d-actions">
               <button type="button" class="act-btn" data-act="saga-reconcile" data-id="${esc(s.saga_id)}">${esc(t("reconcile"))}</button>
@@ -647,27 +790,32 @@ function renderDrawerBody() {
             </div>
           </div>`;
         })
-        .join("") || `<div class="d-sub">No Sagas executed yet. Approve a proposal to run a live 5-DB Saga.</div>`;
+        .join("") || `<div class="d-sub">${esc(t("empty_sagas"))}</div>`;
 
     const invRows = c.inventory
       .map(
         (i) => `<div class="d-row">
           <div>
             <strong>${esc(i.sku_id)}</strong>
-            <div class="d-sub">Total ${esc(i.total_stock)} · Available ${esc(i.available_stock)} · Reserved ${esc(i.reserved_stock)} · Allocated ${esc(i.allocated_stock)}</div>
+            <div class="d-sub">${
+              state.lang === "zh"
+                ? `总库存 ${esc(i.total_stock)} · 可用 ${esc(i.available_stock)} · 预占 ${esc(i.reserved_stock)} · 已分配 ${esc(i.allocated_stock)}`
+                : `Total ${esc(i.total_stock)} · Available ${esc(i.available_stock)} · Reserved ${esc(i.reserved_stock)} · Allocated ${esc(i.allocated_stock)}`
+            }</div>
           </div>
           ${badge("WAL_SYNC")}
         </div>`
       )
       .join("");
 
+    const refundTail = state.lang === "zh" ? `退款单数：${c.refunds.length}` : `Refunds: ${c.refunds.length}`;
     body.innerHTML = `
       <div class="d-card">
-        <div class="d-card-title"><span>Distributed Saga Ledger (${c.sagas.length})</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_sagas"))} (${c.sagas.length})</span></div>
         ${sagaRows}
       </div>
       <div class="d-card">
-        <div class="d-card-title"><span>Inventory &amp; Refund Oracles (Refunds: ${c.refunds.length})</span></div>
+        <div class="d-card-title"><span>${esc(t("sec_inventory"))}（${refundTail}）</span></div>
         ${invRows}
       </div>
     `;
@@ -682,14 +830,14 @@ function renderDrawerBody() {
         return `<div class="d-row">
           <div>
             <strong>${esc(ex.experiment_id)}</strong> ${badge(ex.status || "COMPLETED")}
-            <div class="d-sub">Split: ${esc(ex.split)} · Seed ${esc(ex.random_seed)}</div>
+            <div class="d-sub">${state.lang === "zh" ? `数据集划分：${esc(ex.split)} · 随机种子 ${esc(ex.random_seed)}` : `Split: ${esc(ex.split)} · Seed ${esc(ex.random_seed)}`}</div>
           </div>
           <div class="d-actions">
-            <button type="button" class="act-btn" data-act="inspect-exp" data-id="${esc(ex.experiment_id)}" data-key="${esc(k)}">Metrics</button>
+            <button type="button" class="act-btn" data-act="inspect-exp" data-id="${esc(ex.experiment_id)}" data-key="${esc(k)}">${esc(t("metrics_btn"))}</button>
           </div>
         </div>`;
       })
-      .join("") || `<div class="d-sub">No persisted benchmark manifests found.</div>`;
+      .join("") || `<div class="d-sub">${esc(t("empty_exps"))}</div>`;
 
   const readyRows = state.readiness
     .map(
@@ -705,11 +853,11 @@ function renderDrawerBody() {
 
   body.innerHTML = `
     <div class="d-card">
-      <div class="d-card-title"><span>NexusBench P6.2 / P6.3 Formal Suites (${state.benchmarks.length})</span></div>
+      <div class="d-card-title"><span>${esc(t("sec_benchmarks"))} (${state.benchmarks.length})</span></div>
       ${expRows}
     </div>
     <div class="d-card">
-      <div class="d-card-title"><span>Feature Readiness Matrix</span></div>
+      <div class="d-card-title"><span>${esc(t("sec_readiness"))}</span></div>
       ${readyRows}
     </div>
   `;
@@ -736,9 +884,9 @@ document.addEventListener("click", async (e) => {
     return;
   }
 
-  const starter = e.target.closest("[data-starter]");
+  const starter = e.target.closest("[data-starter-key]");
   if (starter) {
-    promptInput.value = starter.dataset.starter;
+    promptInput.value = t(starter.dataset.starterKey);
     syncPromptMirror();
     submitPrompt();
     return;
@@ -765,7 +913,11 @@ document.addEventListener("click", async (e) => {
     } else if (act === "select-agent") {
       state.activeAgent = actEl.dataset.id;
       renderChrome();
-      toast(`Supervisor switched to ${state.activeAgent}`);
+      toast(
+        state.lang === "zh"
+          ? `已切换主控智能体：${displayAgent(state.activeAgent)}`
+          : `Supervisor switched to ${state.activeAgent}`
+      );
     } else if (act === "toggle-skill") {
       const sid = actEl.dataset.id;
       if (state.mountedSkills.has(sid)) state.mountedSkills.delete(sid);
@@ -778,21 +930,28 @@ document.addEventListener("click", async (e) => {
       const hid = actEl.dataset.id;
       const next = actEl.dataset.next;
       await api(`/api/v1/studio/hooks/${encodeURIComponent(hid)}/${next}`, { method: "POST" });
-      toast(`Hook ${hid} -> ${next}`);
+      toast(state.lang === "zh" ? `钩子 ${hid} 已切换为 ${next}` : `Hook ${hid} -> ${next}`);
       await refreshAll();
     } else if (act === "approve-proposal") {
       const pid = actEl.dataset.id;
       const r = actEl.getBoundingClientRect();
       emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2);
       const res = await api(`/api/v1/commerce/proposals/${pid}/approve`, { method: "POST" });
-      toast(`Saga executed: ${res.saga.execution_status}`);
+      toast(
+        state.lang === "zh"
+          ? `Saga 执行完成：${ZH_STATUS[res.saga.execution_status] || res.saga.execution_status}`
+          : `Saga executed: ${res.saga.execution_status}`
+      );
       await refreshAll();
       if (state.inChat) {
         state.messages.push({
           role: "agent",
           agent: state.activeAgent,
           run_id: res.saga.saga_id,
-          summary: `Approved proposal ${pid}. Distributed Saga ${res.saga.saga_id} finished with status ${res.saga.execution_status} (Epoch ${res.saga.ownership_epoch}).`,
+          summary:
+            state.lang === "zh"
+              ? `已批准提案 ${pid}。分布式 Saga ${res.saga.saga_id} 执行结束，最终状态：${ZH_STATUS[res.saga.execution_status] || res.saga.execution_status}（Epoch ${res.saga.ownership_epoch}）。`
+              : `Approved proposal ${pid}. Distributed Saga ${res.saga.saga_id} finished with status ${res.saga.execution_status} (Epoch ${res.saga.ownership_epoch}).`,
           tool_trace: (res.saga.steps || []).map((st) => ({
             tool: st.operation_type,
             evidence_ref: st.step_status,
@@ -805,40 +964,55 @@ document.addEventListener("click", async (e) => {
     } else if (act === "reject-proposal") {
       const pid = actEl.dataset.id;
       await api(`/api/v1/commerce/proposals/${pid}/reject`, { method: "POST" });
-      toast(`Proposal ${pid} rejected`);
+      toast(state.lang === "zh" ? `提案 ${pid} 已驳回` : `Proposal ${pid} rejected`);
       await refreshAll();
     } else if (act === "ask-order") {
       const oid = actEl.dataset.order;
       closeContextDrawer();
-      promptInput.value = `Investigate ${oid} eligibility, stock, and active Sagas.`;
+      promptInput.value =
+        state.lang === "zh"
+          ? `请核查订单 ${oid} 的状态、对应库存以及当前关联的 Saga 进展。`
+          : `Investigate ${oid} eligibility, stock, and active Sagas.`;
       syncPromptMirror();
       submitPrompt();
     } else if (act === "auto-enable") {
       await api(`/api/v1/automations/${actEl.dataset.id}/enable`, { method: "POST" });
-      toast("Automation granted & enabled");
+      toast(state.lang === "zh" ? "自动化任务已授权并启用" : "Automation granted & enabled");
       await refreshAll();
     } else if (act === "auto-pause") {
       await api(`/api/v1/automations/${actEl.dataset.id}/pause`, { method: "POST" });
-      toast("Automation paused");
+      toast(state.lang === "zh" ? "自动化任务已暂停" : "Automation paused");
       await refreshAll();
     } else if (act === "auto-run") {
       const r = await api(`/api/v1/automations/${actEl.dataset.id}/run`, {
         method: "POST",
         body: JSON.stringify({ idempotency_key: `manual-${Date.now()}` }),
       });
-      toast(r.deduplicated ? "Deduplicated duplicate trigger" : `Job queued: ${r.job.job_id}`);
+      toast(
+        r.deduplicated
+          ? state.lang === "zh"
+            ? "已幂等拦截重复触发"
+            : "Deduplicated duplicate trigger"
+          : state.lang === "zh"
+            ? `任务已入队：${r.job_id || (r.job && r.job.job_id) || "OK"}`
+            : `Job queued: ${r.job_id || (r.job && r.job.job_id) || "OK"}`
+      );
       await refreshAll();
     } else if (act === "saga-reconcile") {
       const r = await api(`/api/v1/commerce/sagas/${actEl.dataset.id}/reconcile`, { method: "POST" });
-      toast(`Reconciled: ${r.execution_status}`);
+      toast(
+        state.lang === "zh"
+          ? `对账恢复完成：${ZH_STATUS[r.execution_status] || r.execution_status}`
+          : `Reconciled: ${r.execution_status}`
+      );
       await refreshAll();
     } else if (act === "inspect") {
       const obj = state.inspectorMap.get(actEl.dataset.key) || {};
-      openJsonModal("Structured Record Inspector", obj);
+      openJsonModal(t("json_modal_default"), obj);
     } else if (act === "inspect-exp") {
       const eid = actEl.dataset.id;
       const full = await api(`/api/v1/benchmarks/experiments/${encodeURIComponent(eid)}`);
-      openJsonModal(`Experiment: ${eid}`, full);
+      openJsonModal(`${t("exp_modal_prefix")}${eid}`, full);
     }
   } catch (err) {
     toast(err.message);
@@ -861,8 +1035,14 @@ document.getElementById("json-modal-backdrop").addEventListener("click", () => {
 });
 
 document.getElementById("btn-lang").addEventListener("click", () => {
-  state.lang = state.lang === "en" ? "zh" : "en";
+  const prevDefault = t("default_prompt");
+  state.lang = state.lang === "zh" ? "en" : "zh";
+  if (promptInput.value.trim() === prevDefault.trim()) {
+    promptInput.value = t("default_prompt");
+    syncPromptMirror();
+  }
   renderChrome();
+  if (state.inChat) renderChatThread();
   if (!contextDrawer.hidden) renderDrawerBody();
 });
 
@@ -870,6 +1050,8 @@ document.getElementById("btn-new-chat").addEventListener("click", () => {
   state.messages = [];
   setChatMode(false);
   closeContextDrawer();
+  promptInput.value = t("default_prompt");
+  syncPromptMirror();
   promptInput.focus();
 });
 document.getElementById("brand-reset").addEventListener("click", (e) => {
@@ -889,7 +1071,7 @@ burgerBtn.addEventListener("click", () => {
   const nextOpen = mobilePanel.hidden;
   mobilePanel.hidden = !nextOpen;
   burgerBtn.setAttribute("aria-expanded", String(nextOpen));
-  burgerBtn.setAttribute("aria-label", nextOpen ? "Close menu" : "Open menu");
+  burgerBtn.setAttribute("aria-label", nextOpen ? "关闭菜单" : "打开菜单");
 });
 
 document.addEventListener("keydown", (e) => {
