@@ -136,6 +136,7 @@ const I18N = {
 };
 
 const ZH_AGENT_NAMES = {
+  auto: "自主路由",
   "commerce-supervisor": "电商售后主管",
   "order-investigator": "订单调查员",
   "finance-investigator": "财务核查员",
@@ -182,6 +183,8 @@ const ZH_STATUS = {
 };
 
 const ZH_TOOL_NAMES = {
+  delegate_agent: "自主委派智能体",
+  activate_skill: "自主激活技能",
   query_order: "查询订单",
   query_inventory: "查询库存",
   query_sagas: "查询提案与 Saga",
@@ -193,8 +196,8 @@ const state = {
   lang: "zh",
   inChat: false,
   drawerTab: "commerce",
-  activeAgent: "commerce-supervisor",
-  mountedSkills: new Set(["product-exchange", "refund-investigation"]),
+  activeAgent: "auto",
+  mountedSkills: new Set(),
   messages: [],
   commerce: null,
   automations: null,
@@ -220,7 +223,44 @@ function esc(val) {
 }
 
 function displayAgent(id) {
+  if (id === "auto") return state.lang === "zh" ? "自主路由" : "Auto Router";
   return state.lang === "zh" ? ZH_AGENT_NAMES[id] || id : id;
+}
+
+function renderMarkdownSafe(raw) {
+  const escaped = esc(raw || "");
+  const lines = escaped.split(/\r?\n/);
+  let html = "";
+  let inList = false;
+  const inline = (s) =>
+    s
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      if (inList) {
+        html += "</ul>";
+        inList = false;
+      }
+      continue;
+    }
+    if (/^[-*]\s+/.test(trimmed)) {
+      if (!inList) {
+        html += "<ul>";
+        inList = true;
+      }
+      html += `<li>${inline(trimmed.replace(/^[-*]\s+/, ""))}</li>`;
+    } else {
+      if (inList) {
+        html += "</ul>";
+        inList = false;
+      }
+      html += `<p>${inline(trimmed)}</p>`;
+    }
+  }
+  if (inList) html += "</ul>";
+  return html || `<p>${escaped}</p>`;
 }
 
 function displaySkill(name) {
@@ -432,10 +472,17 @@ function renderChrome() {
   const skillCount = state.mountedSkills.size;
   const agentLabel = displayAgent(state.activeAgent);
   document.getElementById("composer-agent-name").textContent = agentLabel;
-  document.getElementById("mounted-badge").textContent = String(skillCount);
+  document.getElementById("mounted-badge").textContent =
+    skillCount === 0 ? (state.lang === "zh" ? "自主" : "Auto") : String(skillCount);
   document.getElementById("active-agent-label").textContent = agentLabel;
   document.getElementById("mounted-count-label").textContent =
-    state.lang === "zh" ? `${skillCount} 项技能` : `${skillCount} skills`;
+    skillCount === 0
+      ? state.lang === "zh"
+        ? "技能自主激活"
+        : "Auto Skills"
+      : state.lang === "zh"
+        ? `${skillCount} 项预设技能`
+        : `${skillCount} pinned skills`;
 
   renderPluginPopover();
 }
@@ -444,13 +491,16 @@ function renderPluginPopover() {
   const agentsEl = document.getElementById("popover-agents");
   const skillsEl = document.getElementById("popover-skills");
 
-  agentsEl.innerHTML = state.agents
-    .map((a) => {
-      const id = a.agent_id || a.name;
-      const active = id === state.activeAgent ? "active" : "";
-      return `<button type="button" class="agent-choice ${active}" data-act="select-agent" data-id="${esc(id)}" title="${esc(id)}">${esc(displayAgent(id))}</button>`;
-    })
-    .join("");
+  const autoChoice = `<button type="button" class="agent-choice ${state.activeAgent === "auto" ? "active" : ""}" data-act="select-agent" data-id="auto">${esc(displayAgent("auto"))}</button>`;
+  agentsEl.innerHTML =
+    autoChoice +
+    state.agents
+      .map((a) => {
+        const id = a.agent_id || a.name;
+        const active = id === state.activeAgent ? "active" : "";
+        return `<button type="button" class="agent-choice ${active}" data-act="select-agent" data-id="${esc(id)}" title="${esc(id)}">${esc(displayAgent(id))}</button>`;
+      })
+      .join("");
 
   skillsEl.innerHTML = state.skills
     .map((s) => {
@@ -499,6 +549,57 @@ function renderChatThread() {
         .map((tr) => `<span class="trace-chip">✓ ${esc(displayTool(tr.tool))} · ${esc(tr.evidence_ref)}</span>`)
         .join("");
 
+      let reactHtml = "";
+      if (Array.isArray(m.react_steps) && m.react_steps.length > 0) {
+        const stepsHtml = m.react_steps
+          .map((st) => {
+            const isFinal = st.phase === "final";
+            const roundTag = isFinal
+              ? state.lang === "zh"
+                ? `R${st.round} · 完成`
+                : `R${st.round} · Final`
+              : state.lang === "zh"
+                ? `R${st.round} · 思考`
+                : `R${st.round} · Thought`;
+            const actionsHtml = (st.actions || [])
+              .map((ac) => {
+                const isMeta = ac.tool === "delegate_agent" || ac.tool === "activate_skill";
+                const argsStr = Object.entries(ac.arguments || {})
+                  .map(([k, v]) => `${k}=${v}`)
+                  .join(", ");
+                const actPrefix = state.lang === "zh" ? "行动" : "Action";
+                const obsPrefix = state.lang === "zh" ? "观察" : "Obs";
+                return `<div class="react-action-row ${isMeta ? "is-meta" : ""}">
+                  <div class="react-act-line">${esc(actPrefix)}: ${esc(displayTool(ac.tool))}(${esc(argsStr)})</div>
+                  <div class="react-obs-line">${esc(obsPrefix)}: ${esc(ac.observation || ac.evidence_ref)}</div>
+                </div>`;
+              })
+              .join("");
+            return `<div class="react-step">
+              <div class="react-thought"><span class="react-round-tag">${esc(roundTag)}</span>${esc(st.thought)}</div>
+              ${actionsHtml}
+            </div>`;
+          })
+          .join("");
+
+        const skillSummary =
+          Array.isArray(m.activated_skills) && m.activated_skills.length > 0
+            ? ` · ${state.lang === "zh" ? "技能" : "Skills"}: ${m.activated_skills.map(displaySkill).join(" / ")}`
+            : "";
+        const panelTitle =
+          state.lang === "zh"
+            ? `ReAct 推理与执行轨迹（${m.react_steps.length} 轮${skillSummary}）`
+            : `ReAct Trace (${m.react_steps.length} rounds${skillSummary})`;
+        const toggleHint = state.lang === "zh" ? "展开/收起" : "Toggle";
+        reactHtml = `<details class="react-panel" open>
+          <summary>
+            <span class="react-summary-left"><span class="live-dot"></span><span>${esc(panelTitle)}</span></span>
+            <span class="react-toggle-hint">${esc(toggleHint)}</span>
+          </summary>
+          <div class="react-steps">${stepsHtml}</div>
+        </details>`;
+      }
+
       const inspectKey = storeInspectable(`msg-${idx}`, m.raw);
       let proposalCard = "";
       if (m.matchingProposal) {
@@ -526,8 +627,9 @@ function renderChatThread() {
           <span><strong>${esc(displayAgent(m.agent))}</strong> · ${esc(m.run_id)}${llmLabel}</span>
           <button type="button" class="act-btn" data-act="inspect" data-key="${esc(inspectKey)}">${esc(t("inspect"))}</button>
         </div>
+        ${reactHtml}
         <div class="trace-strip">${traceHtml}</div>
-        <p class="agent-summary">${esc(m.summary)}</p>
+        <div class="agent-summary">${renderMarkdownSafe(m.summary)}</div>
         ${proposalCard}
       </div>`;
     })
@@ -576,10 +678,13 @@ async function submitPrompt() {
 
     state.messages.push({
       role: "agent",
-      agent: state.activeAgent,
+      agent: res.agent_id || state.activeAgent,
       run_id: res.run_id,
       summary: res.summary,
       tool_trace: res.tool_trace || [],
+      react_steps: res.react_steps || [],
+      activated_skills: res.skills || [],
+      delegations: res.delegations || [],
       llm: res.llm || null,
       matchingProposal,
       raw: res,

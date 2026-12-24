@@ -39,7 +39,7 @@ from nexus.commerce import (
 from nexus.core.messages import FinishReason, Message, Role, TextBlock, ToolResultBlock
 from nexus.core.model import ModelRequest, ToolChoice
 from nexus.core.tools import EffectCertainty, EffectClass, ToolDefinition, ToolResult, ToolStatus
-from nexus.core.wire import RunContext, TraceContext
+from nexus.core.wire import JsonValue, RunContext, TraceContext
 from nexus.evaluation.datasets import NexusBenchDataset
 from nexus.hooks import HookDispatcher, HookRegistry, HookSecurityError, install_builtin_hooks
 from nexus.mcp import MCPClientManager
@@ -310,7 +310,57 @@ class NexusPlatformBackend:
         ]
 
     def _workspace_tools(self) -> tuple[ToolDefinition, ...]:
+        agent_ids: list[JsonValue] = [a.agent_id for a in self.agent_registry.list()]
+        skill_names: list[JsonValue] = [s.name for s in self.skill_registry.list()]
         return (
+            ToolDefinition(
+                name="delegate_agent",
+                description="Autonomously switch/delegate to the most suitable specialist agent persona during ReAct execution.",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "agent_id": {
+                            "type": "string",
+                            "enum": agent_ids or ["commerce-supervisor"],
+                            "description": "Specialist agent ID to activate",
+                        },
+                        "reason": {
+                            "type": "string",
+                            "description": "Concise reason for choosing this agent",
+                        },
+                    },
+                    "required": ["agent_id", "reason"],
+                    "additionalProperties": False,
+                },
+                tool_version="1",
+                effect=EffectClass.READ_ONLY,
+                permission_ref="studio.agents.delegate",
+                timeout_seconds=10,
+            ),
+            ToolDefinition(
+                name="activate_skill",
+                description="Autonomously activate a domain skill (Level-2 Progressive Disclosure) to load its standard operating procedure.",
+                input_schema={
+                    "type": "object",
+                    "properties": {
+                        "skill_name": {
+                            "type": "string",
+                            "enum": skill_names or ["product-exchange"],
+                            "description": "Domain skill name to activate",
+                        },
+                        "reason": {
+                            "type": "string",
+                            "description": "Concise reason for activating this skill",
+                        },
+                    },
+                    "required": ["skill_name", "reason"],
+                    "additionalProperties": False,
+                },
+                tool_version="1",
+                effect=EffectClass.READ_ONLY,
+                permission_ref="studio.skills.activate",
+                timeout_seconds=10,
+            ),
             ToolDefinition(
                 name="query_order",
                 description="Query masked order payment status and fulfillment records by order_id (or ALL).",
@@ -398,9 +448,77 @@ class NexusPlatformBackend:
             ),
         )
 
+    @staticmethod
+    def _summarize_observation(tool_name: str, output: dict[str, Any]) -> str:
+        if "error" in output:
+            return f"错误：{output['error']}"
+        if tool_name == "delegate_agent":
+            return f"已自主委派专家智能体 {output.get('agent_id')}（{output.get('reason', '')}）"
+        if tool_name == "activate_skill":
+            return f"已动态加载技能 {output.get('skill_name')} Level-2 操作规程"
+        if tool_name == "query_order":
+            if "orders" in output:
+                return f"返回 {len(output['orders'])} 笔脱敏订单记录"
+            order = output.get("order")
+            if not order:
+                return "未查到匹配订单"
+            fuls = output.get("fulfillments") or []
+            f_status = fuls[0].get("fulfillment_status", "NONE") if fuls else "NONE"
+            yuan = int(order.get("paid_minor") or 0) / 100
+            return f"{order.get('order_id')} 状态 {order.get('status')}，实付 ¥{yuan:.2f}，履约 {f_status}"
+        if tool_name == "query_inventory":
+            if "inventory" in output:
+                return f"返回 {len(output['inventory'])} 个 SKU 实时库存"
+            stock = output.get("stock")
+            if not stock:
+                return "未查到该 SKU 库存"
+            return f"{stock.get('sku_id')} 可用 {stock.get('available_stock')} / 总库存 {stock.get('total_stock')}"
+        if tool_name == "query_sagas":
+            props = output.get("proposals") or []
+            sagas = output.get("sagas") or []
+            return f"查到待审/历史提案 {len(props)} 份，分布式 Saga {len(sagas)} 笔"
+        if tool_name == "draft_proposal":
+            prop = output.get("proposal") or {}
+            tag = "复用已有提案" if output.get("reused") else "新建待审批提案"
+            return f"{tag} {prop.get('proposal_id')}（{prop.get('saga_type')}）"
+        return "工具执行完成"
+
     def _execute_workspace_tool(
         self, *, tenant_id: str, tool_name: str, args: dict[str, Any]
     ) -> tuple[dict[str, Any], str]:
+        if tool_name == "delegate_agent":
+            aid = str(args.get("agent_id", "")).strip()
+            reason = str(args.get("reason", "")).strip()
+            agent_def = self.agent_registry.get(aid)
+            if agent_def is None:
+                return {"error": f"Unknown agent: {aid}"}, f"agent_missing:{aid}"
+            return {
+                "agent_id": agent_def.agent_id,
+                "description": agent_def.description,
+                "role_prompt": agent_def.role_prompt[:600],
+                "reason": reason,
+            }, f"agent:{agent_def.agent_id}"
+
+        if tool_name == "activate_skill":
+            sname = str(args.get("skill_name", "")).strip()
+            reason = str(args.get("reason", "")).strip()
+            matched = next(
+                (s for s in self.skill_registry.list() if s.name == sname or s.skill_id == sname),
+                None,
+            )
+            if matched is None:
+                return {"error": f"Unknown skill: {sname}"}, f"skill_missing:{sname}"
+            body = ""
+            if matched.source_path.is_file():
+                _, md_body = split_frontmatter(matched.source_path.read_text(encoding="utf-8-sig"))
+                body = md_body.strip()[:700]
+            return {
+                "skill_name": matched.name,
+                "description": matched.description,
+                "instructions": body,
+                "reason": reason,
+            }, f"skill:{matched.name}"
+
         with self._db_lock:
             if tool_name == "query_order":
                 oid = str(args.get("order_id", "ALL")).strip()
@@ -501,33 +619,51 @@ class NexusPlatformBackend:
         return {"error": f"Unknown tool: {tool_name}"}, "unknown_tool"
 
     def _build_system_prompt(self, *, tenant_id: str, agent_id: str, skills: list[str]) -> str:
-        agent_def = self.agent_registry.get(agent_id)
-        persona = (
-            f"You are Nexus Agent '{agent_def.agent_id}' ({agent_def.description}).\n{agent_def.role_prompt}"
-            if agent_def is not None
-            else f"You are Nexus Enterprise Agent '{agent_id}'."
+        is_auto = agent_id == "auto"
+        agent_def = None if is_auto else self.agent_registry.get(agent_id)
+        if is_auto:
+            persona = (
+                "You are the Nexus Autonomous Orchestrator (ReAct Router). "
+                "Analyze the user request first, and autonomously call `delegate_agent` to pick the best specialist persona "
+                "and `activate_skill` to load the relevant Level-2 domain skill(s) before or alongside querying live data."
+            )
+        elif agent_def is not None:
+            persona = f"You are Nexus Agent '{agent_def.agent_id}' ({agent_def.description}).\n{agent_def.role_prompt}"
+        else:
+            persona = f"You are Nexus Enterprise Agent '{agent_id}'."
+
+        agent_catalog = "\n".join(
+            f"- {a.agent_id}: {a.description}" for a in self.agent_registry.list()
         )
-        skill_snippets: list[str] = []
         skill_set = set(skills)
+        l1_skill_lines: list[str] = []
+        l2_snippets: list[str] = []
         for s in self.skill_registry.list():
-            if s.name in skill_set or s.skill_id in skill_set:
+            mounted_mark = " [ALREADY MOUNTED]" if (s.name in skill_set or s.skill_id in skill_set) else ""
+            l1_skill_lines.append(f"- {s.name}: {s.description}{mounted_mark}")
+            if mounted_mark:
                 body = ""
                 if s.source_path.is_file():
                     _, md_body = split_frontmatter(s.source_path.read_text(encoding="utf-8-sig"))
                     body = md_body.strip()[:600]
-                skill_snippets.append(f"[Skill: {s.name}] {s.description}\n{body}".strip())
+                l2_snippets.append(f"[Skill: {s.name}] {s.description}\n{body}".strip())
+
         skills_block = (
-            "\n\nMounted Domain Skills (Level-2 Progressive Disclosure):\n" + "\n\n".join(skill_snippets)
-            if skill_snippets
+            "\n\nPre-Mounted Domain Skills (Level-2):\n" + "\n\n".join(l2_snippets)
+            if l2_snippets
             else ""
         )
         return (
             f"{persona}\n"
-            f"Active Tenant: {tenant_id}. Known demo orders include ORD-1024 and ORD-2048; SKUs include SKU-HEADPHONES-WHITE and SKU-KEYBOARD.\n"
-            "Rules:\n"
-            "1. Always inspect live database state using tools (query_order, query_inventory, query_sagas) before stating facts.\n"
-            "2. Never execute external funds or stock changes directly; use draft_proposal when a proposal is needed and instruct the operator to click 批准并执行 Saga / Approve & Execute Saga.\n"
-            "3. Respond clearly and concisely in Simplified Chinese by default (or English if the user writes in English). Format CNY amounts cleanly (e.g. ¥699.00 / 69,900 分) and explain statuses in plain terms."
+            f"Active Tenant: {tenant_id}. Known demo orders include ORD-1024 and ORD-2048; SKUs include SKU-HEADPHONES-WHITE and SKU-KEYBOARD.\n\n"
+            f"Available Specialist Agents (call `delegate_agent` if a specialist fits better):\n{agent_catalog}\n\n"
+            f"Available Domain Skills — Level-1 Index (call `activate_skill` on demand for unmounted skills):\n"
+            + "\n".join(l1_skill_lines)
+            + "\n\nRules:\n"
+            "1. Follow explicit ReAct: before invoking tools in each round, output 1 concise sentence (in the user's language) explaining your current reasoning/plan, then invoke the tools.\n"
+            "2. Always inspect live database state using tools (query_order, query_inventory, query_sagas) before stating facts.\n"
+            "3. Never execute external funds or stock changes directly; use draft_proposal when a proposal is needed and instruct the operator to click 批准并执行 Saga / Approve & Execute Saga.\n"
+            "4. Respond clearly and concisely in Simplified Chinese by default (or English if the user writes in English). Format CNY amounts cleanly (e.g. ¥699.00 / 69,900 分) and explain statuses in plain terms."
             f"{skills_block}"
         )
 
@@ -542,7 +678,15 @@ class NexusPlatformBackend:
         agent_id: str,
         skills: list[str],
         transport: HttpTransport | None = None,
-    ) -> tuple[str, list[dict[str, str]], dict[str, Any]]:
+    ) -> tuple[
+        str,
+        list[dict[str, str]],
+        dict[str, Any],
+        list[dict[str, Any]],
+        str,
+        list[str],
+        list[dict[str, str]],
+    ]:
         settings = load_provider(selection, environ=env)
         native_model = next(iter(settings.options.models.values()))
         ctx = RunContext(
@@ -575,6 +719,10 @@ class NexusPlatformBackend:
             ),
         ]
         tool_trace: list[dict[str, str]] = []
+        react_steps: list[dict[str, Any]] = []
+        effective_agent = "commerce-supervisor" if agent_id == "auto" else agent_id
+        activated_skills: list[str] = list(skills)
+        delegations: list[dict[str, str]] = []
         total_in = 0
         total_out = 0
         total_cached = 0
@@ -589,7 +737,7 @@ class NexusPlatformBackend:
                 settings, active_transport, retry=RetryPolicy(attempts=2)
             )
             final_text = ""
-            for round_idx in range(4):
+            for round_idx in range(6):
                 req = ModelRequest(
                     model_id=settings.alias,
                     messages=tuple(messages),
@@ -609,18 +757,51 @@ class NexusPlatformBackend:
                 seq += 1
                 messages.append(assistant_msg)
 
+                thought_text = "".join(
+                    b.text for b in assistant_msg.blocks if isinstance(b, TextBlock)
+                ).strip()
+
                 if resp.finish_reason is FinishReason.TOOL_CALLS and assistant_msg.tool_calls:
                     result_blocks: list[ToolResultBlock] = []
+                    round_actions: list[dict[str, Any]] = []
+                    reasons: list[str] = []
                     for call in assistant_msg.tool_calls:
                         raw_args = dict(call.arguments or {})
                         output, evidence_ref = self._execute_workspace_tool(
                             tenant_id=tenant_id, tool_name=call.name, args=raw_args
                         )
+                        obs_summary = self._summarize_observation(call.name, output)
+                        if call.name == "delegate_agent" and "agent_id" in output:
+                            effective_agent = str(output["agent_id"])
+                            delegations.append(
+                                {
+                                    "agent_id": effective_agent,
+                                    "reason": str(output.get("reason", "")),
+                                }
+                            )
+                            if output.get("reason"):
+                                reasons.append(str(output["reason"]))
+                        elif call.name == "activate_skill" and "skill_name" in output:
+                            sname = str(output["skill_name"])
+                            if sname not in activated_skills:
+                                activated_skills.append(sname)
+                            if output.get("reason"):
+                                reasons.append(str(output["reason"]))
+
                         tool_trace.append(
                             {
                                 "tool": call.name,
                                 "status": "SUCCESS",
                                 "evidence_ref": evidence_ref,
+                            }
+                        )
+                        round_actions.append(
+                            {
+                                "tool": call.name,
+                                "arguments": raw_args,
+                                "status": "SUCCESS",
+                                "evidence_ref": evidence_ref,
+                                "observation": obs_summary,
                             }
                         )
                         result_blocks.append(
@@ -636,6 +817,19 @@ class NexusPlatformBackend:
                                 )
                             )
                         )
+                    fallback_thought = (
+                        "；".join(reasons)
+                        if reasons
+                        else f"调用 {', '.join(a['tool'] for a in round_actions)} 获取实时状态与能力上下文。"
+                    )
+                    react_steps.append(
+                        {
+                            "round": round_idx + 1,
+                            "phase": "react_step",
+                            "thought": thought_text or fallback_thought,
+                            "actions": round_actions,
+                        }
+                    )
                     messages.append(
                         Message(
                             message_id=f"tool-{uuid4().hex[:8]}",
@@ -651,9 +845,15 @@ class NexusPlatformBackend:
                     seq += 1
                     continue
 
-                final_text = "".join(
-                    b.text for b in assistant_msg.blocks if isinstance(b, TextBlock)
-                ).strip()
+                final_text = thought_text
+                react_steps.append(
+                    {
+                        "round": round_idx + 1,
+                        "phase": "final",
+                        "thought": "已完成全部工具核查与综合推理，输出最终结论。",
+                        "actions": [],
+                    }
+                )
                 break
 
             meta = {
@@ -663,8 +863,17 @@ class NexusPlatformBackend:
                 "input_tokens": total_in,
                 "output_tokens": total_out,
                 "cached_input_tokens": total_cached,
+                "rounds": len(react_steps),
             }
-            return final_text or "Completed live tool investigation.", tool_trace, meta
+            return (
+                final_text or "Completed live tool investigation.",
+                tool_trace,
+                meta,
+                react_steps,
+                effective_agent,
+                activated_skills,
+                delegations,
+            )
         finally:
             if owns_transport:
                 await active_transport.aclose()
@@ -691,7 +900,15 @@ class NexusPlatformBackend:
 
         if selection is not None:
             try:
-                summary, tool_trace, llm_meta = asyncio.run(
+                (
+                    summary,
+                    tool_trace,
+                    llm_meta,
+                    react_steps,
+                    effective_agent,
+                    activated_skills,
+                    delegations,
+                ) = asyncio.run(
                     self._run_live_llm(
                         selection=selection,
                         env=env,
@@ -716,13 +933,16 @@ class NexusPlatformBackend:
                 "run_id": run_id,
                 "tenant_id": tenant_id,
                 "actor_id": actor_id,
-                "agent_id": agent_id,
-                "skills": mounted_skills,
+                "agent_id": effective_agent,
+                "requested_agent_id": agent_id,
+                "skills": activated_skills,
+                "delegations": delegations,
                 "prompt": prompt,
                 "summary": summary,
                 "order": order,
                 "inventory": stock,
                 "tool_trace": tool_trace,
+                "react_steps": react_steps,
                 "llm": llm_meta,
                 "created_at": now,
             }
@@ -742,6 +962,38 @@ class NexusPlatformBackend:
             {"tool": "query_inventory", "status": "SUCCESS", "evidence_ref": "sku:SKU-HEADPHONES-WHITE"},
             {"tool": "query_saga", "status": "SUCCESS", "evidence_ref": f"sagas:{len(sagas)}"},
         ]
+        effective_offline_agent = "commerce-supervisor" if agent_id == "auto" else agent_id
+        offline_steps = [
+            {
+                "round": 1,
+                "phase": "react_step",
+                "thought": f"离线确定性模式：依次查询订单 {order_id}、库存与关联 Saga 状态。",
+                "actions": [
+                    {
+                        "tool": "query_order",
+                        "arguments": {"order_id": order_id},
+                        "status": "SUCCESS",
+                        "evidence_ref": f"order:{order_id}",
+                        "observation": self._summarize_observation("query_order", {"order": order}),
+                    },
+                    {
+                        "tool": "query_inventory",
+                        "arguments": {"sku_id": "SKU-HEADPHONES-WHITE"},
+                        "status": "SUCCESS",
+                        "evidence_ref": "sku:SKU-HEADPHONES-WHITE",
+                        "observation": self._summarize_observation(
+                            "query_inventory", {"stock": stock}
+                        ),
+                    },
+                ],
+            },
+            {
+                "round": 2,
+                "phase": "final",
+                "thought": "已完成离线核查并生成汇总结论。",
+                "actions": [],
+            },
+        ]
         summary = (
             f"Investigated {order_id} (status={order['status'] if order else 'UNKNOWN'}, "
             f"paid={order['paid_minor'] if order else 0} CNY minor). "
@@ -753,14 +1005,22 @@ class NexusPlatformBackend:
             "run_id": run_id,
             "tenant_id": tenant_id,
             "actor_id": actor_id,
-            "agent_id": agent_id,
+            "agent_id": effective_offline_agent,
+            "requested_agent_id": agent_id,
             "skills": mounted_skills,
+            "delegations": [],
             "prompt": prompt,
             "summary": summary,
             "order": order,
             "inventory": stock,
             "tool_trace": tool_trace,
-            "llm": {"mode": "offline", "provider": "offline", "model": "deterministic-sandbox"},
+            "react_steps": offline_steps,
+            "llm": {
+                "mode": "offline",
+                "provider": "offline",
+                "model": "deterministic-sandbox",
+                "rounds": len(offline_steps),
+            },
             "created_at": now,
         }
         self.workspace_runs.insert(0, record)

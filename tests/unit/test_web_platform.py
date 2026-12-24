@@ -245,7 +245,70 @@ def test_deepseek_provider_config_and_multi_turn_workspace_tool_calling(tmp_path
         assert rec["tool_trace"] == [
             {"tool": "query_order", "status": "SUCCESS", "evidence_ref": "order:ORD-1024"}
         ]
+        assert len(rec["react_steps"]) == 2
+        assert rec["react_steps"][0]["phase"] == "react_step"
+        assert rec["react_steps"][1]["phase"] == "final"
         assert "DeepSeek" in rec["summary"]
+    finally:
+        asyncio.run(transport.aclose())
+        backend.close()
+
+
+def test_autonomous_agent_delegation_and_skill_activation_react(tmp_path: Path) -> None:
+    env = {
+        "NEXUS_MODEL_PROVIDER": "deepseek",
+        "DEEPSEEK_API_KEY": "sk-synthetic-auto-key",
+        "DEEPSEEK_MODEL": "deepseek-chat",
+    }
+    round_num = 0
+
+    async def mock_auto_react(req: httpx.Request) -> httpx.Response:
+        nonlocal round_num
+        round_num += 1
+        if round_num == 1:
+            sse = (
+                'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"先自主委派财务核查员并激活订单取消技能，再核查订单 ORD-2048。","tool_calls":[{"index":0,"id":"call_1","type":"function","function":{"name":"delegate_agent","arguments":""}},{"index":1,"id":"call_2","type":"function","function":{"name":"activate_skill","arguments":""}}]}}]}\n\n'
+                'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"agent_id\\":\\"finance-investigator\\",\\"reason\\":\\"涉及退款资金安全核查\\"}"}},{"index":1,"function":{"arguments":"{\\"skill_name\\":\\"order-cancellation\\",\\"reason\\":\\"加载订单取消标准规程\\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":200,"completion_tokens":35,"total_tokens":235,"prompt_cache_hit_tokens":0}}\n\n'
+                "data: [DONE]\n\n"
+            ).encode("utf-8")
+        elif round_num == 2:
+            sse = (
+                'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"已切换专家与技能，现在查询 ORD-2048 实时状态。","tool_calls":[{"index":0,"id":"call_3","type":"function","function":{"name":"query_order","arguments":""}}]}}]}\n\n'
+                'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"order_id\\":\\"ORD-2048\\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":320,"completion_tokens":25,"total_tokens":345,"prompt_cache_hit_tokens":180}}\n\n'
+                "data: [DONE]\n\n"
+            ).encode("utf-8")
+        else:
+            sse = (
+                'data: {"choices":[{"index":0,"delta":{"role":"assistant","content":"**核查完成**：ORD-2048 尚未发货，可走审批取消。"},"finish_reason":null}]}\n\n'
+                'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":400,"completion_tokens":20,"total_tokens":420,"prompt_cache_hit_tokens":280}}\n\n'
+                "data: [DONE]\n\n"
+            ).encode("utf-8")
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            stream=FixtureBytes(sse, size=64),
+        )
+
+    backend = NexusPlatformBackend(tmp_path / "auto-data")
+    transport = HttpTransport(transport=httpx.MockTransport(mock_auto_react))
+    try:
+        rec = backend.run_workspace_query(
+            tenant_id="tenant-commerce",
+            actor_id="operator-1",
+            prompt="核查 ORD-2048 能否取消退款",
+            agent_id="auto",
+            skills=[],
+            environ=env,
+            transport=transport,
+        )
+        assert round_num == 3
+        assert rec["agent_id"] == "finance-investigator"
+        assert "order-cancellation" in rec["skills"]
+        assert len(rec["delegations"]) == 1
+        assert len(rec["react_steps"]) == 3
+        assert "自主委派财务核查员" in rec["react_steps"][0]["thought"]
+        assert rec["react_steps"][1]["actions"][0]["tool"] == "query_order"
+        assert rec["react_steps"][2]["phase"] == "final"
     finally:
         asyncio.run(transport.aclose())
         backend.close()
