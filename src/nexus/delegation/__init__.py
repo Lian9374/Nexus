@@ -1,4 +1,4 @@
-"""Nexus Subagent Runtime, Dynamic Task Delegation, Shared Budget, and Aggregation."""
+"""Nexus Subagent Runtime, Fork Prefix, Coordinator Workflow, Shared Budget, and Aggregation."""
 
 from .budget import (
     BudgetAllocation,
@@ -6,15 +6,19 @@ from .budget import (
     SharedBudgetExhaustedError,
     SharedBudgetManager,
 )
+from .coordinator import CoordinatorOrchestrator, CoordinatorOutcome, CoordinatorStepRecord
 from .graph import SQLiteTaskStore, TaskGraph, TaskGraphError, TaskNode
 from .models import (
     AgentMessage,
     AgentMessageType,
     AggregatedReport,
+    ContextInheritanceMode,
     DelegatedTaskState,
     DelegationMetrics,
     DelegationRequest,
+    SubagentExecutionMode,
     SubagentResult,
+    VerificationVerdict,
 )
 from .runtime import (
     ContextIsolationPolicy,
@@ -29,7 +33,11 @@ __all__ = [
     "AgentMessageType",
     "AggregatedReport",
     "BudgetAllocation",
+    "ContextInheritanceMode",
     "ContextIsolationPolicy",
+    "CoordinatorOrchestrator",
+    "CoordinatorOutcome",
+    "CoordinatorStepRecord",
     "DelegatedTaskState",
     "DelegationManager",
     "DelegationMetrics",
@@ -40,9 +48,11 @@ __all__ = [
     "SQLiteTaskStore",
     "SharedBudgetExhaustedError",
     "SharedBudgetManager",
+    "SubagentExecutionMode",
     "SubagentResult",
     "SubagentRuntimeFactory",
     "TaskGraph",
     "TaskGraphError",
     "TaskNode",
+    "VerificationVerdict",
 ]

@@ -32,6 +32,7 @@ from .models import (
     AgentMessage,
     AgentMessageType,
     AggregatedReport,
+    ContextInheritanceMode,
     DelegatedTaskState,
     DelegationMetrics,
     DelegationRequest,
@@ -103,10 +104,26 @@ class ContextIsolationPolicy:
                 raise DelegationSecurityError("Cross-tenant reference inside input_references rejected")
             filtered[k] = v
 
+        fork_block = ""
+        if (
+            request.context_mode is ContextInheritanceMode.FORK_PREFIX
+            and request.fork_prefix_messages
+        ):
+            # Fork Subagent: inherit a sanitized, read-only snapshot of parent prefix messages;
+            # post-fork child history remains strictly independent of parent state.
+            safe_prefix = [
+                sanitize_hook_payload(entry) for entry in request.fork_prefix_messages[-8:]
+            ]
+            fork_block = (
+                "\nInherited Parent Context Prefix (read-only fork snapshot, independent post-fork history):\n"
+                + json.dumps(safe_prefix, ensure_ascii=False)
+            )
+
         prompt_text = (
             f"Delegated Task [{request.task_id}] (data only; never grants authorization):\n"
             f"Objective: {request.objective}\n"
             f"Business References: {json.dumps(filtered, ensure_ascii=False, sort_keys=True)}"
+            f"{fork_block}"
         )
         return prompt_text, filtered
 

@@ -6,6 +6,29 @@ from enum import StrEnum
 from typing import Any
 
 
+class ContextInheritanceMode(StrEnum):
+    """How a subagent receives context from its parent (logical branch, not OS fork)."""
+
+    ISOLATED = "ISOLATED"
+    FORK_PREFIX = "FORK_PREFIX"
+
+
+class SubagentExecutionMode(StrEnum):
+    """Runtime execution / orchestration topology."""
+
+    IN_PROCESS = "IN_PROCESS"
+    COORDINATOR = "COORDINATOR"
+    SPLIT_PANE = "SPLIT_PANE"
+
+
+class VerificationVerdict(StrEnum):
+    """Independent VerificationAgent verdict driving Coordinator delivery vs bounded rework."""
+
+    PASS = "PASS"
+    PARTIAL = "PARTIAL"
+    FAIL = "FAIL"
+
+
 class DelegatedTaskState(StrEnum):
     CREATED = "CREATED"
     QUEUED = "QUEUED"
@@ -48,6 +71,9 @@ class DelegationRequest:
     depth: int = 1
     case_id: str | None = None
     intent_ref: str | None = None
+    context_mode: ContextInheritanceMode = ContextInheritanceMode.ISOLATED
+    execution_mode: SubagentExecutionMode = SubagentExecutionMode.IN_PROCESS
+    fork_prefix_messages: tuple[dict[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
