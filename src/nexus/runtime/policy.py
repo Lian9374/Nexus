@@ -132,6 +132,10 @@ class AgentConfig:
     context_messages: int = 100
     tool_definition_bytes: int = 32_768
     output_tokens: int = 256
+    max_escalated_output_tokens: int = 4096
+    max_output_escalations: int = 1
+    max_output_continuations: int = 2
+    fallback_models: tuple[str, ...] = ()
     parallel_tools: int = 4
     repeated_calls: int = 3
     cost_limit_microusd: int | None = None

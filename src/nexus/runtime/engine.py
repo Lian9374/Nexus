@@ -414,37 +414,143 @@ class AgentRuntime:
             earlier_attempts = budget.attempts
             reactive_attempts = 0
             max_reactive = self.deps.context.budget.config.max_reactive_attempts
+            fallback_queue = list(config.fallback_models)
+            active_model_id = config.model_id
+            output_escalations = 0
+            output_continuations = 0
+            accumulated_text: list[str] = []
             try:
                 while True:
                     try:
                         reply = await self._request_model(active, req)
-                        break
                     except GatewayError as gw_exc:
+                        # Layer 4: Reactive Compact on context overflow
                         if (
-                            gw_exc.info.code not in {"CONTEXT_LENGTH_EXCEEDED", "REQUEST_BODY_LIMIT"}
-                            or reactive_attempts >= max_reactive
+                            gw_exc.info.code in {"CONTEXT_LENGTH_EXCEEDED", "REQUEST_BODY_LIMIT"}
+                            and reactive_attempts < max_reactive
                         ):
-                            raise
-                        reactive_attempts += 1
-                        re_res = self.deps.context.compactor.reactive_compact(
-                            session.session_id,
-                            req.messages,
-                            tools,
-                            active_run_id=active.run.context.run_id,
-                            attempt=reactive_attempts,
-                            tenant=session.tenant_ref,
-                            actor=session.actor_ref,
-                            facts=self.deps.context.facts,
+                            reactive_attempts += 1
+                            re_res = self.deps.context.compactor.reactive_compact(
+                                session.session_id,
+                                req.messages,
+                                tools,
+                                active_run_id=active.run.context.run_id,
+                                attempt=reactive_attempts,
+                                tenant=session.tenant_ref,
+                                actor=session.actor_ref,
+                                facts=self.deps.context.facts,
+                            )
+                            if (
+                                not re_res.compacted
+                                or re_res.estimated_after >= re_res.estimated_before
+                            ):
+                                raise RuntimeStop(
+                                    Reason.CONTEXT_LIMIT_EXCEEDED,
+                                    "REACTIVE_COMPACTION_EXHAUSTED",
+                                ) from None
+                            budget.estimated_input = re_res.estimated_after
+                            req = req.evolve(
+                                messages=re_res.messages,
+                                request_id="request-" + uuid4().hex,
+                            )
+                            continue
+
+                        # Layer 6: Model Fallback on capacity/availability failure (scrub provider metadata)
+                        if (
+                            gw_exc.info.code
+                            in {
+                                "RATE_LIMITED",
+                                "OVERLOADED",
+                                "PROVIDER_SERVER_ERROR",
+                                "CONNECTION_ERROR",
+                                "CONNECTION_TIMEOUT",
+                                "MODEL_UNAVAILABLE",
+                            }
+                            and fallback_queue
+                        ):
+                            active_model_id = fallback_queue.pop(0)
+                            fb_caps = gateway.capabilities(active_model_id)
+                            scrubbed_msgs = tuple(
+                                m.evolve(
+                                    metadata={
+                                        k: v
+                                        for k, v in m.metadata.items()
+                                        if k not in {"model_ref", "provider_stop_reason"}
+                                    }
+                                )
+                                for m in req.messages
+                            )
+                            fb_out = min(
+                                req.max_output_tokens,
+                                fb_caps.max_output_tokens or req.max_output_tokens,
+                            )
+                            req = req.evolve(
+                                model_id=active_model_id,
+                                messages=scrubbed_msgs,
+                                max_output_tokens=fb_out,
+                                request_id="request-" + uuid4().hex,
+                            )
+                            continue
+                        raise
+
+                    # Layer 3: Output Token Recovery (separate escalation & continuation counters)
+                    if reply.finish_reason is FinishReason.OUTPUT_LIMIT:
+                        # Never execute partial/incomplete tool calls on output truncation
+                        has_tool_blocks = bool(reply.message.tool_calls)
+                        active_caps = gateway.capabilities(active_model_id)
+                        cap_ceiling = min(
+                            config.max_escalated_output_tokens,
+                            active_caps.max_output_tokens or config.max_escalated_output_tokens,
                         )
-                        if not re_res.compacted or re_res.estimated_after >= re_res.estimated_before:
-                            raise RuntimeStop(
-                                Reason.CONTEXT_LIMIT_EXCEEDED, "REACTIVE_COMPACTION_EXHAUSTED"
-                            ) from None
-                        budget.estimated_input = re_res.estimated_after
-                        req = req.evolve(
-                            messages=re_res.messages,
-                            request_id="request-" + uuid4().hex,
+                        if (
+                            output_escalations < config.max_output_escalations
+                            and req.max_output_tokens < cap_ceiling
+                        ):
+                            output_escalations += 1
+                            next_limit = min(cap_ceiling, req.max_output_tokens * 2)
+                            req = req.evolve(
+                                max_output_tokens=next_limit,
+                                request_id="request-" + uuid4().hex,
+                            )
+                            continue
+                        if (
+                            not has_tool_blocks
+                            and output_continuations < config.max_output_continuations
+                        ):
+                            chunk_text = "".join(
+                                b.text for b in reply.message.blocks if isinstance(b, TextBlock)
+                            )
+                            if chunk_text:
+                                output_continuations += 1
+                                accumulated_text.append(chunk_text)
+                                cont_user = self._message(
+                                    active,
+                                    Role.USER,
+                                    (TextBlock(text="Continue directly from where you stopped."),),
+                                )
+                                next_seq = req.messages[-1].sequence + 1 if req.messages else 1
+                                partial_asst = reply.message.evolve(
+                                    sequence=next_seq,
+                                    finish_reason=FinishReason.STOP,
+                                )
+                                req = req.evolve(
+                                    messages=(
+                                        *req.messages,
+                                        partial_asst,
+                                        cont_user.evolve(sequence=next_seq + 1),
+                                    ),
+                                    request_id="request-" + uuid4().hex,
+                                )
+                                continue
+                    if accumulated_text and reply.finish_reason is FinishReason.STOP:
+                        tail = "".join(
+                            b.text for b in reply.message.blocks if isinstance(b, TextBlock)
                         )
+                        merged = "".join((*accumulated_text, tail))
+                        reply = reply.evolve(
+                            message=reply.message.evolve(blocks=(TextBlock(text=merged),))
+                        )
+                    break
             finally:
                 if budget.attempts > earlier_attempts:
                     budget.turns += 1
