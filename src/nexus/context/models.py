@@ -150,6 +150,24 @@ class SessionSummary:
         )
 
 
+class CompactionLevel(StrEnum):
+    SNIP = "SNIP"
+    MICRO = "MICRO"
+    AUTO = "AUTO"
+    REACTIVE = "REACTIVE"
+
+
+@dataclass(frozen=True, slots=True)
+class StagedContextCollapse:
+    """Pre-folded historical span projection waiting to be drained before expensive Auto compaction."""
+
+    collapse_id: str
+    session_id: str
+    covered_run_ids: tuple[str, ...]
+    summary: SessionSummary
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+
+
 @dataclass(frozen=True, slots=True)
 class CompactionResult:
     compacted: bool
@@ -161,3 +179,5 @@ class CompactionResult:
     summary: SessionSummary | None
     messages: tuple[Message, ...]
     error: str | None = None
+    level: str = CompactionLevel.AUTO.value
+    drained_collapse_id: str | None = None

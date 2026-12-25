@@ -6,12 +6,12 @@ from typing import Any
 from uuid import uuid4
 
 from nexus.core.messages import ContentBlock, Message, Role, TextBlock, ToolResultBlock
-from nexus.core.tools import ToolDefinition
+from nexus.core.tools import EffectCertainty, ToolDefinition
 from nexus.core.wire import JsonObject
 from nexus.tools.schema import encode
 
 from .budget import ContextBudgetConfig, TokenBudgetManager
-from .models import CompactionResult, SessionSummary
+from .models import CompactionLevel, CompactionResult, SessionSummary, StagedContextCollapse
 from .protection import CriticalStateProtector, CriticalStateSnapshot
 
 _KEY_TOOL_FIELDS = (
@@ -84,8 +84,54 @@ def _is_protocol_safe_group(group: list[Message]) -> bool:
     return not pending
 
 
+def _has_unknown_effect(group: list[Message]) -> bool:
+    """Return True if any ToolResultBlock in this run group has UNKNOWN external certainty."""
+    for m in group:
+        for block in m.blocks:
+            if isinstance(block, ToolResultBlock) and block.result.certainty is EffectCertainty.UNKNOWN:
+                return True
+    return False
+
+
+def micro_compact(
+    messages: tuple[Message, ...], *, max_tool_result_chars: int = 1200
+) -> tuple[Message, ...]:
+    """Level-2 Micro Compact: enforce per-tool-result budget while preserving call IDs & artifacts."""
+    return tuple(compress_tool_result_message(m, max_chars=max_tool_result_chars) for m in messages)
+
+
+def snip_compact(
+    messages: tuple[Message, ...],
+    *,
+    active_run_id: str,
+    keep_recent_runs: int = 2,
+) -> tuple[Message, ...]:
+    """Level-1 Snip Compact: non-semantic run-boundary trimming preserving system, active & UNKNOWN runs."""
+    groups: dict[str, list[Message]] = {}
+    for msg in messages:
+        if msg.role is Role.SYSTEM:
+            continue
+        groups.setdefault(msg.run_id, []).append(msg)
+
+    trimmable_runs = [
+        rid
+        for rid, grp in groups.items()
+        if rid != active_run_id and _is_protocol_safe_group(grp) and not _has_unknown_effect(grp)
+    ]
+    if keep_recent_runs <= 0:
+        drop_ids = set(trimmable_runs)
+    elif len(trimmable_runs) > keep_recent_runs:
+        drop_ids = set(trimmable_runs[:-keep_recent_runs])
+    else:
+        drop_ids = set()
+
+    if not drop_ids:
+        return messages
+    return tuple(m for m in messages if m.role is Role.SYSTEM or m.run_id not in drop_ids)
+
+
 class ContextCompactor:
-    """Deterministic + optional LLM-assisted incremental context compactor with failure fallback."""
+    """Four-level context compactor (Snip, Micro, Auto, Reactive) with Context Collapse & Drain."""
 
     def __init__(
         self,
@@ -96,6 +142,162 @@ class ContextCompactor:
         self.budget = budget or TokenBudgetManager(ContextBudgetConfig())
         self.protector = protector or CriticalStateProtector()
         self.summarizer = summarizer
+        self._staged_collapses: dict[str, StagedContextCollapse] = {}
+
+    def stage_collapse(
+        self,
+        session_id: str,
+        messages: tuple[Message, ...],
+        *,
+        active_run_id: str,
+        previous_summary: SessionSummary | None = None,
+        tenant: str | None = None,
+        actor: str | None = None,
+        facts: JsonObject | None = None,
+    ) -> StagedContextCollapse | None:
+        """Context Collapse: fold completed historical runs into a staged projection for later drain."""
+        groups: dict[str, list[Message]] = {}
+        for msg in messages:
+            if msg.role is Role.SYSTEM:
+                continue
+            groups.setdefault(msg.run_id, []).append(msg)
+        foldable = [
+            rid
+            for rid, grp in groups.items()
+            if rid != active_run_id and _is_protocol_safe_group(grp)
+        ]
+        if not foldable:
+            return None
+        fold_set = set(foldable)
+        folded_msgs = tuple(m for m in messages if m.run_id in fold_set)
+        protected = self.protector.extract(messages, tenant=tenant, actor=actor, facts=facts)
+        summary = self._deterministic_summary(session_id, folded_msgs, previous_summary, protected)
+        staged = StagedContextCollapse(
+            collapse_id="col-" + uuid4().hex[:10],
+            session_id=session_id,
+            covered_run_ids=tuple(foldable),
+            summary=summary,
+        )
+        self._staged_collapses[session_id] = staged
+        return staged
+
+    def drain_collapse(
+        self,
+        session_id: str,
+        messages: tuple[Message, ...],
+        tools: tuple[ToolDefinition, ...],
+        *,
+        active_run_id: str,
+        tenant: str | None = None,
+        actor: str | None = None,
+        facts: JsonObject | None = None,
+    ) -> CompactionResult | None:
+        """Context Drain: apply any pending staged collapse before paying for heavier Auto summarization."""
+        staged = self._staged_collapses.pop(session_id, None)
+        if staged is None:
+            return None
+        covered = set(staged.covered_run_ids)
+        if not any(m.run_id in covered for m in messages):
+            return None
+        estimated_before = self.budget.counter.count_request(messages, tools).conservative_value
+        protected = self.protector.extract(messages, tenant=tenant, actor=actor, facts=facts)
+        sys_msgs = tuple(m for m in messages if m.role is Role.SYSTEM)
+        kept = tuple(m for m in messages if m.role is not Role.SYSTEM and m.run_id not in covered)
+        summary_msg = self.render_summary_message(session_id, active_run_id, staged.summary, protected)
+        assembled = (*sys_msgs, summary_msg, *kept)
+        estimated_after = self.budget.counter.count_request(assembled, tools).conservative_value
+        return CompactionResult(
+            compacted=True,
+            trigger="CONTEXT_DRAIN",
+            estimated_before=estimated_before,
+            estimated_after=estimated_after,
+            compaction_model_tokens=0,
+            protected_state_count=protected.count,
+            summary=staged.summary,
+            messages=assembled,
+            level=CompactionLevel.SNIP.value,
+            drained_collapse_id=staged.collapse_id,
+        )
+
+    def reactive_compact(
+        self,
+        session_id: str,
+        messages: tuple[Message, ...],
+        tools: tuple[ToolDefinition, ...],
+        *,
+        active_run_id: str,
+        attempt: int = 1,
+        previous_summary: SessionSummary | None = None,
+        tenant: str | None = None,
+        actor: str | None = None,
+        facts: JsonObject | None = None,
+    ) -> CompactionResult:
+        """Level-4 Reactive Compact: emergency post-overflow recovery with strict attempt ceiling."""
+        estimated_before = self.budget.counter.count_request(messages, tools).conservative_value
+        protected = self.protector.extract(messages, tenant=tenant, actor=actor, facts=facts)
+        if attempt > self.budget.config.max_reactive_attempts:
+            return CompactionResult(
+                compacted=False,
+                trigger="REACTIVE_OVERFLOW",
+                estimated_before=estimated_before,
+                estimated_after=estimated_before,
+                compaction_model_tokens=0,
+                protected_state_count=protected.count,
+                summary=previous_summary,
+                messages=messages,
+                error="REACTIVE_ATTEMPT_LIMIT_EXCEEDED",
+                level=CompactionLevel.REACTIVE.value,
+            )
+
+        # Pass 1: Context Drain if a staged collapse is waiting
+        working = messages
+        drained_id: str | None = None
+        drained = self.drain_collapse(
+            session_id,
+            working,
+            tools,
+            active_run_id=active_run_id,
+            tenant=tenant,
+            actor=actor,
+            facts=facts,
+        )
+        if drained is not None:
+            working = drained.messages
+            drained_id = drained.drained_collapse_id
+
+        # Pass 2: Tighter Micro Compact (halve Tool Result Budget per attempt)
+        tight_chars = max(256, self.budget.config.max_tool_result_chars // (2**attempt))
+        working = micro_compact(working, max_tool_result_chars=tight_chars)
+
+        # Pass 3: Aggressive Snip (drop non-UNKNOWN completed runs)
+        working = snip_compact(working, active_run_id=active_run_id, keep_recent_runs=0)
+
+        # Pass 4: Auto deterministic/semantic summary over any remaining non-active safe groups
+        auto_res = self.compact(
+            session_id,
+            working,
+            tools,
+            active_run_id=active_run_id,
+            previous_summary=drained.summary if drained is not None else previous_summary,
+            tenant=tenant,
+            actor=actor,
+            facts=facts,
+            trigger="REACTIVE_OVERFLOW",
+        )
+        estimated_after = self.budget.counter.count_request(auto_res.messages, tools).conservative_value
+        return CompactionResult(
+            compacted=estimated_after < estimated_before or auto_res.compacted,
+            trigger="REACTIVE_OVERFLOW",
+            estimated_before=estimated_before,
+            estimated_after=estimated_after,
+            compaction_model_tokens=auto_res.compaction_model_tokens,
+            protected_state_count=protected.count,
+            summary=auto_res.summary,
+            messages=auto_res.messages,
+            error=auto_res.error,
+            level=CompactionLevel.REACTIVE.value,
+            drained_collapse_id=drained_id or auto_res.drained_collapse_id,
+        )
 
     def compact(
         self,
@@ -113,11 +315,24 @@ class ContextCompactor:
         estimated_before = self.budget.counter.count_request(messages, tools).conservative_value
         protected = self.protector.extract(messages, tenant=tenant, actor=actor, facts=facts)
 
-        # Stage 1: Deterministic ToolResult compression on all messages
+        # Context Drain: apply staged collapse first if available
+        drained_id: str | None = None
+        if trigger != "REACTIVE_OVERFLOW":
+            drained = self.drain_collapse(
+                session_id,
+                messages,
+                tools,
+                active_run_id=active_run_id,
+                tenant=tenant,
+                actor=actor,
+                facts=facts,
+            )
+            if drained is not None:
+                return drained
+
+        # Stage 1 (Level-2 Micro): Deterministic ToolResult Budget compression on all messages
         max_chars = self.budget.config.max_tool_result_chars
-        compressed_all = tuple(
-            compress_tool_result_message(m, max_chars=max_chars) for m in messages
-        )
+        compressed_all = micro_compact(messages, max_tool_result_chars=max_chars)
 
         # Group by run_id while preserving order
         groups: dict[str, list[Message]] = {}
@@ -194,6 +409,8 @@ class ContextCompactor:
             summary=summary,
             messages=assembled,
             error=fallback_error,
+            level=CompactionLevel.AUTO.value,
+            drained_collapse_id=drained_id,
         )
 
     def _deterministic_summary(

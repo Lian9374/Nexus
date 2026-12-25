@@ -412,8 +412,39 @@ class AgentRuntime:
                 },
             )
             earlier_attempts = budget.attempts
+            reactive_attempts = 0
+            max_reactive = self.deps.context.budget.config.max_reactive_attempts
             try:
-                reply = await self._request_model(active, req)
+                while True:
+                    try:
+                        reply = await self._request_model(active, req)
+                        break
+                    except GatewayError as gw_exc:
+                        if (
+                            gw_exc.info.code not in {"CONTEXT_LENGTH_EXCEEDED", "REQUEST_BODY_LIMIT"}
+                            or reactive_attempts >= max_reactive
+                        ):
+                            raise
+                        reactive_attempts += 1
+                        re_res = self.deps.context.compactor.reactive_compact(
+                            session.session_id,
+                            req.messages,
+                            tools,
+                            active_run_id=active.run.context.run_id,
+                            attempt=reactive_attempts,
+                            tenant=session.tenant_ref,
+                            actor=session.actor_ref,
+                            facts=self.deps.context.facts,
+                        )
+                        if not re_res.compacted or re_res.estimated_after >= re_res.estimated_before:
+                            raise RuntimeStop(
+                                Reason.CONTEXT_LIMIT_EXCEEDED, "REACTIVE_COMPACTION_EXHAUSTED"
+                            ) from None
+                        budget.estimated_input = re_res.estimated_after
+                        req = req.evolve(
+                            messages=re_res.messages,
+                            request_id="request-" + uuid4().hex,
+                        )
             finally:
                 if budget.attempts > earlier_attempts:
                     budget.turns += 1

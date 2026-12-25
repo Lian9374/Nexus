@@ -22,6 +22,7 @@ class CompactionTrigger(StrEnum):
     SOFT_THRESHOLD = "SOFT_THRESHOLD"
     HARD_THRESHOLD = "HARD_THRESHOLD"
     MANUAL = "MANUAL"
+    REACTIVE_OVERFLOW = "REACTIVE_OVERFLOW"
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +70,7 @@ class ContextBudgetConfig:
     hard_threshold_ratio: float = 0.90
     output_reserve_tokens: int = 4096
     max_compaction_attempts: int = 2
+    max_reactive_attempts: int = 2
     compaction_budget_tokens: int = 4096
     memory_budget_tokens: int = 1500
     max_tool_result_chars: int = 1200
