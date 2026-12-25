@@ -192,25 +192,107 @@ const ZH_TOOL_NAMES = {
   draft_proposal: "起草待审批提案",
 };
 
-const state = {
-  lang: "zh",
-  inChat: false,
-  drawerTab: "commerce",
-  activeAgent: "auto",
-  mountedSkills: new Set(),
-  messages: [],
-  commerce: null,
-  automations: null,
-  agents: [],
-  skills: [],
-  hooks: [],
-  mcp: null,
-  readiness: [],
-  benchmarks: [],
-  datasetInfo: null,
-  llm: { mode: "offline", provider: "offline", model: "deterministic-sandbox" },
-  inspectorMap: new Map(),
-};
+/* 0) Zustand-Style External Store: BootstrapState (process-level) vs AppState (reactive) */
+const bootstrapState = Object.freeze({
+  tenant: "tenant-commerce",
+  actor: "operator-1",
+  role: "developer_admin",
+  clientType: "web_studio",
+});
+
+function createStore(initialState, onChange) {
+  let current = initialState;
+  const listeners = new Set();
+
+  return {
+    getState: () => current,
+    setState: (updater) => {
+      const previous = current;
+      const next = typeof updater === "function" ? updater(previous) : updater;
+      if (Object.is(next, previous)) return previous;
+      current = next;
+      if (onChange) onChange({ newState: next, oldState: previous });
+      listeners.forEach((listener) => listener());
+      return next;
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    subscribeSelector: (selector, listener) => {
+      let lastSlice = selector(current);
+      const check = () => {
+        const nextSlice = selector(current);
+        if (Object.is(nextSlice, lastSlice)) return;
+        const prevSlice = lastSlice;
+        lastSlice = nextSlice;
+        listener(nextSlice, prevSlice);
+      };
+      listeners.add(check);
+      return () => listeners.delete(check);
+    },
+  };
+}
+
+function loadSavedPref(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const initialSkills = loadSavedPref("nexus.skills", []);
+const appStore = createStore(
+  {
+    lang: loadSavedPref("nexus.lang", "zh") === "en" ? "en" : "zh",
+    inChat: false,
+    drawerTab: "commerce",
+    activeAgent: String(loadSavedPref("nexus.agent", "auto") || "auto"),
+    mountedSkills: new Set(Array.isArray(initialSkills) ? initialSkills : []),
+    messages: [],
+    commerce: null,
+    automations: null,
+    agents: [],
+    skills: [],
+    hooks: [],
+    mcp: null,
+    readiness: [],
+    benchmarks: [],
+    datasetInfo: null,
+    llm: { mode: "offline", provider: "offline", model: "deterministic-sandbox" },
+    inspectorMap: new Map(),
+  },
+  ({ newState, oldState }) => {
+    /* Centralized onChange side-effects: persistence & DOM mode sync */
+    try {
+      if (newState.lang !== oldState.lang) {
+        window.localStorage.setItem("nexus.lang", JSON.stringify(newState.lang));
+      }
+      if (newState.activeAgent !== oldState.activeAgent) {
+        window.localStorage.setItem("nexus.agent", JSON.stringify(newState.activeAgent));
+      }
+      if (newState.mountedSkills !== oldState.mountedSkills) {
+        window.localStorage.setItem("nexus.skills", JSON.stringify([...newState.mountedSkills]));
+      }
+    } catch {
+      /* Ignore storage quota/private-mode errors */
+    }
+    if (newState.inChat !== oldState.inChat) {
+      document.body.classList.toggle("in-chat", newState.inChat);
+      const topbarEl = document.getElementById("chat-topbar");
+      const threadEl = document.getElementById("chat-thread");
+      if (topbarEl) topbarEl.hidden = !newState.inChat;
+      if (threadEl) threadEl.hidden = !newState.inChat;
+    }
+  }
+);
+
+let state = appStore.getState();
+appStore.subscribe(() => {
+  state = appStore.getState();
+});
 
 const t = (key) => (I18N[state.lang] && I18N[state.lang][key]) || key;
 
@@ -384,9 +466,9 @@ async function api(path, opts = {}) {
   const res = await fetch(path, {
     headers: {
       "Content-Type": "application/json",
-      "X-Nexus-Tenant": "tenant-commerce",
-      "X-Nexus-Actor": "operator-1",
-      "X-Nexus-Role": "developer_admin",
+      "X-Nexus-Tenant": bootstrapState.tenant,
+      "X-Nexus-Actor": bootstrapState.actor,
+      "X-Nexus-Role": bootstrapState.role,
       ...(opts.headers || {}),
     },
     ...opts,
@@ -527,16 +609,19 @@ async function refreshAll() {
       api("/api/v1/benchmarks/experiments"),
       api("/api/v1/studio/llm"),
     ]);
-    state.commerce = comm;
-    state.automations = auto;
-    state.agents = agents.items || [];
-    state.skills = skills.items || [];
-    state.hooks = hooks.items || [];
-    state.mcp = mcp;
-    state.readiness = ready.items || [];
-    state.datasetInfo = ds;
-    state.benchmarks = exps.items || [];
-    state.llm = llm || state.llm;
+    appStore.setState((prev) => ({
+      ...prev,
+      commerce: comm,
+      automations: auto,
+      agents: agents.items || [],
+      skills: skills.items || [],
+      hooks: hooks.items || [],
+      mcp,
+      readiness: ready.items || [],
+      datasetInfo: ds,
+      benchmarks: exps.items || [],
+      llm: llm || prev.llm,
+    }));
     renderChrome();
     if (!document.getElementById("context-drawer").hidden) {
       renderDrawerBody();
@@ -618,10 +703,7 @@ function togglePluginPopover(forceState) {
 
 /* 4) Live Multi-Turn Agent Conversation Execution */
 function setChatMode(enabled) {
-  state.inChat = enabled;
-  document.body.classList.toggle("in-chat", enabled);
-  document.getElementById("chat-topbar").hidden = !enabled;
-  document.getElementById("chat-thread").hidden = !enabled;
+  appStore.setState((prev) => (prev.inChat === enabled ? prev : { ...prev, inChat: enabled }));
 }
 
 function renderChatThread() {
@@ -936,7 +1018,10 @@ const contextDrawer = document.getElementById("context-drawer");
 const drawerOverlay = document.getElementById("drawer-overlay");
 
 function openContextDrawer(tab) {
-  state.drawerTab = tab || state.drawerTab;
+  const nextTab = tab || state.drawerTab;
+  appStore.setState((prev) =>
+    prev.drawerTab === nextTab ? prev : { ...prev, drawerTab: nextTab }
+  );
   togglePluginPopover(false);
   document.getElementById("mobile-panel").hidden = true;
   drawerOverlay.hidden = false;
@@ -1210,7 +1295,10 @@ document.addEventListener("click", async (e) => {
 
   const tabBtn = e.target.closest("[data-drawer-tab]");
   if (tabBtn) {
-    state.drawerTab = tabBtn.dataset.drawerTab;
+    const nextTab = tabBtn.dataset.drawerTab;
+    appStore.setState((prev) =>
+      prev.drawerTab === nextTab ? prev : { ...prev, drawerTab: nextTab }
+    );
     renderDrawerBody();
     return;
   }
@@ -1242,7 +1330,10 @@ document.addEventListener("click", async (e) => {
     if (act === "open-popover") {
       togglePluginPopover();
     } else if (act === "select-agent") {
-      state.activeAgent = actEl.dataset.id;
+      const nextAgent = actEl.dataset.id;
+      appStore.setState((prev) =>
+        prev.activeAgent === nextAgent ? prev : { ...prev, activeAgent: nextAgent }
+      );
       renderChrome();
       toast(
         state.lang === "zh"
@@ -1251,8 +1342,12 @@ document.addEventListener("click", async (e) => {
       );
     } else if (act === "toggle-skill") {
       const sid = actEl.dataset.id;
-      if (state.mountedSkills.has(sid)) state.mountedSkills.delete(sid);
-      else state.mountedSkills.add(sid);
+      appStore.setState((prev) => {
+        const nextSkills = new Set(prev.mountedSkills);
+        if (nextSkills.has(sid)) nextSkills.delete(sid);
+        else nextSkills.add(sid);
+        return { ...prev, mountedSkills: nextSkills };
+      });
       const r = actEl.getBoundingClientRect();
       emitMatrixPulse(r.left + r.width / 2, r.top + r.height / 2);
       renderChrome();
@@ -1374,7 +1469,7 @@ document.getElementById("json-modal-backdrop").addEventListener("click", () => {
 
 document.getElementById("btn-lang").addEventListener("click", () => {
   const prevDefault = t("default_prompt");
-  state.lang = state.lang === "zh" ? "en" : "zh";
+  appStore.setState((prev) => ({ ...prev, lang: prev.lang === "zh" ? "en" : "zh" }));
   if (promptInput.value.trim() === prevDefault.trim()) {
     promptInput.value = t("default_prompt");
     syncPromptMirror();
@@ -1385,8 +1480,7 @@ document.getElementById("btn-lang").addEventListener("click", () => {
 });
 
 document.getElementById("btn-new-chat").addEventListener("click", () => {
-  state.messages = [];
-  setChatMode(false);
+  appStore.setState((prev) => ({ ...prev, messages: [], inChat: false }));
   closeContextDrawer();
   promptInput.value = t("default_prompt");
   syncPromptMirror();
@@ -1399,8 +1493,7 @@ document.getElementById("brand-reset").addEventListener("click", (e) => {
 });
 document.getElementById("btn-back-cover").addEventListener("click", () => setChatMode(false));
 document.getElementById("btn-clear-thread").addEventListener("click", () => {
-  state.messages = [];
-  setChatMode(false);
+  appStore.setState((prev) => ({ ...prev, messages: [], inChat: false }));
 });
 
 const burgerBtn = document.getElementById("btn-burger");
