@@ -56,6 +56,7 @@ from nexus.model.errors import GatewayError
 from nexus.model.gateway import RetryPolicy, collect_stream
 from nexus.model.transport import HttpTransport, Limits
 from nexus.plugins import PluginRegistry
+from nexus.runtime.context import PromptCompositionSpec, PromptRegistry
 from nexus.skills import SkillRegistry, split_frontmatter
 
 
@@ -623,16 +624,16 @@ class NexusPlatformBackend:
     def _build_system_prompt(self, *, tenant_id: str, agent_id: str, skills: list[str]) -> str:
         is_auto = agent_id == "auto"
         agent_def = None if is_auto else self.agent_registry.get(agent_id)
-        if is_auto:
-            persona = (
-                "You are the Nexus Autonomous Orchestrator (ReAct Router). "
-                "Analyze the user request first, and autonomously call `delegate_agent` to pick the best specialist persona "
-                "and `activate_skill` to load the relevant Level-2 domain skill(s) before or alongside querying live data."
-            )
-        elif agent_def is not None:
-            persona = f"You are Nexus Agent '{agent_def.agent_id}' ({agent_def.description}).\n{agent_def.role_prompt}"
-        else:
-            persona = f"You are Nexus Enterprise Agent '{agent_id}'."
+        coordinator_prompt = (
+            "You are the Nexus Autonomous Orchestrator (ReAct Router). "
+            "Analyze the user request first, and autonomously call `delegate_agent` to pick the best specialist persona "
+            "and `activate_skill` to load the relevant Level-2 domain skill(s) before or alongside querying live data."
+        )
+        agent_prompt = (
+            f"You are Nexus Agent '{agent_def.agent_id}' ({agent_def.description}).\n{agent_def.role_prompt}"
+            if agent_def is not None
+            else (None if is_auto else f"You are Nexus Enterprise Agent '{agent_id}'.")
+        )
 
         agent_catalog = "\n".join(
             f"- {a.agent_id}: {a.description}" for a in self.agent_registry.list()
@@ -650,24 +651,29 @@ class NexusPlatformBackend:
                     body = md_body.strip()[:600]
                 l2_snippets.append(f"[Skill: {s.name}] {s.description}\n{body}".strip())
 
-        skills_block = (
-            "\n\nPre-Mounted Domain Skills (Level-2):\n" + "\n\n".join(l2_snippets)
-            if l2_snippets
-            else ""
-        )
-        return (
-            f"{persona}\n"
-            f"Active Tenant: {tenant_id}. Known demo orders include ORD-1024 and ORD-2048; SKUs include SKU-HEADPHONES-WHITE and SKU-KEYBOARD.\n\n"
-            f"Available Specialist Agents (call `delegate_agent` if a specialist fits better):\n{agent_catalog}\n\n"
-            f"Available Domain Skills — Level-1 Index (call `activate_skill` on demand for unmounted skills):\n"
-            + "\n".join(l1_skill_lines)
-            + "\n\nRules:\n"
+        appends: list[str] = [
+            f"Active Tenant: {tenant_id}. Known demo orders include ORD-1024 and ORD-2048; SKUs include SKU-HEADPHONES-WHITE and SKU-KEYBOARD.",
+            f"Available Specialist Agents (call `delegate_agent` if a specialist fits better):\n{agent_catalog}",
+            "Available Domain Skills — Level-1 Index (call `activate_skill` on demand for unmounted skills):\n"
+            + "\n".join(l1_skill_lines),
+            "Rules:\n"
             "1. Follow explicit ReAct: before invoking tools in each round, output 1 concise sentence (in the user's language) explaining your current reasoning/plan, then invoke the tools.\n"
             "2. Always inspect live database state using tools (query_order, query_inventory, query_sagas) before stating facts.\n"
             "3. Never execute external funds or stock changes directly; use draft_proposal when a proposal is needed and instruct the operator to click 批准并执行 Saga / Approve & Execute Saga.\n"
-            "4. Respond clearly and concisely in Simplified Chinese by default (or English if the user writes in English). Format CNY amounts cleanly (e.g. ¥699.00 / 69,900 分) and explain statuses in plain terms."
-            f"{skills_block}"
+            "4. Respond clearly and concisely in Simplified Chinese by default (or English if the user writes in English). Format CNY amounts cleanly (e.g. ¥699.00 / 69,900 分) and explain statuses in plain terms.",
+        ]
+        if l2_snippets:
+            appends.append("Pre-Mounted Domain Skills (Level-2):\n" + "\n\n".join(l2_snippets))
+
+        resolution = PromptRegistry().compose(
+            PromptCompositionSpec(
+                coordinator_mode=is_auto,
+                coordinator_prompt=coordinator_prompt,
+                agent_prompt=agent_prompt,
+                append_prompts=tuple(appends),
+            )
         )
+        return resolution.effective_prompt
 
     async def _run_live_llm(
         self,

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
@@ -43,6 +44,39 @@ class RuntimeStop(Exception):
         self.code = code
 
 
+class PromptPrioritySource(StrEnum):
+    """Five mutually exclusive base-prompt selection levels (Override > Coordinator > Agent > Custom > Default)."""
+
+    OVERRIDE = "override"
+    COORDINATOR = "coordinator"
+    AGENT = "agent"
+    CUSTOM = "custom"
+    DEFAULT = "default"
+
+
+@dataclass(frozen=True, slots=True)
+class PromptCompositionSpec:
+    """Declarative inputs for 6-level prompt orchestration (5 base priorities + Append + Proactive branch)."""
+
+    override_prompt: str | None = None
+    coordinator_mode: bool = False
+    coordinator_prompt: str | None = None
+    agent_prompt: str | None = None
+    custom_prompt: str | None = None
+    default_prompt: str | None = None
+    append_prompts: tuple[str, ...] = ()
+    proactive_mode: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class PromptResolution:
+    effective_prompt: str
+    selected_base: PromptPrioritySource
+    segments: tuple[str, ...]
+    applied_append_count: int
+    proactive_branch_used: bool = False
+
+
 class PromptRegistry:
     def __init__(self) -> None:
         self._core = {"0.1": CORE_PROMPT}
@@ -53,11 +87,79 @@ class PromptRegistry:
             raise ValueError("Domain prompts require a new version and nonempty content")
         self._domain[version] = text
 
+    def compose(
+        self,
+        spec: PromptCompositionSpec,
+        *,
+        core_version: str = "0.1",
+    ) -> PromptResolution:
+        """Resolve Effective System Prompt = Selected Base Prompt + Append (except Override)."""
+        if spec.override_prompt and spec.override_prompt.strip():
+            override = spec.override_prompt.strip()
+            return PromptResolution(
+                effective_prompt=override,
+                selected_base=PromptPrioritySource.OVERRIDE,
+                segments=(override,),
+                applied_append_count=0,
+                proactive_branch_used=False,
+            )
+
+        fallback_default = (spec.default_prompt or self._core[core_version]).strip()
+        extra_appends = [p.strip() for p in spec.append_prompts if p and p.strip()]
+
+        # Section 14.2 Proactive Mode special branch: retain Default and append Agent instructions
+        if spec.proactive_mode and not (spec.coordinator_mode and spec.coordinator_prompt):
+            base_source = PromptPrioritySource.DEFAULT
+            base_text = fallback_default
+            proactive_appends = [
+                p.strip()
+                for p in (spec.agent_prompt, *extra_appends)
+                if p and p.strip()
+            ]
+            segments = (base_text, *proactive_appends)
+            return PromptResolution(
+                effective_prompt="\n\n".join(segments),
+                selected_base=base_source,
+                segments=segments,
+                applied_append_count=len(proactive_appends),
+                proactive_branch_used=True,
+            )
+
+        if spec.coordinator_mode and spec.coordinator_prompt and spec.coordinator_prompt.strip():
+            base_source = PromptPrioritySource.COORDINATOR
+            base_text = spec.coordinator_prompt.strip()
+        elif spec.agent_prompt and spec.agent_prompt.strip():
+            base_source = PromptPrioritySource.AGENT
+            base_text = spec.agent_prompt.strip()
+        elif spec.custom_prompt and spec.custom_prompt.strip():
+            base_source = PromptPrioritySource.CUSTOM
+            base_text = spec.custom_prompt.strip()
+        else:
+            base_source = PromptPrioritySource.DEFAULT
+            base_text = fallback_default
+
+        segments = (base_text, *extra_appends)
+        return PromptResolution(
+            effective_prompt="\n\n".join(segments),
+            selected_base=base_source,
+            segments=segments,
+            applied_append_count=len(extra_appends),
+            proactive_branch_used=False,
+        )
+
     def render(self, config: AgentConfig) -> str:
-        core = self._core[config.prompt_version]
-        if config.domain_prompt is None:
-            return core
-        return core + "\n\n" + self._domain[config.domain_prompt]
+        append_items = (
+            (self._domain[config.domain_prompt],)
+            if config.domain_prompt is not None
+            else ()
+        )
+        return self.compose(
+            PromptCompositionSpec(
+                default_prompt=self._core[config.prompt_version],
+                append_prompts=append_items,
+            ),
+            core_version=config.prompt_version,
+        ).effective_prompt
 
 
 @dataclass(frozen=True, slots=True)
