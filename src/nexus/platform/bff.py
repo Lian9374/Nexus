@@ -10,6 +10,7 @@ import asyncio
 import json
 import mimetypes
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -38,6 +39,7 @@ from nexus.commerce import (
 )
 from nexus.core.messages import FinishReason, Message, Role, TextBlock, ToolResultBlock
 from nexus.core.model import ModelRequest, ToolChoice
+from nexus.core.stream import StreamEvent, TextDelta
 from nexus.core.tools import EffectCertainty, EffectClass, ToolDefinition, ToolResult, ToolStatus
 from nexus.core.wire import JsonValue, RunContext, TraceContext
 from nexus.evaluation.datasets import NexusBenchDataset
@@ -678,6 +680,7 @@ class NexusPlatformBackend:
         agent_id: str,
         skills: list[str],
         transport: HttpTransport | None = None,
+        on_stream_event: Callable[[str, dict[str, Any]], None] | None = None,
     ) -> tuple[
         str,
         list[dict[str, str]],
@@ -736,6 +739,17 @@ class NexusPlatformBackend:
             gateway = compose_gateway(
                 settings, active_transport, retry=RetryPolicy(attempts=2)
             )
+            if on_stream_event is not None:
+                on_stream_event(
+                    "meta",
+                    {
+                        "run_id": run_id,
+                        "mode": "live",
+                        "provider": selection,
+                        "model": native_model,
+                        "agent_id": effective_agent,
+                    },
+                )
             final_text = ""
             for round_idx in range(6):
                 req = ModelRequest(
@@ -748,7 +762,25 @@ class NexusPlatformBackend:
                     timeout_seconds=45,
                     request_id=f"req-{run_id}-{round_idx}",
                 )
-                resp = await collect_stream(gateway, req)
+
+                def _forward_delta(
+                    ev: StreamEvent, *, _round: int = round_idx + 1
+                ) -> None:
+                    if (
+                        on_stream_event is not None
+                        and isinstance(ev.payload, TextDelta)
+                        and ev.payload.text
+                    ):
+                        on_stream_event(
+                            "delta",
+                            {"round": _round, "text": ev.payload.text},
+                        )
+
+                resp = await collect_stream(
+                    gateway,
+                    req,
+                    on_event=_forward_delta if on_stream_event is not None else None,
+                )
                 total_in += resp.usage.input_tokens or 0
                 total_out += resp.usage.output_tokens or 0
                 total_cached += resp.usage.cached_input_tokens or 0
@@ -822,14 +854,22 @@ class NexusPlatformBackend:
                         if reasons
                         else f"调用 {', '.join(a['tool'] for a in round_actions)} 获取实时状态与能力上下文。"
                     )
-                    react_steps.append(
-                        {
-                            "round": round_idx + 1,
-                            "phase": "react_step",
-                            "thought": thought_text or fallback_thought,
-                            "actions": round_actions,
-                        }
-                    )
+                    step_record = {
+                        "round": round_idx + 1,
+                        "phase": "react_step",
+                        "thought": thought_text or fallback_thought,
+                        "actions": round_actions,
+                    }
+                    react_steps.append(step_record)
+                    if on_stream_event is not None:
+                        on_stream_event(
+                            "react_step",
+                            {
+                                "step": step_record,
+                                "agent_id": effective_agent,
+                                "skills": list(activated_skills),
+                            },
+                        )
                     messages.append(
                         Message(
                             message_id=f"tool-{uuid4().hex[:8]}",
@@ -846,16 +886,25 @@ class NexusPlatformBackend:
                     continue
 
                 final_text = thought_text
-                react_steps.append(
-                    {
-                        "round": round_idx + 1,
-                        "phase": "final",
-                        "thought": "已完成全部工具核查与综合推理，输出最终结论。",
-                        "actions": [],
-                    }
-                )
+                final_step = {
+                    "round": round_idx + 1,
+                    "phase": "final",
+                    "thought": "已完成全部工具核查与综合推理，输出最终结论。",
+                    "actions": [],
+                }
+                react_steps.append(final_step)
+                if on_stream_event is not None:
+                    on_stream_event(
+                        "react_step",
+                        {
+                            "step": final_step,
+                            "agent_id": effective_agent,
+                            "skills": list(activated_skills),
+                        },
+                    )
                 break
 
+            cache_ratio = round(total_cached / total_in, 4) if total_in > 0 else 0.0
             meta = {
                 "mode": "live",
                 "provider": selection,
@@ -863,6 +912,7 @@ class NexusPlatformBackend:
                 "input_tokens": total_in,
                 "output_tokens": total_out,
                 "cached_input_tokens": total_cached,
+                "cache_read_ratio": cache_ratio,
                 "rounds": len(react_steps),
             }
             return (
@@ -888,6 +938,7 @@ class NexusPlatformBackend:
         skills: list[str] | None = None,
         environ: dict[str, str] | None = None,
         transport: HttpTransport | None = None,
+        on_stream_event: Callable[[str, dict[str, Any]], None] | None = None,
     ) -> dict[str, Any]:
         """Execute workspace investigation via Live LLM (DeepSeek/Anthropic/OpenAI) when configured, else deterministic sandbox."""
         run_id = "run-" + uuid4().hex[:10]
@@ -918,6 +969,7 @@ class NexusPlatformBackend:
                         agent_id=agent_id,
                         skills=mounted_skills,
                         transport=transport,
+                        on_stream_event=on_stream_event,
                     )
                 )
             except GatewayError as exc:
@@ -1001,6 +1053,24 @@ class NexusPlatformBackend:
             f"Active/historical Sagas: {len(sagas)}. "
             "No unauthorized write executed — use the Approval Center to authorize proposals."
         )
+        if on_stream_event is not None:
+            on_stream_event(
+                "meta",
+                {
+                    "run_id": run_id,
+                    "mode": "offline",
+                    "provider": "offline",
+                    "model": "deterministic-sandbox",
+                    "agent_id": effective_offline_agent,
+                },
+            )
+            for st in offline_steps:
+                on_stream_event(
+                    "react_step",
+                    {"step": st, "agent_id": effective_offline_agent, "skills": mounted_skills},
+                )
+            on_stream_event("delta", {"round": len(offline_steps), "text": summary})
+
         record = {
             "run_id": run_id,
             "tenant_id": tenant_id,
@@ -1325,6 +1395,50 @@ class RunningNexusPlatformServer:
                     return
 
                 try:
+                    if parts == ["api", "v1", "workspace", "stream"]:
+                        prompt = str(body.get("prompt", "")).strip()
+                        if not prompt:
+                            self._send_json(400, {"error": "EMPTY_PROMPT"})
+                            return
+                        agent_id = (
+                            str(body.get("agent_id", "commerce-supervisor")).strip()
+                            or "commerce-supervisor"
+                        )
+                        raw_skills = body.get("skills")
+                        skills = (
+                            [str(s) for s in raw_skills if isinstance(s, str)]
+                            if isinstance(raw_skills, list)
+                            else []
+                        )
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                        self.send_header("Cache-Control", "no-cache")
+                        self.send_header("X-Accel-Buffering", "no")
+                        self._send_security_headers()
+                        self.end_headers()
+
+                        def _emit_sse(event_name: str, payload: dict[str, Any]) -> None:
+                            frame = (
+                                f"event: {event_name}\n"
+                                f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+                            ).encode("utf8")
+                            self.wfile.write(frame)
+                            self.wfile.flush()
+
+                        try:
+                            rec = backend.run_workspace_query(
+                                tenant_id=tenant,
+                                actor_id=actor,
+                                prompt=prompt,
+                                agent_id=agent_id,
+                                skills=skills,
+                                on_stream_event=_emit_sse,
+                            )
+                            _emit_sse("done", rec)
+                        except Exception as exc:
+                            _emit_sse("error", {"message": str(exc)})
+                        return
+
                     if parts == ["api", "v1", "workspace", "run"]:
                         prompt = str(body.get("prompt", "")).strip()
                         if not prompt:

@@ -63,7 +63,7 @@ def test_web_platform_full_stack_business_and_control_plane(
                     r_health = await client.get(f"{srv.base_url}/healthz")
                     assert "r2.motionsites.dev" not in r_health.headers["Content-Security-Policy"]
 
-                    # 2. Business Workspace live investigation
+                    # 2. Business Workspace live investigation + SSE streaming endpoint
                     r_run = await client.post(
                         f"{srv.base_url}/api/v1/workspace/run",
                         headers=biz_headers,
@@ -71,6 +71,18 @@ def test_web_platform_full_stack_business_and_control_plane(
                     )
                     assert r_run.status_code == 200
                     assert "ORD-1024" in r_run.json()["summary"]
+
+                    r_stream = await client.post(
+                        f"{srv.base_url}/api/v1/workspace/stream",
+                        headers=biz_headers,
+                        json={"prompt": "Investigate ORD-1024 exchange", "agent_id": "auto"},
+                    )
+                    assert r_stream.status_code == 200
+                    assert "text/event-stream" in r_stream.headers["content-type"]
+                    assert "event: meta" in r_stream.text
+                    assert "event: react_step" in r_stream.text
+                    assert "event: delta" in r_stream.text
+                    assert "event: done" in r_stream.text
 
                     # 3. Commerce Overview (PII-masked addresses) + Approve & Execute Exchange Saga
                     r_ov = await client.get(

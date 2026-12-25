@@ -231,35 +231,129 @@ function renderMarkdownSafe(raw) {
   const escaped = esc(raw || "");
   const lines = escaped.split(/\r?\n/);
   let html = "";
-  let inList = false;
+  let inUl = false;
+  let inOl = false;
+  let inCode = false;
+  let codeBuf = [];
+  let inTable = false;
+  let tableHeaderDone = false;
+
+  const closeLists = () => {
+    if (inUl) {
+      html += "</ul>";
+      inUl = false;
+    }
+    if (inOl) {
+      html += "</ol>";
+      inOl = false;
+    }
+  };
+  const closeTable = () => {
+    if (inTable) {
+      html += "</tbody></table>";
+      inTable = false;
+      tableHeaderDone = false;
+    }
+  };
   const inline = (s) =>
     s
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/`([^`]+)`/g, "<code>$1</code>");
-  for (const line of lines) {
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const trimmed = line.trim();
-    if (!trimmed) {
-      if (inList) {
-        html += "</ul>";
-        inList = false;
+
+    if (trimmed.startsWith("```")) {
+      closeLists();
+      closeTable();
+      if (!inCode) {
+        inCode = true;
+        codeBuf = [];
+      } else {
+        html += `<pre><code>${codeBuf.join("\n")}</code></pre>`;
+        inCode = false;
       }
       continue;
     }
+    if (inCode) {
+      codeBuf.push(line);
+      continue;
+    }
+
+    if (!trimmed) {
+      closeLists();
+      closeTable();
+      continue;
+    }
+
+    if (/^\|.+\|$/.test(trimmed)) {
+      closeLists();
+      const cells = trimmed
+        .slice(1, -1)
+        .split("|")
+        .map((c) => c.trim());
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) {
+        continue;
+      }
+      if (!inTable) {
+        html += "<table><thead><tr>" + cells.map((c) => `<th>${inline(c)}</th>`).join("") + "</tr></thead><tbody>";
+        inTable = true;
+        tableHeaderDone = true;
+      } else if (tableHeaderDone) {
+        html += "<tr>" + cells.map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>";
+      }
+      continue;
+    }
+    closeTable();
+
+    if (/^---+$/.test(trimmed)) {
+      closeLists();
+      html += "<hr>";
+      continue;
+    }
+    const hMatch = trimmed.match(/^(#{2,4})\s+(.+)$/);
+    if (hMatch) {
+      closeLists();
+      const lvl = hMatch[1].length;
+      html += `<h${lvl}>${inline(hMatch[2])}</h${lvl}>`;
+      continue;
+    }
+    if (trimmed.startsWith("&gt; ")) {
+      closeLists();
+      html += `<blockquote>${inline(trimmed.slice(5))}</blockquote>`;
+      continue;
+    }
     if (/^[-*]\s+/.test(trimmed)) {
-      if (!inList) {
+      if (inOl) {
+        html += "</ol>";
+        inOl = false;
+      }
+      if (!inUl) {
         html += "<ul>";
-        inList = true;
+        inUl = true;
       }
       html += `<li>${inline(trimmed.replace(/^[-*]\s+/, ""))}</li>`;
-    } else {
-      if (inList) {
-        html += "</ul>";
-        inList = false;
-      }
-      html += `<p>${inline(trimmed)}</p>`;
+      continue;
     }
+    if (/^\d+\.\s+/.test(trimmed)) {
+      if (inUl) {
+        html += "</ul>";
+        inUl = false;
+      }
+      if (!inOl) {
+        html += "<ol>";
+        inOl = true;
+      }
+      html += `<li>${inline(trimmed.replace(/^\d+\.\s+/, ""))}</li>`;
+      continue;
+    }
+    closeLists();
+    html += `<p>${inline(trimmed)}</p>`;
   }
-  if (inList) html += "</ul>";
+  if (inCode) html += `<pre><code>${codeBuf.join("\n")}</code></pre>`;
+  closeLists();
+  closeTable();
   return html || `<p>${escaped}</p>`;
 }
 
@@ -621,15 +715,39 @@ function renderChatThread() {
       const llmLabel =
         m.llm && m.llm.mode === "live"
           ? ` · ${esc(m.llm.model)} (${esc(m.llm.input_tokens || 0)}→${esc(m.llm.output_tokens || 0)} tok)`
+          : m.streaming && m.llm && m.llm.model
+            ? ` · ${esc(m.llm.model)}`
+            : "";
+      const cacheBadge =
+        m.llm && m.llm.mode === "live" && m.llm.input_tokens > 0 && m.llm.cached_input_tokens > 0
+          ? `<span class="cache-pill">${state.lang === "zh" ? "缓存命中" : "Cache"} ${Math.round((m.llm.cached_input_tokens / m.llm.input_tokens) * 100)}%</span>`
           : "";
+      const statusBar = m.streaming
+        ? `<div class="stream-status"><span class="stream-pulse"></span><span>${
+            state.lang === "zh" ? "正在流式推理与调用工具..." : "Streaming reasoning & tool calls..."
+          }</span></div>`
+        : "";
+      const bodyHtml = m.streaming
+        ? `<div class="agent-summary">${renderMarkdownSafe(m.summary || "")}<span class="stream-caret"></span></div>`
+        : `<div class="agent-summary">${renderMarkdownSafe(m.summary)}</div>`;
+      const copyLabel = state.lang === "zh" ? "复制" : "Copy";
+
       return `<div class="msg-agent">
         <div class="agent-head">
-          <span><strong>${esc(displayAgent(m.agent))}</strong> · ${esc(m.run_id)}${llmLabel}</span>
-          <button type="button" class="act-btn" data-act="inspect" data-key="${esc(inspectKey)}">${esc(t("inspect"))}</button>
+          <span class="agent-head-left">
+            <span class="${m.streaming ? "stream-pulse" : "live-dot"}"></span>
+            <span><strong>${esc(displayAgent(m.agent))}</strong> · ${esc(m.run_id || "...")}${llmLabel}</span>
+            ${cacheBadge}
+          </span>
+          <span class="agent-head-actions">
+            ${!m.streaming ? `<button type="button" class="act-btn" data-act="copy-msg" data-idx="${idx}">${esc(copyLabel)}</button>` : ""}
+            ${!m.streaming ? `<button type="button" class="act-btn" data-act="inspect" data-key="${esc(inspectKey)}">${esc(t("inspect"))}</button>` : ""}
+          </span>
         </div>
+        ${statusBar}
         ${reactHtml}
-        <div class="trace-strip">${traceHtml}</div>
-        <div class="agent-summary">${renderMarkdownSafe(m.summary)}</div>
+        ${traceHtml ? `<div class="trace-strip">${traceHtml}</div>` : ""}
+        ${bodyHtml}
         ${proposalCard}
       </div>`;
     })
@@ -655,42 +773,150 @@ async function submitPrompt() {
     agent: state.activeAgent,
     skills: mountedSnapshot,
   });
+
+  const liveMsg = {
+    role: "agent",
+    streaming: true,
+    agent: state.activeAgent,
+    run_id: "streaming...",
+    summary: "",
+    tool_trace: [],
+    react_steps: [],
+    activated_skills: [...mountedSnapshot],
+    delegations: [],
+    llm: null,
+    matchingProposal: null,
+    raw: {},
+  };
+  state.messages.push(liveMsg);
   setChatMode(true);
   renderChatThread();
 
   promptInput.value = "";
   syncPromptMirror();
 
+  let currentRound = 1;
+  let lastRenderAt = 0;
+  const scheduleRender = (force = false) => {
+    const now = performance.now();
+    if (force || now - lastRenderAt > 45) {
+      lastRenderAt = now;
+      renderChatThread();
+    }
+  };
+
   try {
-    const res = await api("/api/v1/workspace/run", {
+    const response = await fetch("/api/v1/workspace/stream", {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Nexus-Tenant": "tenant-commerce",
+        "X-Nexus-Actor": "operator-1",
+        "X-Nexus-Role": "developer_admin",
+      },
       body: JSON.stringify({
         prompt: text,
         agent_id: state.activeAgent,
         skills: mountedSnapshot,
       }),
     });
+    if (!response.ok || !response.body) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+    let finalPayload = null;
+
+    const processBlock = (block) => {
+      let evName = "message";
+      const dataLines = [];
+      for (const rawLine of block.split(/\r?\n/)) {
+        if (rawLine.startsWith("event:")) evName = rawLine.slice(6).trim();
+        else if (rawLine.startsWith("data:")) dataLines.push(rawLine.slice(5).trim());
+      }
+      if (!dataLines.length) return;
+      const payload = JSON.parse(dataLines.join("\n"));
+
+      if (evName === "meta") {
+        liveMsg.run_id = payload.run_id || liveMsg.run_id;
+        liveMsg.agent = payload.agent_id || liveMsg.agent;
+        liveMsg.llm = { mode: payload.mode, model: payload.model };
+        scheduleRender(true);
+      } else if (evName === "delta") {
+        if (payload.round && payload.round !== currentRound) {
+          currentRound = payload.round;
+          liveMsg.summary = "";
+        }
+        liveMsg.summary += payload.text || "";
+        scheduleRender(false);
+      } else if (evName === "react_step") {
+        if (payload.step) {
+          liveMsg.react_steps.push(payload.step);
+          for (const ac of payload.step.actions || []) {
+            liveMsg.tool_trace.push({
+              tool: ac.tool,
+              status: ac.status || "SUCCESS",
+              evidence_ref: ac.evidence_ref || "",
+            });
+          }
+          if (payload.step.phase === "react_step") {
+            liveMsg.summary = "";
+          }
+        }
+        if (payload.agent_id) liveMsg.agent = payload.agent_id;
+        if (Array.isArray(payload.skills)) liveMsg.activated_skills = payload.skills;
+        scheduleRender(true);
+      } else if (evName === "done") {
+        finalPayload = payload;
+      } else if (evName === "error") {
+        throw new Error(payload.message || "Stream error");
+      }
+    };
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split(/\r?\n\r?\n/);
+      buffer = parts.pop() || "";
+      for (const part of parts) {
+        if (part.trim()) processBlock(part);
+      }
+    }
+    if (buffer.trim()) processBlock(buffer);
+
     await refreshAll();
 
-    const orderId = (res.order && res.order.order_id) || (text.includes("2048") ? "ORD-2048" : "ORD-1024");
-    const props = (state.commerce && state.commerce.proposals) || [];
-    const matchingProposal = props.find((p) => p.order_id === orderId) || null;
+    if (finalPayload) {
+      const orderId =
+        (finalPayload.order && finalPayload.order.order_id) ||
+        (text.includes("2048") ? "ORD-2048" : "ORD-1024");
+      const props = (state.commerce && state.commerce.proposals) || [];
+      const matchingProposal = props.find((p) => p.order_id === orderId) || null;
 
-    state.messages.push({
-      role: "agent",
-      agent: res.agent_id || state.activeAgent,
-      run_id: res.run_id,
-      summary: res.summary,
-      tool_trace: res.tool_trace || [],
-      react_steps: res.react_steps || [],
-      activated_skills: res.skills || [],
-      delegations: res.delegations || [],
-      llm: res.llm || null,
-      matchingProposal,
-      raw: res,
-    });
+      liveMsg.streaming = false;
+      liveMsg.agent = finalPayload.agent_id || liveMsg.agent;
+      liveMsg.run_id = finalPayload.run_id || liveMsg.run_id;
+      liveMsg.summary = finalPayload.summary || liveMsg.summary;
+      liveMsg.tool_trace = finalPayload.tool_trace || liveMsg.tool_trace;
+      liveMsg.react_steps = finalPayload.react_steps || liveMsg.react_steps;
+      liveMsg.activated_skills = finalPayload.skills || liveMsg.activated_skills;
+      liveMsg.delegations = finalPayload.delegations || [];
+      liveMsg.llm = finalPayload.llm || liveMsg.llm;
+      liveMsg.matchingProposal = matchingProposal;
+      liveMsg.raw = finalPayload;
+    } else {
+      liveMsg.streaming = false;
+    }
     renderChatThread();
   } catch (err) {
+    liveMsg.streaming = false;
+    if (!liveMsg.summary) {
+      liveMsg.summary = state.lang === "zh" ? `执行中断：${err.message}` : `Run failed: ${err.message}`;
+    }
+    renderChatThread();
     toast(state.lang === "zh" ? `智能体执行失败：${err.message}` : `Agent run failed: ${err.message}`);
   } finally {
     promptRim.classList.remove("is-executing");
@@ -1111,6 +1337,13 @@ document.addEventListener("click", async (e) => {
           : `Reconciled: ${r.execution_status}`
       );
       await refreshAll();
+    } else if (act === "copy-msg") {
+      const idx = Number(actEl.dataset.idx);
+      const target = state.messages[idx];
+      if (target && navigator.clipboard) {
+        await navigator.clipboard.writeText(target.summary || "");
+        toast(state.lang === "zh" ? "已复制回复内容" : "Response copied");
+      }
     } else if (act === "inspect") {
       const obj = state.inspectorMap.get(actEl.dataset.key) || {};
       openJsonModal(t("json_modal_default"), obj);
