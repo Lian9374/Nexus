@@ -2,7 +2,9 @@
 
 import asyncio
 import builtins
+import fnmatch
 import inspect
+import re
 from collections.abc import Mapping
 from contextvars import ContextVar
 from dataclasses import replace
@@ -17,7 +19,9 @@ from .models import (
     HookEventType,
     HookFailurePolicy,
     HookMetrics,
+    HookPermissionDecision,
     HookResult,
+    merge_permission_decisions,
     sanitize_hook_payload,
 )
 
@@ -155,6 +159,7 @@ class HookDispatcher:
         errors: list[str] = []
 
         final_decision = HookDecision.CONTINUE
+        final_permission: HookPermissionDecision | None = None
         blocking_hook_id: str | None = None
         reason_code = ""
         message = ""
@@ -162,6 +167,13 @@ class HookDispatcher:
         token = _HOOK_DEPTH.set(depth + 1)
         try:
             for hook in hooks:
+                if not self._matches(hook, ctx):
+                    continue
+                if hook.async_mode:
+                    # Async hooks run in background for telemetry/audit and NEVER block or alter the action
+                    asyncio.create_task(self._run_single(hook, ctx))
+                    continue
+
                 res, err = await self._run_single(hook, ctx)
                 results.append(res)
                 if err:
@@ -171,16 +183,40 @@ class HookDispatcher:
                 if res.added_context:
                     added_context.append(res.added_context)
 
+                # Strict PreToolUse permission priority: deny > defer > ask > allow
+                if res.permission_decision is not None:
+                    prev_perm = final_permission
+                    final_permission = merge_permission_decisions(
+                        final_permission, res.permission_decision
+                    )
+                    if final_permission is not prev_perm and final_permission in {
+                        HookPermissionDecision.DENY,
+                        HookPermissionDecision.DEFER,
+                        HookPermissionDecision.ASK,
+                    }:
+                        blocking_hook_id = hook.hook_id
+                        reason_code = res.reason_code or f"HOOK_PERMISSION_{final_permission.value.upper()}"
+                        message = res.message or f"Permission {final_permission.value} by {hook.hook_id}"
+
+                effective_decision = res.decision
+                if res.permission_decision is HookPermissionDecision.DENY:
+                    effective_decision = HookDecision.BLOCK
+                elif res.permission_decision in {
+                    HookPermissionDecision.DEFER,
+                    HookPermissionDecision.ASK,
+                } and effective_decision not in {HookDecision.BLOCK}:
+                    effective_decision = HookDecision.PAUSE
+
                 # Decision precedence: BLOCK > PAUSE > ADD_CONTEXT/ANNOTATE/CONTINUE
-                # A later CONTINUE can NEVER override an earlier BLOCK!
-                if res.decision is HookDecision.BLOCK and final_decision is not HookDecision.BLOCK:
+                # A later CONTINUE/ALLOW can NEVER override an earlier BLOCK/DENY!
+                if effective_decision is HookDecision.BLOCK and final_decision is not HookDecision.BLOCK:
                     final_decision = HookDecision.BLOCK
                     blocking_hook_id = hook.hook_id
                     reason_code = res.reason_code or "HOOK_BLOCKED"
                     message = res.message or f"Blocked by hook {hook.hook_id}"
                     self.metrics.blocks += 1
                 elif (
-                    res.decision is HookDecision.PAUSE
+                    effective_decision is HookDecision.PAUSE
                     and final_decision not in {HookDecision.BLOCK, HookDecision.PAUSE}
                 ):
                     final_decision = HookDecision.PAUSE
@@ -189,16 +225,17 @@ class HookDispatcher:
                     message = res.message or f"Paused by hook {hook.hook_id}"
                     self.metrics.pauses += 1
                 elif (
-                    res.decision in {HookDecision.ADD_CONTEXT, HookDecision.ANNOTATE}
+                    effective_decision in {HookDecision.ADD_CONTEXT, HookDecision.ANNOTATE}
                     and final_decision is HookDecision.CONTINUE
                 ):
-                    final_decision = res.decision
+                    final_decision = effective_decision
         finally:
             _HOOK_DEPTH.reset(token)
 
         return HookDispatchSummary(
             event_type=event_type,
             final_decision=final_decision,
+            permission_decision=final_permission,
             blocking_hook_id=blocking_hook_id,
             reason_code=reason_code,
             message=message,
@@ -207,6 +244,30 @@ class HookDispatcher:
             added_context=tuple(added_context),
             errors=tuple(errors),
         )
+
+    @staticmethod
+    def _matches(hook: HookDefinition, ctx: HookContext) -> bool:
+        if not hook.matcher or hook.matcher == "*":
+            return True
+        candidates = [
+            str(ctx.payload.get("tool_name", "")),
+            str(ctx.payload.get("tool", "")),
+            str(ctx.payload.get("target", "")),
+            str(ctx.payload.get("skill_name", "")),
+            ctx.event_type.value,
+        ]
+        pattern = hook.matcher
+        for item in candidates:
+            if not item:
+                continue
+            if item == pattern or fnmatch.fnmatch(item, pattern):
+                return True
+            try:
+                if re.fullmatch(pattern, item):
+                    return True
+            except re.error:
+                pass
+        return False
 
     async def _run_single(
         self, hook: HookDefinition, ctx: HookContext
@@ -224,10 +285,12 @@ class HookDispatcher:
             return (
                 HookResult(
                     decision=raw.decision,
+                    permission_decision=raw.permission_decision,
                     reason_code=raw.reason_code,
                     message=raw.message,
                     annotations=dict(raw.annotations),
                     added_context=raw.added_context,
+                    updated_input=dict(raw.updated_input) if raw.updated_input is not None else None,
                     hook_id=hook.hook_id,
                     duration_ms=elapsed_ms,
                 ),

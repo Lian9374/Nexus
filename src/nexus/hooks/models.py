@@ -51,6 +51,57 @@ class HookEventType(StrEnum):
     PLUGIN_ENABLED = "PLUGIN_ENABLED"
     PLUGIN_DISABLED = "PLUGIN_DISABLED"
     PLUGIN_UPDATED = "PLUGIN_UPDATED"
+    # Extended CC-aligned lifecycle events (Section 13.3 / 13.4)
+    USER_PROMPT_SUBMIT = "USER_PROMPT_SUBMIT"
+    PERMISSION_REQUEST = "PERMISSION_REQUEST"
+    PERMISSION_DENIED = "PERMISSION_DENIED"
+    POST_TOOL_BATCH = "POST_TOOL_BATCH"
+    SUBAGENT_START = "SUBAGENT_START"
+    SUBAGENT_STOP = "SUBAGENT_STOP"
+    NOTIFICATION = "NOTIFICATION"
+    INTERRUPT = "INTERRUPT"
+    PRE_MODEL_SWITCH = "PRE_MODEL_SWITCH"
+    POST_MODEL_SWITCH = "POST_MODEL_SWITCH"
+
+
+class HookHandlerType(StrEnum):
+    """5 Settings JSON hook types + in-process Function hook."""
+
+    COMMAND = "command"
+    HTTP = "http"
+    MCP_TOOL = "mcp_tool"
+    PROMPT = "prompt"
+    AGENT = "agent"
+    FUNCTION = "function"
+
+
+class HookPermissionDecision(StrEnum):
+    """Strictness hierarchy for PreToolUse conflicts: deny > defer > ask > allow."""
+
+    DENY = "deny"
+    DEFER = "defer"
+    ASK = "ask"
+    ALLOW = "allow"
+
+
+_PERMISSION_RANK: dict[HookPermissionDecision, int] = {
+    HookPermissionDecision.ALLOW: 10,
+    HookPermissionDecision.ASK: 20,
+    HookPermissionDecision.DEFER: 30,
+    HookPermissionDecision.DENY: 40,
+}
+
+
+def merge_permission_decisions(
+    current: HookPermissionDecision | None,
+    candidate: HookPermissionDecision | None,
+) -> HookPermissionDecision | None:
+    """Resolve conflicting PreToolUse decisions using strict priority: deny > defer > ask > allow."""
+    if candidate is None:
+        return current
+    if current is None:
+        return candidate
+    return candidate if _PERMISSION_RANK[candidate] > _PERMISSION_RANK[current] else current
 
 
 class HookDecision(StrEnum):
@@ -122,10 +173,12 @@ class HookContext:
 @dataclass(frozen=True, slots=True)
 class HookResult:
     decision: HookDecision = HookDecision.CONTINUE
+    permission_decision: HookPermissionDecision | None = None
     reason_code: str = ""
     message: str = ""
     annotations: dict[str, Any] = field(default_factory=dict)
     added_context: str | None = None
+    updated_input: dict[str, Any] | None = None
     hook_id: str = ""
     duration_ms: float = 0.0
 
@@ -139,6 +192,9 @@ class HookDefinition:
     name: str
     event_types: tuple[HookEventType, ...]
     handler: HookHandler
+    handler_type: HookHandlerType = HookHandlerType.FUNCTION
+    matcher: str | None = None
+    async_mode: bool = False
     priority: int = 100
     trust_tier: HookTrustTier = HookTrustTier.USER
     failure_policy: HookFailurePolicy = HookFailurePolicy.FAIL_OPEN
@@ -153,6 +209,9 @@ class HookDefinition:
             "hook_id": self.hook_id,
             "name": self.name,
             "event_types": [e.value for e in self.event_types],
+            "handler_type": self.handler_type.value,
+            "matcher": self.matcher,
+            "async_mode": self.async_mode,
             "priority": self.priority,
             "trust_tier": self.trust_tier.name,
             "failure_policy": self.failure_policy.value,
@@ -168,6 +227,7 @@ class HookDefinition:
 class HookDispatchSummary:
     event_type: HookEventType
     final_decision: HookDecision
+    permission_decision: HookPermissionDecision | None = None
     blocking_hook_id: str | None = None
     reason_code: str = ""
     message: str = ""

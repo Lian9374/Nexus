@@ -1,7 +1,18 @@
-"""Nexus Hook Engine: lifecycle events, registry, dispatcher, built-ins, and tool middleware."""
+"""Nexus Hook Engine: lifecycle events, 5 settings handlers, matcher, registry, dispatcher, and middleware."""
 
 from .builtins import DANGEROUS_TOOL_NAMES, BuiltinHookStore, install_builtin_hooks
 from .engine import MAX_HOOK_RECURSION_DEPTH, HookDispatcher, HookRegistry, HookSecurityError
+from .handlers import (
+    CC_EVENT_ALIASES,
+    load_hooks_from_settings,
+    make_agent_handler,
+    make_command_handler,
+    make_http_handler,
+    make_mcp_tool_handler,
+    make_prompt_handler,
+    parse_structured_hook_json,
+    resolve_event_type,
+)
 from .middleware import HookMiddleware
 from .models import (
     HookContext,
@@ -11,13 +22,17 @@ from .models import (
     HookEventType,
     HookFailurePolicy,
     HookHandler,
+    HookHandlerType,
     HookMetrics,
+    HookPermissionDecision,
     HookResult,
     HookTrustTier,
+    merge_permission_decisions,
     sanitize_hook_payload,
 )
 
 __all__ = [
+    "CC_EVENT_ALIASES",
     "DANGEROUS_TOOL_NAMES",
     "MAX_HOOK_RECURSION_DEPTH",
     "BuiltinHookStore",
@@ -29,12 +44,23 @@ __all__ = [
     "HookEventType",
     "HookFailurePolicy",
     "HookHandler",
+    "HookHandlerType",
     "HookMetrics",
     "HookMiddleware",
+    "HookPermissionDecision",
     "HookRegistry",
     "HookResult",
     "HookSecurityError",
     "HookTrustTier",
     "install_builtin_hooks",
+    "load_hooks_from_settings",
+    "make_agent_handler",
+    "make_command_handler",
+    "make_http_handler",
+    "make_mcp_tool_handler",
+    "make_prompt_handler",
+    "merge_permission_decisions",
+    "parse_structured_hook_json",
+    "resolve_event_type",
     "sanitize_hook_payload",
 ]
